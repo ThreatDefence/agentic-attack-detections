@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Indicator sweep: browser-shaped user agents match only as the whole value.** The Sentinel sweep in `iocs/sentinel/hunting/indicator-sweep.kql` matched every user agent indicator of 8 or more characters as a phrase inside a longer user agent. For the CTF Agent string `Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36`, a Windows 7 string cut off before `(KHTML, like Gecko)`, that matched every Chrome on Windows 7 and many scrapers in IIS and proxy logs. An indicator that starts with `Mozilla/` now matches only the whole user agent, as Suricata and Sigma already match it; other indicators still match inside a longer user agent, such as `artex-readonly/1.0` inside a Boto3 user agent. The CTF Agent row is now low confidence, as its Suricata rule 3813341 has been since 2.12.0, so it leaves the feeds and the sweep. Four new KQL cases: a browser-shaped indicator as the whole user agent, a real browser that contains a medium browser-shaped indicator, Chrome on Windows 7, and an expired address.
+- **Three expired addresses.** The Storm-0940 VPN exits 187.15.88.186, 187.15.89.186 and 187.15.90.217, which Microsoft ties to October 15 and 16, 2026 only, had a review date of April 2027. It is now October 17, 2026, so they leave the address rules (104 to 102), the plain feeds, the WAF lists, the Splunk lookups, the Zeek intel and the indicator sweeps, and stay in the CSV and STIX bundle as history. Commercial VPN exits are shared by many people, so after those two days a match says nothing about Storm-0940.
+
 ## 2.12.0, December 1, 2026
 
 The Suricata download is split so the default file is the part that is reasonable to run inline, the release files catch up with main, where `frameworks/` has gone from 11 folders to 80 since 2.11.1, and the rules were tidied: sources on every Suricata rule, weak rules lowered or removed, two dead frameworks retired.

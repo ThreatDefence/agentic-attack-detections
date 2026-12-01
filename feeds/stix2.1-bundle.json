@@ -1,6 +1,6 @@
 {
  "type": "bundle",
- "id": "bundle--0d949a0a-ec13-5540-99de-a9e69e7ff768",
+ "id": "bundle--f3b1c619-8b65-5d6b-b636-09492610fdbf",
  "objects": [
   {
    "type": "identity",
@@ -3525,7 +3525,7 @@
      "url": "https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/"
     }
    ],
-   "valid_until": "2027-04-19T00:00:00Z"
+   "valid_until": "2026-10-17T00:00:00Z"
   },
   {
    "type": "relationship",
@@ -3563,7 +3563,7 @@
      "url": "https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/"
     }
    ],
-   "valid_until": "2027-04-19T00:00:00Z"
+   "valid_until": "2026-10-17T00:00:00Z"
   },
   {
    "type": "relationship",
@@ -3601,7 +3601,7 @@
      "url": "https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/"
     }
    ],
-   "valid_until": "2027-04-19T00:00:00Z"
+   "valid_until": "2026-10-17T00:00:00Z"
   },
   {
    "type": "relationship",
@@ -34601,15 +34601,15 @@
    "name": "CTF Agent user_agent: Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36",
    "description": "User agent of the CTF Agent CTFd client on every request to the CTFd platform (challenge list and solves polled every 5 seconds, challenge details, file downloads, flag submissions, login). A Windows 7 string cut off before (KHTML, like Gecko): no browser sends it. Match the whole value: as a substring it is the start of real Windows 7 browser strings. Reported by ThreatDefence review of the CTF Agent source code.",
    "indicator_types": [
-    "malicious-activity"
+    "anomalous-activity"
    ],
    "pattern": "[network-traffic:extensions.'http-request-ext'.request_header.'User-Agent' = 'Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36']",
    "pattern_type": "stix",
    "valid_from": "2026-03-29T00:00:00Z",
-   "confidence": 60,
+   "confidence": 30,
    "labels": [
     "ctf-agent",
-    "medium"
+    "low"
    ],
    "external_references": [
     {
