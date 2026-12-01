@@ -4,7 +4,8 @@
     python3 lab/tls-fingerprints/verify.py
 
 Every recorded ClientHello is replayed into a pcap, one TCP flow each. Wireshark (tshark) computes JA3 and JA4 from
-it and Suricata computes JA3, and both are compared with the values ja.py produced. Needs scapy, tshark and suricata.
+it and Suricata computes JA3, and both are compared with the values ja.py produced. When the Suricata on the PATH is
+version 8 or later, its JA4 is compared as well. Needs scapy, tshark and suricata.
 """
 import json
 import re
@@ -54,11 +55,18 @@ def main():
     r = subprocess.run(["tshark", "-r", str(work / "hellos.pcap"), "-Y", "tls.handshake.type == 1", "-T", "fields",
                         "-e", "ip.src", "-e", "tls.handshake.ja3", "-e", "tls.handshake.ja4"], capture_output=True, text=True, check=True)
     wireshark = {a: (b, c) for a, b, c in (line.split("\t") for line in r.stdout.splitlines())}
-    # Suricata: one rule per distinct JA3, so the check is the same match a shipped rule would make.
+    # Suricata: one rule per distinct JA3, so the check is the same match a shipped rule would make. The same for JA4 on
+    # Suricata 8 and later, where the ja4.hash keyword exists.
+    version = subprocess.run(["suricata", "-V"], capture_output=True, text=True).stdout.strip()
+    ja4_too = int(re.search(r"version (\d+)\.", version).group(1)) >= 8
     sids = {h: 1000001 + i for i, h in enumerate(sorted({r["ja3"] for r in rows}))}
-    (work / "ja3.rules").write_text("".join(
-        f'alert tls any any -> any any (msg:"lab ja3 {h}"; flow:established,to_server; ja3.hash; content:"{h}"; sid:{sid}; rev:1;)\n' for h, sid in sids.items()))
-    r = subprocess.run(["suricata", "-r", str(work / "hellos.pcap"), "-S", str(work / "ja3.rules"), "-l", str(work), "-k", "none", "--init-errors-fatal",
+    rules = [f'alert tls any any -> any any (msg:"lab ja3 {h}"; flow:established,to_server; ja3.hash; content:"{h}"; sid:{sid}; rev:1;)' for h, sid in sids.items()]
+    if ja4_too:
+        sids.update({h: 2000001 + i for i, h in enumerate(sorted({r["ja4"] for r in rows}))})
+        rules += [f'alert tls any any -> any any (msg:"lab ja4 {h}"; flow:established,to_server; ja4.hash; content:"{h}"; startswith; endswith; sid:{sid}; rev:1;)'
+                  for h, sid in sids.items() if sid > 2000000]
+    (work / "lab.rules").write_text("\n".join(rules) + "\n")
+    r = subprocess.run(["suricata", "-r", str(work / "hellos.pcap"), "-S", str(work / "lab.rules"), "-l", str(work), "-k", "none", "--init-errors-fatal",
                         "--set", "unix-command.enabled=no"], capture_output=True, text=True)
     if r.returncode:
         sys.exit("suricata failed:\n" + r.stdout[-2000:] + r.stderr[-2000:])
@@ -71,7 +79,8 @@ def main():
     for ip, row in by_ip.items():
         hello = bytes.fromhex(row["hello"])
         ws_ja3, ws_ja4 = wireshark.get(ip, ("", ""))
-        checks = [("wireshark ja3", row["ja3"], ws_ja3), ("suricata ja3", {sids[row["ja3"]]}, suricata.get(ip, set()))]
+        checks = [("wireshark ja3", row["ja3"], ws_ja3),
+                  ("suricata ja3" + (" and ja4" if ja4_too else ""), {sids[row["ja3"]]} | ({sids[row["ja4"]]} if ja4_too else set()), suricata.get(ip, set()))]
         if any(ja.is_grease(x) for x in ja.parse(hello)["sigalgs"]) and ws_ja4 != row["ja4"]:
             # The JA4 specification says to ignore GREASE values wherever they appear. Wireshark 4.2.2 keeps one that sits
             # in the signature algorithm list (current Chromium sends one), so its last section differs there.
@@ -83,12 +92,13 @@ def main():
             if ours != theirs:
                 bad += 1
                 print(f"MISMATCH {what}: {row['label']}: ja.py {ours}, other {theirs}")
-    print(f"{len(rows)} recorded handshakes, {len(sids)} distinct JA3 and {len({r['ja4'] for r in rows})} distinct JA4: "
-          f"JA3 checked against Wireshark and against a Suricata ja3.hash rule, JA4 against Wireshark; {bad} mismatches")
+    print(f"{len(rows)} recorded handshakes, {len({r['ja3'] for r in rows})} distinct JA3 and {len({r['ja4'] for r in rows})} distinct JA4: "
+          f"JA3 checked against Wireshark and against a Suricata ja3.hash rule, JA4 against Wireshark"
+          f"{' and against a Suricata ja4.hash rule' if ja4_too else ''}; {bad} mismatches")
     if known:
         print(f"{known} handshakes carry a GREASE value in the signature algorithm list; this Wireshark keeps it, so only the first two JA4 sections were compared for those")
     print(subprocess.run(["tshark", "--version"], capture_output=True, text=True).stdout.splitlines()[0])
-    print(subprocess.run(["suricata", "-V"], capture_output=True, text=True).stdout.strip())
+    print(version)
     shutil.rmtree(work, ignore_errors=True)
     sys.exit(1 if bad else 0)
 

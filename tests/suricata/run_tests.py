@@ -3573,6 +3573,7 @@ def main():
     for tool in ("suricata", "openssl"):
         if not shutil.which(tool):
             sys.exit(f"{tool} is not on the PATH")
+    version = subprocess.run(["suricata", "-V"], capture_output=True, text=True).stdout.strip().replace("This is ", "")
     work = Path(tempfile.mkdtemp(prefix="td-suricata-"))
     define_cases(work)
     build_pcap(work / "cases.pcap")
@@ -3612,7 +3613,7 @@ def main():
     untested = sorted(written - seen)
     if untested:
         print(f"FAIL rules with no case: {untested}")
-    print(f"{len(CASES)} cases, {len(written)} hand-written rules, {len(seen & written)} fired, {failed} failed")
+    print(f"{len(CASES)} cases, {len(written)} hand-written rules, {len(seen & written)} fired, {failed} failed, on {version}")
     shutil.rmtree(work, ignore_errors=True)
     if failed or untested:
         sys.exit(1)

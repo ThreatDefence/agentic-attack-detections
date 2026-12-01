@@ -1,6 +1,6 @@
 # Agentic attack detections by ThreatDefence: speed and order, whatever the strings are
 # https://github.com/ThreatDefence/agentic-attack-detections
-# Tested on Suricata 7.0.3. Alert only, confidence Low: these rules find behaviour, not a named tool.
+# Tested on Suricata 7.0.3 and 8.0.8. Alert only, confidence Low: these rules find behaviour, not a named tool.
 # What each one counts, the lab measurements behind each number, and what else sets it off: docs/suricata-behaviour-rules.md
 #
 # Each count is per address, so a NAT gateway, a proxy or a vulnerability scanner of your own inside $HOME_NET will cross them.

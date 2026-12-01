@@ -51,8 +51,8 @@ def connect(t, src, dst, sport, port=443, sent=b"hello", back=b"ok"):
 
 def lookup(t, src, name, k, rcode=0):
     q = DNSQR(qname=name)
-    PACKETS.append((T0 + t, Ether() / IP(src=src, dst=RESOLVER) / UDP(sport=20000 + k, dport=53) / DNS(id=k + 1, rd=1, qd=q)))
-    PACKETS.append((T0 + t + 0.001, Ether() / IP(src=RESOLVER, dst=src) / UDP(sport=53, dport=20000 + k) / DNS(id=k + 1, qr=1, rd=1, ra=1, rcode=rcode, qd=q)))
+    PACKETS.append((T0 + t, Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src=src, dst=RESOLVER) / UDP(sport=20000 + k, dport=53) / DNS(id=k + 1, rd=1, qd=q)))
+    PACKETS.append((T0 + t + 0.001, Ether(src="02:00:00:00:00:02", dst="02:00:00:00:00:01") / IP(src=RESOLVER, dst=src) / UDP(sport=53, dport=20000 + k) / DNS(id=k + 1, qr=1, rd=1, ra=1, rcode=rcode, qd=q)))
 
 
 def case(hunt, address, expected, name):

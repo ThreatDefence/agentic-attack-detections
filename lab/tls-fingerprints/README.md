@@ -17,7 +17,7 @@ python3 tools/build_tls_table.py                          # rebuild fingerprints
 | [`capture.py`](capture.py) | The TLS server and the list of clients and versions (`PYTHONS`, `PY_CLIENTS`, `GO`, `NODE`). It keeps the first TLS record of each connection, then completes the handshake and reads the request, so the user agent is stored next to the fingerprint |
 | [`clients/`](clients) | One small program per runtime that makes a single HTTPS request with default settings |
 | [`ja.py`](ja.py) | JA3 and JA4 computed from the raw ClientHello, with no dependency |
-| [`verify.py`](verify.py) | Replays the recordings into a pcap and compares: JA3 with Wireshark and with a Suricata `ja3.hash` rule, JA4 with Wireshark |
+| [`verify.py`](verify.py) | Replays the recordings into a pcap and compares: JA3 with Wireshark and with a Suricata `ja3.hash` rule, JA4 with Wireshark and, when the Suricata on the PATH is version 8, with a `ja4.hash` rule |
 | [`captures.jsonl`](captures.jsonl) | One line per client and fingerprint: what ran, the versions it reported, how many connections produced it, and the ClientHello in hex |
 | [`fingerprints.csv`](fingerprints.csv) | The table built from the recordings: client, versions, TLS library, ALPN, user agent, JA4, JA3 and the cipher list family |
 

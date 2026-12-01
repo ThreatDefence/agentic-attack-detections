@@ -269,7 +269,7 @@ Two more for Microsoft Sentinel and Defender:
 ## How they are tested
 
 [`tests/suricata/run_tests.py`](../tests/suricata/run_tests.py) writes the packets for each case and replays them through
-Suricata 7.0.3:
+Suricata 7.0.3 and 8.0.8:
 
 - **Recordings.** Every recorded nmap scan is replayed twice, once at outside targets and once at inside targets, and each
   must raise exactly the rules it should. The same for the recorded ffuf, gobuster, dirb, nikto and sqlmap runs.
@@ -285,10 +285,10 @@ Suricata 7.0.3:
 - **Order.** The fetch rule and the callback rule are run with the two events in the right order, in the wrong order, too
   far apart, and with each condition missing in turn.
 
-[`tests/eve/run_tests.py`](../tests/eve/run_tests.py) tests the hunts over `eve.json` end to end, with 18 cases.
+[`tests/eve/run_tests.py`](../tests/eve/run_tests.py) tests the hunts over `eve.json` end to end, with 18 cases, on both versions.
 
 The replay runs on one thread, so packets are inspected in the order they were written. With several threads Suricata can
 inspect two connections of one test out of order, which changes the result of a test that depends on which came first.
 
-Not tested: Suricata 8, live traffic, inline mode, and real agent frameworks driving the tools. The recordings are of the tools on their
+Not tested: live traffic, inline mode, and real agent frameworks driving the tools. The recordings are of the tools on their
 own, over loopback, with default settings.

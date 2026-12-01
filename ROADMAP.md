@@ -13,7 +13,6 @@ There are no dates. This page is updated with each release.
 
 - **More log sources.** Google Cloud, Okta, Kubernetes and build pipelines.
 - **Tripwires.** Bait that an agent takes and a person doesn't.
-- **Suricata 8 in the tests.** The Suricata tests run on 7.0.3. The user who reported [issue 43](https://github.com/ThreatDefence/agentic-attack-detections/issues/43) runs Suricata 8, so the tests should run on it as well.
 - **Easier setup.** One-step deployment for Microsoft Sentinel, Splunk and Elastic content for every framework. Issues: [Sentinel](https://github.com/ThreatDefence/agentic-attack-detections/issues/23), [Splunk](https://github.com/ThreatDefence/agentic-attack-detections/issues/24), [Elastic](https://github.com/ThreatDefence/agentic-attack-detections/issues/25).
 
 ## Later

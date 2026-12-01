@@ -25,7 +25,7 @@ missing. "Had not used before" means not in the files you gave it, so give it as
 reads HTTP status codes, so it sees plain HTTP only.
 
 [`tests/eve/run_tests.py`](../../tests/eve/run_tests.py) tests the hunts end to end: it writes packets, lets Suricata turn
-them into `eve.json`, runs the hunts over that file and checks each of 18 cases, on Suricata 7.0.3.
+them into `eve.json`, runs the hunts over that file and checks each of 18 cases. CI runs it on Suricata 7.0.3 and 8.0.8.
 
 The same ideas for Microsoft Sentinel and Defender are hunts
 [17](../sentinel/hunting/17-one-host-calling-one-outside-server-at-a-steady-interval.kql) and
