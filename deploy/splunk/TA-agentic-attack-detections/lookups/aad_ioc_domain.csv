@@ -155,8 +155,6 @@ openrouter.ai,openrouter.ai,domain,low,hackingbuddygpt cybermes cochise,hackingB
 *.openrouter.ai,openrouter.ai,domain,low,hackingbuddygpt cybermes cochise,hackingBuddyGPT operators,ThreatDefence review of the hackingBuddyGPT source code,
 cloud.langfuse.com,cloud.langfuse.com,domain,low,autopentester,AutoPentester operators,ThreatDefence review of the AutoPentester source code,
 *.cloud.langfuse.com,cloud.langfuse.com,domain,low,autopentester,AutoPentester operators,ThreatDefence review of the AutoPentester source code,
-api.mail.tm,api.mail.tm,domain,low,mapta,MAPTA operators,ThreatDefence review of the MAPTA source code,
-*.api.mail.tm,api.mail.tm,domain,low,mapta,MAPTA operators,ThreatDefence review of the MAPTA source code,
 c.oast.fun,c.oast.fun,domain,medium,pentest-agent-suite,Pentest Agent Suite operators,ThreatDefence review of the Pentest Agent Suite source code,
 *.c.oast.fun,c.oast.fun,domain,medium,pentest-agent-suite,Pentest Agent Suite operators,ThreatDefence review of the Pentest Agent Suite source code,
 x.oast.fun,x.oast.fun,domain,medium,pentest-agent-suite,Pentest Agent Suite operators,ThreatDefence review of the Pentest Agent Suite source code,

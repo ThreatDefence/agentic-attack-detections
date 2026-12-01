@@ -65,13 +65,13 @@ The range requested for this project is full, so frameworks added from November 
 |---|---|
 | hackingBuddyGPT | 3813100 to 3813119 |
 | AutoPentester | 3813120 to 3813139 |
-| MAPTA | 3813140 to 3813159 |
+| MAPTA (retired, block kept) | 3813140 to 3813159 |
 | PentesterFlow | 3813160 to 3813179 |
 | Pentest Agent Suite | 3813180 to 3813199 |
 | Cain | 3813200 to 3813219 |
 | KaliGPT | 3813220 to 3813239 |
 | Pensar Apex | 3813240 to 3813259 |
-| MCP for Security | 3813260 to 3813279 |
+| MCP for Security (retired, block kept) | 3813260 to 3813279 |
 | Guardian | 3813280 to 3813299 |
 | Cybermes | 3813300 to 3813319 |
 | ARTEMIS | 3813320 to 3813339 |

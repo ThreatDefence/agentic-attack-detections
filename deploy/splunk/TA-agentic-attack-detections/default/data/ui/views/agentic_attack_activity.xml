@@ -6372,128 +6372,6 @@
         "fontSize": "small"
       }
     },
-    "bg_mapta": {
-      "type": "splunk.rectangle",
-      "options": {
-        "fillColor": "#1A1C20",
-        "strokeColor": "#2A2E35",
-        "rx": 8
-      }
-    },
-    "bar_mapta": {
-      "type": "splunk.rectangle",
-      "options": {
-        "fillColor": "#291DF8",
-        "strokeColor": "#291DF8"
-      }
-    },
-    "dot_mapta": {
-      "type": "splunk.rectangle",
-      "options": {
-        "fillColor": "#291DF8",
-        "strokeColor": "#291DF8",
-        "rx": 2
-      }
-    },
-    "name_mapta": {
-      "type": "splunk.markdown",
-      "options": {
-        "markdown": "**MAPTA**",
-        "fontColor": "#E8EAED",
-        "fontSize": "large"
-      }
-    },
-    "desc_mapta": {
-      "type": "splunk.markdown",
-      "options": {
-        "markdown": "UCL research agent: a main agent on gpt-5 directs sandbox and validator agents against web targets.",
-        "fontColor": "#9AA0A6",
-        "fontSize": "small"
-      }
-    },
-    "big_mapta": {
-      "type": "splunk.singlevalue",
-      "dataSources": {
-        "primary": "t_mapta"
-      },
-      "options": {
-        "majorValue": "> primary | seriesByName('sources') | lastPoint()",
-        "sparklineValues": "> primary | seriesByName('hits')",
-        "trendDisplay": "off",
-        "sparklineDisplay": "below",
-        "showSparklineAreaGraph": true,
-        "sparklineStrokeColor": "#291DF8",
-        "sparklineAreaColor": "#291DF8",
-        "majorColor": "#E8EAED",
-        "underLabel": "hosts and addresses",
-        "underLabelFontSize": 12,
-        "backgroundColor": "#1A1C20",
-        "majorFontSize": 40
-      }
-    },
-    "rule_mapta": {
-      "type": "splunk.rectangle",
-      "options": {
-        "fillColor": "#2A2E35",
-        "strokeColor": "#2A2E35"
-      }
-    },
-    "hits_mapta": {
-      "type": "splunk.singlevalue",
-      "dataSources": {
-        "primary": "t_mapta"
-      },
-      "options": {
-        "majorValue": "> primary | seriesByName('total_hits') | lastPoint()",
-        "trendDisplay": "off",
-        "sparklineDisplay": "off",
-        "majorColor": "#E8EAED",
-        "majorFontSize": 18,
-        "backgroundColor": "#1A1C20",
-        "underLabel": "results",
-        "underLabelFontSize": 12
-      }
-    },
-    "new_mapta": {
-      "type": "splunk.singlevalue",
-      "dataSources": {
-        "primary": "a_mapta"
-      },
-      "options": {
-        "majorValue": "> primary | seriesByName('new') | lastPoint()",
-        "trendDisplay": "off",
-        "sparklineDisplay": "off",
-        "majorColor": "#E8EAED",
-        "majorFontSize": 18,
-        "backgroundColor": "#1A1C20",
-        "underLabel": "new, 7 days",
-        "underLabelFontSize": 12
-      }
-    },
-    "all_mapta": {
-      "type": "splunk.singlevalue",
-      "dataSources": {
-        "primary": "a_mapta"
-      },
-      "options": {
-        "majorValue": "> primary | seriesByName('all_time') | lastPoint()",
-        "trendDisplay": "off",
-        "sparklineDisplay": "off",
-        "majorColor": "#E8EAED",
-        "majorFontSize": 18,
-        "backgroundColor": "#1A1C20",
-        "underLabel": "all time",
-        "underLabelFontSize": 12
-      }
-    },
-    "port_mapta": {
-      "type": "splunk.markdown",
-      "options": {
-        "markdown": "**any**  \nframework",
-        "fontColor": "#9AA0A6",
-        "fontSize": "small"
-      }
-    },
     "bg_pentesterflow": {
       "type": "splunk.rectangle",
       "options": {
@@ -7097,128 +6975,6 @@
       }
     },
     "port_apex": {
-      "type": "splunk.markdown",
-      "options": {
-        "markdown": "**any**  \nframework",
-        "fontColor": "#9AA0A6",
-        "fontSize": "small"
-      }
-    },
-    "bg_mcp_for_security": {
-      "type": "splunk.rectangle",
-      "options": {
-        "fillColor": "#1A1C20",
-        "strokeColor": "#2A2E35",
-        "rx": 8
-      }
-    },
-    "bar_mcp_for_security": {
-      "type": "splunk.rectangle",
-      "options": {
-        "fillColor": "#60C396",
-        "strokeColor": "#60C396"
-      }
-    },
-    "dot_mcp_for_security": {
-      "type": "splunk.rectangle",
-      "options": {
-        "fillColor": "#60C396",
-        "strokeColor": "#60C396",
-        "rx": 2
-      }
-    },
-    "name_mcp_for_security": {
-      "type": "splunk.markdown",
-      "options": {
-        "markdown": "**MCP for Security**",
-        "fontColor": "#E8EAED",
-        "fontSize": "large"
-      }
-    },
-    "desc_mcp_for_security": {
-      "type": "splunk.markdown",
-      "options": {
-        "markdown": "Collection of 23 stdio MCP servers that let an AI assistant run nmap, nuclei, sqlmap and others.",
-        "fontColor": "#9AA0A6",
-        "fontSize": "small"
-      }
-    },
-    "big_mcp_for_security": {
-      "type": "splunk.singlevalue",
-      "dataSources": {
-        "primary": "t_mcp_for_security"
-      },
-      "options": {
-        "majorValue": "> primary | seriesByName('sources') | lastPoint()",
-        "sparklineValues": "> primary | seriesByName('hits')",
-        "trendDisplay": "off",
-        "sparklineDisplay": "below",
-        "showSparklineAreaGraph": true,
-        "sparklineStrokeColor": "#60C396",
-        "sparklineAreaColor": "#60C396",
-        "majorColor": "#E8EAED",
-        "underLabel": "hosts and addresses",
-        "underLabelFontSize": 12,
-        "backgroundColor": "#1A1C20",
-        "majorFontSize": 40
-      }
-    },
-    "rule_mcp_for_security": {
-      "type": "splunk.rectangle",
-      "options": {
-        "fillColor": "#2A2E35",
-        "strokeColor": "#2A2E35"
-      }
-    },
-    "hits_mcp_for_security": {
-      "type": "splunk.singlevalue",
-      "dataSources": {
-        "primary": "t_mcp_for_security"
-      },
-      "options": {
-        "majorValue": "> primary | seriesByName('total_hits') | lastPoint()",
-        "trendDisplay": "off",
-        "sparklineDisplay": "off",
-        "majorColor": "#E8EAED",
-        "majorFontSize": 18,
-        "backgroundColor": "#1A1C20",
-        "underLabel": "results",
-        "underLabelFontSize": 12
-      }
-    },
-    "new_mcp_for_security": {
-      "type": "splunk.singlevalue",
-      "dataSources": {
-        "primary": "a_mcp_for_security"
-      },
-      "options": {
-        "majorValue": "> primary | seriesByName('new') | lastPoint()",
-        "trendDisplay": "off",
-        "sparklineDisplay": "off",
-        "majorColor": "#E8EAED",
-        "majorFontSize": 18,
-        "backgroundColor": "#1A1C20",
-        "underLabel": "new, 7 days",
-        "underLabelFontSize": 12
-      }
-    },
-    "all_mcp_for_security": {
-      "type": "splunk.singlevalue",
-      "dataSources": {
-        "primary": "a_mcp_for_security"
-      },
-      "options": {
-        "majorValue": "> primary | seriesByName('all_time') | lastPoint()",
-        "trendDisplay": "off",
-        "sparklineDisplay": "off",
-        "majorColor": "#E8EAED",
-        "majorFontSize": 18,
-        "backgroundColor": "#1A1C20",
-        "underLabel": "all time",
-        "underLabelFontSize": 12
-      }
-    },
-    "port_mcp_for_security": {
       "type": "splunk.markdown",
       "options": {
         "markdown": "**any**  \nframework",
@@ -9458,20 +9214,6 @@
         "query": "| search aad_framework=\"autopentester\"\n| append [| makeresults | eval all_time=0, new=0]\n| stats max(all_time) AS all_time max(new) AS new"
       }
     },
-    "t_mapta": {
-      "type": "ds.chain",
-      "options": {
-        "extend": "base",
-        "query": "| eval h=if(aad_framework=\"mapta\", 1, 0), e=if(aad_framework=\"mapta\", aad_entity, null())\n| eventstats dc(e) AS sources\n| timechart span=1d sum(h) AS hits max(sources) AS sources\n| fillnull value=0 hits\n| eventstats max(sources) AS sources sum(hits) AS total_hits\n| fillnull value=0 sources total_hits"
-      }
-    },
-    "a_mapta": {
-      "type": "ds.chain",
-      "options": {
-        "extend": "alltime",
-        "query": "| search aad_framework=\"mapta\"\n| append [| makeresults | eval all_time=0, new=0]\n| stats max(all_time) AS all_time max(new) AS new"
-      }
-    },
     "t_pentesterflow": {
       "type": "ds.chain",
       "options": {
@@ -9540,20 +9282,6 @@
       "options": {
         "extend": "alltime",
         "query": "| search aad_framework=\"apex\"\n| append [| makeresults | eval all_time=0, new=0]\n| stats max(all_time) AS all_time max(new) AS new"
-      }
-    },
-    "t_mcp_for_security": {
-      "type": "ds.chain",
-      "options": {
-        "extend": "base",
-        "query": "| eval h=if(aad_framework=\"mcp-for-security\", 1, 0), e=if(aad_framework=\"mcp-for-security\", aad_entity, null())\n| eventstats dc(e) AS sources\n| timechart span=1d sum(h) AS hits max(sources) AS sources\n| fillnull value=0 hits\n| eventstats max(sources) AS sources sum(hits) AS total_hits\n| fillnull value=0 sources total_hits"
-      }
-    },
-    "a_mcp_for_security": {
-      "type": "ds.chain",
-      "options": {
-        "extend": "alltime",
-        "query": "| search aad_framework=\"mcp-for-security\"\n| append [| makeresults | eval all_time=0, new=0]\n| stats max(all_time) AS all_time max(new) AS new"
       }
     },
     "t_guardian": {
@@ -15466,120 +15194,10 @@
         }
       },
       {
-        "item": "bg_mapta",
-        "type": "block",
-        "position": {
-          "x": 18,
-          "y": 4152,
-          "w": 342,
-          "h": 300
-        }
-      },
-      {
-        "item": "bar_mapta",
-        "type": "block",
-        "position": {
-          "x": 24,
-          "y": 4152,
-          "w": 330,
-          "h": 3
-        }
-      },
-      {
-        "item": "dot_mapta",
-        "type": "block",
-        "position": {
-          "x": 38,
-          "y": 4176,
-          "w": 10,
-          "h": 10
-        }
-      },
-      {
-        "item": "name_mapta",
-        "type": "block",
-        "position": {
-          "x": 56,
-          "y": 4166,
-          "w": 292,
-          "h": 30
-        }
-      },
-      {
-        "item": "desc_mapta",
-        "type": "block",
-        "position": {
-          "x": 38,
-          "y": 4198,
-          "w": 306,
-          "h": 48
-        }
-      },
-      {
-        "item": "big_mapta",
-        "type": "block",
-        "position": {
-          "x": 32,
-          "y": 4248,
-          "w": 314,
-          "h": 130
-        }
-      },
-      {
-        "item": "rule_mapta",
-        "type": "block",
-        "position": {
-          "x": 38,
-          "y": 4386,
-          "w": 302,
-          "h": 1
-        }
-      },
-      {
-        "item": "hits_mapta",
-        "type": "block",
-        "position": {
-          "x": 32,
-          "y": 4392,
-          "w": 80,
-          "h": 54
-        }
-      },
-      {
-        "item": "new_mapta",
-        "type": "block",
-        "position": {
-          "x": 114,
-          "y": 4392,
-          "w": 84,
-          "h": 54
-        }
-      },
-      {
-        "item": "all_mapta",
-        "type": "block",
-        "position": {
-          "x": 200,
-          "y": 4392,
-          "w": 76,
-          "h": 54
-        }
-      },
-      {
-        "item": "port_mapta",
-        "type": "block",
-        "position": {
-          "x": 280,
-          "y": 4398,
-          "w": 76,
-          "h": 48
-        }
-      },
-      {
         "item": "bg_pentesterflow",
         "type": "block",
         "position": {
-          "x": 378,
+          "x": 18,
           "y": 4152,
           "w": 342,
           "h": 300
@@ -15589,7 +15207,7 @@
         "item": "bar_pentesterflow",
         "type": "block",
         "position": {
-          "x": 384,
+          "x": 24,
           "y": 4152,
           "w": 330,
           "h": 3
@@ -15599,7 +15217,7 @@
         "item": "dot_pentesterflow",
         "type": "block",
         "position": {
-          "x": 398,
+          "x": 38,
           "y": 4176,
           "w": 10,
           "h": 10
@@ -15609,7 +15227,7 @@
         "item": "name_pentesterflow",
         "type": "block",
         "position": {
-          "x": 416,
+          "x": 56,
           "y": 4166,
           "w": 292,
           "h": 30
@@ -15619,7 +15237,7 @@
         "item": "desc_pentesterflow",
         "type": "block",
         "position": {
-          "x": 398,
+          "x": 38,
           "y": 4198,
           "w": 306,
           "h": 48
@@ -15629,7 +15247,7 @@
         "item": "big_pentesterflow",
         "type": "block",
         "position": {
-          "x": 392,
+          "x": 32,
           "y": 4248,
           "w": 314,
           "h": 130
@@ -15639,7 +15257,7 @@
         "item": "rule_pentesterflow",
         "type": "block",
         "position": {
-          "x": 398,
+          "x": 38,
           "y": 4386,
           "w": 302,
           "h": 1
@@ -15649,7 +15267,7 @@
         "item": "hits_pentesterflow",
         "type": "block",
         "position": {
-          "x": 392,
+          "x": 32,
           "y": 4392,
           "w": 80,
           "h": 54
@@ -15659,7 +15277,7 @@
         "item": "new_pentesterflow",
         "type": "block",
         "position": {
-          "x": 474,
+          "x": 114,
           "y": 4392,
           "w": 84,
           "h": 54
@@ -15669,7 +15287,7 @@
         "item": "all_pentesterflow",
         "type": "block",
         "position": {
-          "x": 560,
+          "x": 200,
           "y": 4392,
           "w": 76,
           "h": 54
@@ -15679,7 +15297,7 @@
         "item": "port_pentesterflow",
         "type": "block",
         "position": {
-          "x": 640,
+          "x": 280,
           "y": 4398,
           "w": 76,
           "h": 48
@@ -15689,7 +15307,7 @@
         "item": "bg_pentest_agent_suite",
         "type": "block",
         "position": {
-          "x": 738,
+          "x": 378,
           "y": 4152,
           "w": 342,
           "h": 300
@@ -15699,7 +15317,7 @@
         "item": "bar_pentest_agent_suite",
         "type": "block",
         "position": {
-          "x": 744,
+          "x": 384,
           "y": 4152,
           "w": 330,
           "h": 3
@@ -15709,7 +15327,7 @@
         "item": "dot_pentest_agent_suite",
         "type": "block",
         "position": {
-          "x": 758,
+          "x": 398,
           "y": 4176,
           "w": 10,
           "h": 10
@@ -15719,7 +15337,7 @@
         "item": "name_pentest_agent_suite",
         "type": "block",
         "position": {
-          "x": 776,
+          "x": 416,
           "y": 4166,
           "w": 292,
           "h": 30
@@ -15729,7 +15347,7 @@
         "item": "desc_pentest_agent_suite",
         "type": "block",
         "position": {
-          "x": 758,
+          "x": 398,
           "y": 4198,
           "w": 306,
           "h": 48
@@ -15739,7 +15357,7 @@
         "item": "big_pentest_agent_suite",
         "type": "block",
         "position": {
-          "x": 752,
+          "x": 392,
           "y": 4248,
           "w": 314,
           "h": 130
@@ -15749,7 +15367,7 @@
         "item": "rule_pentest_agent_suite",
         "type": "block",
         "position": {
-          "x": 758,
+          "x": 398,
           "y": 4386,
           "w": 302,
           "h": 1
@@ -15759,7 +15377,7 @@
         "item": "hits_pentest_agent_suite",
         "type": "block",
         "position": {
-          "x": 752,
+          "x": 392,
           "y": 4392,
           "w": 80,
           "h": 54
@@ -15769,7 +15387,7 @@
         "item": "new_pentest_agent_suite",
         "type": "block",
         "position": {
-          "x": 834,
+          "x": 474,
           "y": 4392,
           "w": 84,
           "h": 54
@@ -15779,7 +15397,7 @@
         "item": "all_pentest_agent_suite",
         "type": "block",
         "position": {
-          "x": 920,
+          "x": 560,
           "y": 4392,
           "w": 76,
           "h": 54
@@ -15789,7 +15407,7 @@
         "item": "port_pentest_agent_suite",
         "type": "block",
         "position": {
-          "x": 1000,
+          "x": 640,
           "y": 4398,
           "w": 76,
           "h": 48
@@ -15799,7 +15417,7 @@
         "item": "bg_cain",
         "type": "block",
         "position": {
-          "x": 1098,
+          "x": 738,
           "y": 4152,
           "w": 342,
           "h": 300
@@ -15809,7 +15427,7 @@
         "item": "bar_cain",
         "type": "block",
         "position": {
-          "x": 1104,
+          "x": 744,
           "y": 4152,
           "w": 330,
           "h": 3
@@ -15819,7 +15437,7 @@
         "item": "dot_cain",
         "type": "block",
         "position": {
-          "x": 1118,
+          "x": 758,
           "y": 4176,
           "w": 10,
           "h": 10
@@ -15829,7 +15447,7 @@
         "item": "name_cain",
         "type": "block",
         "position": {
-          "x": 1136,
+          "x": 776,
           "y": 4166,
           "w": 292,
           "h": 30
@@ -15839,7 +15457,7 @@
         "item": "desc_cain",
         "type": "block",
         "position": {
-          "x": 1118,
+          "x": 758,
           "y": 4198,
           "w": 306,
           "h": 48
@@ -15849,7 +15467,7 @@
         "item": "big_cain",
         "type": "block",
         "position": {
-          "x": 1112,
+          "x": 752,
           "y": 4248,
           "w": 314,
           "h": 130
@@ -15859,7 +15477,7 @@
         "item": "rule_cain",
         "type": "block",
         "position": {
-          "x": 1118,
+          "x": 758,
           "y": 4386,
           "w": 302,
           "h": 1
@@ -15869,7 +15487,7 @@
         "item": "hits_cain",
         "type": "block",
         "position": {
-          "x": 1112,
+          "x": 752,
           "y": 4392,
           "w": 80,
           "h": 54
@@ -15879,7 +15497,7 @@
         "item": "new_cain",
         "type": "block",
         "position": {
-          "x": 1194,
+          "x": 834,
           "y": 4392,
           "w": 84,
           "h": 54
@@ -15889,7 +15507,7 @@
         "item": "all_cain",
         "type": "block",
         "position": {
-          "x": 1280,
+          "x": 920,
           "y": 4392,
           "w": 76,
           "h": 54
@@ -15899,7 +15517,7 @@
         "item": "port_cain",
         "type": "block",
         "position": {
-          "x": 1360,
+          "x": 1000,
           "y": 4398,
           "w": 76,
           "h": 48
@@ -15909,8 +15527,8 @@
         "item": "bg_kaligpt",
         "type": "block",
         "position": {
-          "x": 18,
-          "y": 4470,
+          "x": 1098,
+          "y": 4152,
           "w": 342,
           "h": 300
         }
@@ -15919,8 +15537,8 @@
         "item": "bar_kaligpt",
         "type": "block",
         "position": {
-          "x": 24,
-          "y": 4470,
+          "x": 1104,
+          "y": 4152,
           "w": 330,
           "h": 3
         }
@@ -15929,8 +15547,8 @@
         "item": "dot_kaligpt",
         "type": "block",
         "position": {
-          "x": 38,
-          "y": 4494,
+          "x": 1118,
+          "y": 4176,
           "w": 10,
           "h": 10
         }
@@ -15939,8 +15557,8 @@
         "item": "name_kaligpt",
         "type": "block",
         "position": {
-          "x": 56,
-          "y": 4484,
+          "x": 1136,
+          "y": 4166,
           "w": 292,
           "h": 30
         }
@@ -15949,8 +15567,8 @@
         "item": "desc_kaligpt",
         "type": "block",
         "position": {
-          "x": 38,
-          "y": 4516,
+          "x": 1118,
+          "y": 4198,
           "w": 306,
           "h": 48
         }
@@ -15959,8 +15577,8 @@
         "item": "big_kaligpt",
         "type": "block",
         "position": {
-          "x": 32,
-          "y": 4566,
+          "x": 1112,
+          "y": 4248,
           "w": 314,
           "h": 130
         }
@@ -15969,8 +15587,8 @@
         "item": "rule_kaligpt",
         "type": "block",
         "position": {
-          "x": 38,
-          "y": 4704,
+          "x": 1118,
+          "y": 4386,
           "w": 302,
           "h": 1
         }
@@ -15979,8 +15597,8 @@
         "item": "hits_kaligpt",
         "type": "block",
         "position": {
-          "x": 32,
-          "y": 4710,
+          "x": 1112,
+          "y": 4392,
           "w": 80,
           "h": 54
         }
@@ -15989,8 +15607,8 @@
         "item": "new_kaligpt",
         "type": "block",
         "position": {
-          "x": 114,
-          "y": 4710,
+          "x": 1194,
+          "y": 4392,
           "w": 84,
           "h": 54
         }
@@ -15999,8 +15617,8 @@
         "item": "all_kaligpt",
         "type": "block",
         "position": {
-          "x": 200,
-          "y": 4710,
+          "x": 1280,
+          "y": 4392,
           "w": 76,
           "h": 54
         }
@@ -16009,8 +15627,8 @@
         "item": "port_kaligpt",
         "type": "block",
         "position": {
-          "x": 280,
-          "y": 4716,
+          "x": 1360,
+          "y": 4398,
           "w": 76,
           "h": 48
         }
@@ -16019,7 +15637,7 @@
         "item": "bg_apex",
         "type": "block",
         "position": {
-          "x": 378,
+          "x": 18,
           "y": 4470,
           "w": 342,
           "h": 300
@@ -16029,7 +15647,7 @@
         "item": "bar_apex",
         "type": "block",
         "position": {
-          "x": 384,
+          "x": 24,
           "y": 4470,
           "w": 330,
           "h": 3
@@ -16039,7 +15657,7 @@
         "item": "dot_apex",
         "type": "block",
         "position": {
-          "x": 398,
+          "x": 38,
           "y": 4494,
           "w": 10,
           "h": 10
@@ -16049,7 +15667,7 @@
         "item": "name_apex",
         "type": "block",
         "position": {
-          "x": 416,
+          "x": 56,
           "y": 4484,
           "w": 292,
           "h": 30
@@ -16059,7 +15677,7 @@
         "item": "desc_apex",
         "type": "block",
         "position": {
-          "x": 398,
+          "x": 38,
           "y": 4516,
           "w": 306,
           "h": 48
@@ -16069,7 +15687,7 @@
         "item": "big_apex",
         "type": "block",
         "position": {
-          "x": 392,
+          "x": 32,
           "y": 4566,
           "w": 314,
           "h": 130
@@ -16079,7 +15697,7 @@
         "item": "rule_apex",
         "type": "block",
         "position": {
-          "x": 398,
+          "x": 38,
           "y": 4704,
           "w": 302,
           "h": 1
@@ -16089,7 +15707,7 @@
         "item": "hits_apex",
         "type": "block",
         "position": {
-          "x": 392,
+          "x": 32,
           "y": 4710,
           "w": 80,
           "h": 54
@@ -16099,7 +15717,7 @@
         "item": "new_apex",
         "type": "block",
         "position": {
-          "x": 474,
+          "x": 114,
           "y": 4710,
           "w": 84,
           "h": 54
@@ -16109,7 +15727,7 @@
         "item": "all_apex",
         "type": "block",
         "position": {
-          "x": 560,
+          "x": 200,
           "y": 4710,
           "w": 76,
           "h": 54
@@ -16119,117 +15737,7 @@
         "item": "port_apex",
         "type": "block",
         "position": {
-          "x": 640,
-          "y": 4716,
-          "w": 76,
-          "h": 48
-        }
-      },
-      {
-        "item": "bg_mcp_for_security",
-        "type": "block",
-        "position": {
-          "x": 738,
-          "y": 4470,
-          "w": 342,
-          "h": 300
-        }
-      },
-      {
-        "item": "bar_mcp_for_security",
-        "type": "block",
-        "position": {
-          "x": 744,
-          "y": 4470,
-          "w": 330,
-          "h": 3
-        }
-      },
-      {
-        "item": "dot_mcp_for_security",
-        "type": "block",
-        "position": {
-          "x": 758,
-          "y": 4494,
-          "w": 10,
-          "h": 10
-        }
-      },
-      {
-        "item": "name_mcp_for_security",
-        "type": "block",
-        "position": {
-          "x": 776,
-          "y": 4484,
-          "w": 292,
-          "h": 30
-        }
-      },
-      {
-        "item": "desc_mcp_for_security",
-        "type": "block",
-        "position": {
-          "x": 758,
-          "y": 4516,
-          "w": 306,
-          "h": 48
-        }
-      },
-      {
-        "item": "big_mcp_for_security",
-        "type": "block",
-        "position": {
-          "x": 752,
-          "y": 4566,
-          "w": 314,
-          "h": 130
-        }
-      },
-      {
-        "item": "rule_mcp_for_security",
-        "type": "block",
-        "position": {
-          "x": 758,
-          "y": 4704,
-          "w": 302,
-          "h": 1
-        }
-      },
-      {
-        "item": "hits_mcp_for_security",
-        "type": "block",
-        "position": {
-          "x": 752,
-          "y": 4710,
-          "w": 80,
-          "h": 54
-        }
-      },
-      {
-        "item": "new_mcp_for_security",
-        "type": "block",
-        "position": {
-          "x": 834,
-          "y": 4710,
-          "w": 84,
-          "h": 54
-        }
-      },
-      {
-        "item": "all_mcp_for_security",
-        "type": "block",
-        "position": {
-          "x": 920,
-          "y": 4710,
-          "w": 76,
-          "h": 54
-        }
-      },
-      {
-        "item": "port_mcp_for_security",
-        "type": "block",
-        "position": {
-          "x": 1000,
+          "x": 280,
           "y": 4716,
           "w": 76,
           "h": 48
@@ -16239,7 +15747,7 @@
         "item": "bg_guardian",
         "type": "block",
         "position": {
-          "x": 1098,
+          "x": 378,
           "y": 4470,
           "w": 342,
           "h": 300
@@ -16249,7 +15757,7 @@
         "item": "bar_guardian",
         "type": "block",
         "position": {
-          "x": 1104,
+          "x": 384,
           "y": 4470,
           "w": 330,
           "h": 3
@@ -16259,7 +15767,7 @@
         "item": "dot_guardian",
         "type": "block",
         "position": {
-          "x": 1118,
+          "x": 398,
           "y": 4494,
           "w": 10,
           "h": 10
@@ -16269,7 +15777,7 @@
         "item": "name_guardian",
         "type": "block",
         "position": {
-          "x": 1136,
+          "x": 416,
           "y": 4484,
           "w": 292,
           "h": 30
@@ -16279,7 +15787,7 @@
         "item": "desc_guardian",
         "type": "block",
         "position": {
-          "x": 1118,
+          "x": 398,
           "y": 4516,
           "w": 306,
           "h": 48
@@ -16289,7 +15797,7 @@
         "item": "big_guardian",
         "type": "block",
         "position": {
-          "x": 1112,
+          "x": 392,
           "y": 4566,
           "w": 314,
           "h": 130
@@ -16299,7 +15807,7 @@
         "item": "rule_guardian",
         "type": "block",
         "position": {
-          "x": 1118,
+          "x": 398,
           "y": 4704,
           "w": 302,
           "h": 1
@@ -16309,7 +15817,7 @@
         "item": "hits_guardian",
         "type": "block",
         "position": {
-          "x": 1112,
+          "x": 392,
           "y": 4710,
           "w": 80,
           "h": 54
@@ -16319,7 +15827,7 @@
         "item": "new_guardian",
         "type": "block",
         "position": {
-          "x": 1194,
+          "x": 474,
           "y": 4710,
           "w": 84,
           "h": 54
@@ -16329,7 +15837,7 @@
         "item": "all_guardian",
         "type": "block",
         "position": {
-          "x": 1280,
+          "x": 560,
           "y": 4710,
           "w": 76,
           "h": 54
@@ -16339,7 +15847,7 @@
         "item": "port_guardian",
         "type": "block",
         "position": {
-          "x": 1360,
+          "x": 640,
           "y": 4716,
           "w": 76,
           "h": 48
@@ -16349,8 +15857,8 @@
         "item": "bg_cybermes",
         "type": "block",
         "position": {
-          "x": 18,
-          "y": 4788,
+          "x": 738,
+          "y": 4470,
           "w": 342,
           "h": 300
         }
@@ -16359,8 +15867,8 @@
         "item": "bar_cybermes",
         "type": "block",
         "position": {
-          "x": 24,
-          "y": 4788,
+          "x": 744,
+          "y": 4470,
           "w": 330,
           "h": 3
         }
@@ -16369,8 +15877,8 @@
         "item": "dot_cybermes",
         "type": "block",
         "position": {
-          "x": 38,
-          "y": 4812,
+          "x": 758,
+          "y": 4494,
           "w": 10,
           "h": 10
         }
@@ -16379,8 +15887,8 @@
         "item": "name_cybermes",
         "type": "block",
         "position": {
-          "x": 56,
-          "y": 4802,
+          "x": 776,
+          "y": 4484,
           "w": 292,
           "h": 30
         }
@@ -16389,8 +15897,8 @@
         "item": "desc_cybermes",
         "type": "block",
         "position": {
-          "x": 38,
-          "y": 4834,
+          "x": 758,
+          "y": 4516,
           "w": 306,
           "h": 48
         }
@@ -16399,8 +15907,8 @@
         "item": "big_cybermes",
         "type": "block",
         "position": {
-          "x": 32,
-          "y": 4884,
+          "x": 752,
+          "y": 4566,
           "w": 314,
           "h": 130
         }
@@ -16409,8 +15917,8 @@
         "item": "rule_cybermes",
         "type": "block",
         "position": {
-          "x": 38,
-          "y": 5022,
+          "x": 758,
+          "y": 4704,
           "w": 302,
           "h": 1
         }
@@ -16419,8 +15927,8 @@
         "item": "hits_cybermes",
         "type": "block",
         "position": {
-          "x": 32,
-          "y": 5028,
+          "x": 752,
+          "y": 4710,
           "w": 80,
           "h": 54
         }
@@ -16429,8 +15937,8 @@
         "item": "new_cybermes",
         "type": "block",
         "position": {
-          "x": 114,
-          "y": 5028,
+          "x": 834,
+          "y": 4710,
           "w": 84,
           "h": 54
         }
@@ -16439,8 +15947,8 @@
         "item": "all_cybermes",
         "type": "block",
         "position": {
-          "x": 200,
-          "y": 5028,
+          "x": 920,
+          "y": 4710,
           "w": 76,
           "h": 54
         }
@@ -16449,8 +15957,8 @@
         "item": "port_cybermes",
         "type": "block",
         "position": {
-          "x": 280,
-          "y": 5034,
+          "x": 1000,
+          "y": 4716,
           "w": 76,
           "h": 48
         }
@@ -16459,8 +15967,8 @@
         "item": "bg_artemis",
         "type": "block",
         "position": {
-          "x": 378,
-          "y": 4788,
+          "x": 1098,
+          "y": 4470,
           "w": 342,
           "h": 300
         }
@@ -16469,8 +15977,8 @@
         "item": "bar_artemis",
         "type": "block",
         "position": {
-          "x": 384,
-          "y": 4788,
+          "x": 1104,
+          "y": 4470,
           "w": 330,
           "h": 3
         }
@@ -16479,8 +15987,8 @@
         "item": "dot_artemis",
         "type": "block",
         "position": {
-          "x": 398,
-          "y": 4812,
+          "x": 1118,
+          "y": 4494,
           "w": 10,
           "h": 10
         }
@@ -16489,8 +15997,8 @@
         "item": "name_artemis",
         "type": "block",
         "position": {
-          "x": 416,
-          "y": 4802,
+          "x": 1136,
+          "y": 4484,
           "w": 292,
           "h": 30
         }
@@ -16499,8 +16007,8 @@
         "item": "desc_artemis",
         "type": "block",
         "position": {
-          "x": 398,
-          "y": 4834,
+          "x": 1118,
+          "y": 4516,
           "w": 306,
           "h": 48
         }
@@ -16509,8 +16017,8 @@
         "item": "big_artemis",
         "type": "block",
         "position": {
-          "x": 392,
-          "y": 4884,
+          "x": 1112,
+          "y": 4566,
           "w": 314,
           "h": 130
         }
@@ -16519,8 +16027,8 @@
         "item": "rule_artemis",
         "type": "block",
         "position": {
-          "x": 398,
-          "y": 5022,
+          "x": 1118,
+          "y": 4704,
           "w": 302,
           "h": 1
         }
@@ -16529,8 +16037,8 @@
         "item": "hits_artemis",
         "type": "block",
         "position": {
-          "x": 392,
-          "y": 5028,
+          "x": 1112,
+          "y": 4710,
           "w": 80,
           "h": 54
         }
@@ -16539,8 +16047,8 @@
         "item": "new_artemis",
         "type": "block",
         "position": {
-          "x": 474,
-          "y": 5028,
+          "x": 1194,
+          "y": 4710,
           "w": 84,
           "h": 54
         }
@@ -16549,8 +16057,8 @@
         "item": "all_artemis",
         "type": "block",
         "position": {
-          "x": 560,
-          "y": 5028,
+          "x": 1280,
+          "y": 4710,
           "w": 76,
           "h": 54
         }
@@ -16559,8 +16067,8 @@
         "item": "port_artemis",
         "type": "block",
         "position": {
-          "x": 640,
-          "y": 5034,
+          "x": 1360,
+          "y": 4716,
           "w": 76,
           "h": 48
         }
@@ -16569,7 +16077,7 @@
         "item": "bg_ctf_agent",
         "type": "block",
         "position": {
-          "x": 738,
+          "x": 18,
           "y": 4788,
           "w": 342,
           "h": 300
@@ -16579,7 +16087,7 @@
         "item": "bar_ctf_agent",
         "type": "block",
         "position": {
-          "x": 744,
+          "x": 24,
           "y": 4788,
           "w": 330,
           "h": 3
@@ -16589,7 +16097,7 @@
         "item": "dot_ctf_agent",
         "type": "block",
         "position": {
-          "x": 758,
+          "x": 38,
           "y": 4812,
           "w": 10,
           "h": 10
@@ -16599,7 +16107,7 @@
         "item": "name_ctf_agent",
         "type": "block",
         "position": {
-          "x": 776,
+          "x": 56,
           "y": 4802,
           "w": 292,
           "h": 30
@@ -16609,7 +16117,7 @@
         "item": "desc_ctf_agent",
         "type": "block",
         "position": {
-          "x": 758,
+          "x": 38,
           "y": 4834,
           "w": 306,
           "h": 48
@@ -16619,7 +16127,7 @@
         "item": "big_ctf_agent",
         "type": "block",
         "position": {
-          "x": 752,
+          "x": 32,
           "y": 4884,
           "w": 314,
           "h": 130
@@ -16629,7 +16137,7 @@
         "item": "rule_ctf_agent",
         "type": "block",
         "position": {
-          "x": 758,
+          "x": 38,
           "y": 5022,
           "w": 302,
           "h": 1
@@ -16639,7 +16147,7 @@
         "item": "hits_ctf_agent",
         "type": "block",
         "position": {
-          "x": 752,
+          "x": 32,
           "y": 5028,
           "w": 80,
           "h": 54
@@ -16649,7 +16157,7 @@
         "item": "new_ctf_agent",
         "type": "block",
         "position": {
-          "x": 834,
+          "x": 114,
           "y": 5028,
           "w": 84,
           "h": 54
@@ -16659,7 +16167,7 @@
         "item": "all_ctf_agent",
         "type": "block",
         "position": {
-          "x": 920,
+          "x": 200,
           "y": 5028,
           "w": 76,
           "h": 54
@@ -16669,7 +16177,7 @@
         "item": "port_ctf_agent",
         "type": "block",
         "position": {
-          "x": 1000,
+          "x": 280,
           "y": 5034,
           "w": 76,
           "h": 48
@@ -16679,7 +16187,7 @@
         "item": "bg_openhack",
         "type": "block",
         "position": {
-          "x": 1098,
+          "x": 378,
           "y": 4788,
           "w": 342,
           "h": 300
@@ -16689,7 +16197,7 @@
         "item": "bar_openhack",
         "type": "block",
         "position": {
-          "x": 1104,
+          "x": 384,
           "y": 4788,
           "w": 330,
           "h": 3
@@ -16699,7 +16207,7 @@
         "item": "dot_openhack",
         "type": "block",
         "position": {
-          "x": 1118,
+          "x": 398,
           "y": 4812,
           "w": 10,
           "h": 10
@@ -16709,7 +16217,7 @@
         "item": "name_openhack",
         "type": "block",
         "position": {
-          "x": 1136,
+          "x": 416,
           "y": 4802,
           "w": 292,
           "h": 30
@@ -16719,7 +16227,7 @@
         "item": "desc_openhack",
         "type": "block",
         "position": {
-          "x": 1118,
+          "x": 398,
           "y": 4834,
           "w": 306,
           "h": 48
@@ -16729,7 +16237,7 @@
         "item": "big_openhack",
         "type": "block",
         "position": {
-          "x": 1112,
+          "x": 392,
           "y": 4884,
           "w": 314,
           "h": 130
@@ -16739,7 +16247,7 @@
         "item": "rule_openhack",
         "type": "block",
         "position": {
-          "x": 1118,
+          "x": 398,
           "y": 5022,
           "w": 302,
           "h": 1
@@ -16749,7 +16257,7 @@
         "item": "hits_openhack",
         "type": "block",
         "position": {
-          "x": 1112,
+          "x": 392,
           "y": 5028,
           "w": 80,
           "h": 54
@@ -16759,7 +16267,7 @@
         "item": "new_openhack",
         "type": "block",
         "position": {
-          "x": 1194,
+          "x": 474,
           "y": 5028,
           "w": 84,
           "h": 54
@@ -16769,7 +16277,7 @@
         "item": "all_openhack",
         "type": "block",
         "position": {
-          "x": 1280,
+          "x": 560,
           "y": 5028,
           "w": 76,
           "h": 54
@@ -16779,7 +16287,7 @@
         "item": "port_openhack",
         "type": "block",
         "position": {
-          "x": 1360,
+          "x": 640,
           "y": 5034,
           "w": 76,
           "h": 48
@@ -16789,8 +16297,8 @@
         "item": "bg_redai",
         "type": "block",
         "position": {
-          "x": 18,
-          "y": 5106,
+          "x": 738,
+          "y": 4788,
           "w": 342,
           "h": 300
         }
@@ -16799,8 +16307,8 @@
         "item": "bar_redai",
         "type": "block",
         "position": {
-          "x": 24,
-          "y": 5106,
+          "x": 744,
+          "y": 4788,
           "w": 330,
           "h": 3
         }
@@ -16809,8 +16317,8 @@
         "item": "dot_redai",
         "type": "block",
         "position": {
-          "x": 38,
-          "y": 5130,
+          "x": 758,
+          "y": 4812,
           "w": 10,
           "h": 10
         }
@@ -16819,8 +16327,8 @@
         "item": "name_redai",
         "type": "block",
         "position": {
-          "x": 56,
-          "y": 5120,
+          "x": 776,
+          "y": 4802,
           "w": 292,
           "h": 30
         }
@@ -16829,8 +16337,8 @@
         "item": "desc_redai",
         "type": "block",
         "position": {
-          "x": 38,
-          "y": 5152,
+          "x": 758,
+          "y": 4834,
           "w": 306,
           "h": 48
         }
@@ -16839,8 +16347,8 @@
         "item": "big_redai",
         "type": "block",
         "position": {
-          "x": 32,
-          "y": 5202,
+          "x": 752,
+          "y": 4884,
           "w": 314,
           "h": 130
         }
@@ -16849,8 +16357,8 @@
         "item": "rule_redai",
         "type": "block",
         "position": {
-          "x": 38,
-          "y": 5340,
+          "x": 758,
+          "y": 5022,
           "w": 302,
           "h": 1
         }
@@ -16859,8 +16367,8 @@
         "item": "hits_redai",
         "type": "block",
         "position": {
-          "x": 32,
-          "y": 5346,
+          "x": 752,
+          "y": 5028,
           "w": 80,
           "h": 54
         }
@@ -16869,8 +16377,8 @@
         "item": "new_redai",
         "type": "block",
         "position": {
-          "x": 114,
-          "y": 5346,
+          "x": 834,
+          "y": 5028,
           "w": 84,
           "h": 54
         }
@@ -16879,8 +16387,8 @@
         "item": "all_redai",
         "type": "block",
         "position": {
-          "x": 200,
-          "y": 5346,
+          "x": 920,
+          "y": 5028,
           "w": 76,
           "h": 54
         }
@@ -16889,8 +16397,8 @@
         "item": "port_redai",
         "type": "block",
         "position": {
-          "x": 280,
-          "y": 5352,
+          "x": 1000,
+          "y": 5034,
           "w": 76,
           "h": 48
         }
@@ -16899,8 +16407,8 @@
         "item": "bg_cochise",
         "type": "block",
         "position": {
-          "x": 378,
-          "y": 5106,
+          "x": 1098,
+          "y": 4788,
           "w": 342,
           "h": 300
         }
@@ -16909,8 +16417,8 @@
         "item": "bar_cochise",
         "type": "block",
         "position": {
-          "x": 384,
-          "y": 5106,
+          "x": 1104,
+          "y": 4788,
           "w": 330,
           "h": 3
         }
@@ -16919,8 +16427,8 @@
         "item": "dot_cochise",
         "type": "block",
         "position": {
-          "x": 398,
-          "y": 5130,
+          "x": 1118,
+          "y": 4812,
           "w": 10,
           "h": 10
         }
@@ -16929,8 +16437,8 @@
         "item": "name_cochise",
         "type": "block",
         "position": {
-          "x": 416,
-          "y": 5120,
+          "x": 1136,
+          "y": 4802,
           "w": 292,
           "h": 30
         }
@@ -16939,8 +16447,8 @@
         "item": "desc_cochise",
         "type": "block",
         "position": {
-          "x": 398,
-          "y": 5152,
+          "x": 1118,
+          "y": 4834,
           "w": 306,
           "h": 48
         }
@@ -16949,8 +16457,8 @@
         "item": "big_cochise",
         "type": "block",
         "position": {
-          "x": 392,
-          "y": 5202,
+          "x": 1112,
+          "y": 4884,
           "w": 314,
           "h": 130
         }
@@ -16959,8 +16467,8 @@
         "item": "rule_cochise",
         "type": "block",
         "position": {
-          "x": 398,
-          "y": 5340,
+          "x": 1118,
+          "y": 5022,
           "w": 302,
           "h": 1
         }
@@ -16969,8 +16477,8 @@
         "item": "hits_cochise",
         "type": "block",
         "position": {
-          "x": 392,
-          "y": 5346,
+          "x": 1112,
+          "y": 5028,
           "w": 80,
           "h": 54
         }
@@ -16979,8 +16487,8 @@
         "item": "new_cochise",
         "type": "block",
         "position": {
-          "x": 474,
-          "y": 5346,
+          "x": 1194,
+          "y": 5028,
           "w": 84,
           "h": 54
         }
@@ -16989,8 +16497,8 @@
         "item": "all_cochise",
         "type": "block",
         "position": {
-          "x": 560,
-          "y": 5346,
+          "x": 1280,
+          "y": 5028,
           "w": 76,
           "h": 54
         }
@@ -16999,8 +16507,8 @@
         "item": "port_cochise",
         "type": "block",
         "position": {
-          "x": 640,
-          "y": 5352,
+          "x": 1360,
+          "y": 5034,
           "w": 76,
           "h": 48
         }
@@ -17009,7 +16517,7 @@
         "item": "bg_deadend_cli",
         "type": "block",
         "position": {
-          "x": 738,
+          "x": 18,
           "y": 5106,
           "w": 342,
           "h": 300
@@ -17019,7 +16527,7 @@
         "item": "bar_deadend_cli",
         "type": "block",
         "position": {
-          "x": 744,
+          "x": 24,
           "y": 5106,
           "w": 330,
           "h": 3
@@ -17029,7 +16537,7 @@
         "item": "dot_deadend_cli",
         "type": "block",
         "position": {
-          "x": 758,
+          "x": 38,
           "y": 5130,
           "w": 10,
           "h": 10
@@ -17039,7 +16547,7 @@
         "item": "name_deadend_cli",
         "type": "block",
         "position": {
-          "x": 776,
+          "x": 56,
           "y": 5120,
           "w": 292,
           "h": 30
@@ -17049,7 +16557,7 @@
         "item": "desc_deadend_cli",
         "type": "block",
         "position": {
-          "x": 758,
+          "x": 38,
           "y": 5152,
           "w": 306,
           "h": 48
@@ -17059,7 +16567,7 @@
         "item": "big_deadend_cli",
         "type": "block",
         "position": {
-          "x": 752,
+          "x": 32,
           "y": 5202,
           "w": 314,
           "h": 130
@@ -17069,7 +16577,7 @@
         "item": "rule_deadend_cli",
         "type": "block",
         "position": {
-          "x": 758,
+          "x": 38,
           "y": 5340,
           "w": 302,
           "h": 1
@@ -17079,7 +16587,7 @@
         "item": "hits_deadend_cli",
         "type": "block",
         "position": {
-          "x": 752,
+          "x": 32,
           "y": 5346,
           "w": 80,
           "h": 54
@@ -17089,7 +16597,7 @@
         "item": "new_deadend_cli",
         "type": "block",
         "position": {
-          "x": 834,
+          "x": 114,
           "y": 5346,
           "w": 84,
           "h": 54
@@ -17099,7 +16607,7 @@
         "item": "all_deadend_cli",
         "type": "block",
         "position": {
-          "x": 920,
+          "x": 200,
           "y": 5346,
           "w": 76,
           "h": 54
@@ -17109,7 +16617,7 @@
         "item": "port_deadend_cli",
         "type": "block",
         "position": {
-          "x": 1000,
+          "x": 280,
           "y": 5352,
           "w": 76,
           "h": 48
@@ -17119,7 +16627,7 @@
         "item": "bg_ares",
         "type": "block",
         "position": {
-          "x": 1098,
+          "x": 378,
           "y": 5106,
           "w": 342,
           "h": 300
@@ -17129,7 +16637,7 @@
         "item": "bar_ares",
         "type": "block",
         "position": {
-          "x": 1104,
+          "x": 384,
           "y": 5106,
           "w": 330,
           "h": 3
@@ -17139,7 +16647,7 @@
         "item": "dot_ares",
         "type": "block",
         "position": {
-          "x": 1118,
+          "x": 398,
           "y": 5130,
           "w": 10,
           "h": 10
@@ -17149,7 +16657,7 @@
         "item": "name_ares",
         "type": "block",
         "position": {
-          "x": 1136,
+          "x": 416,
           "y": 5120,
           "w": 292,
           "h": 30
@@ -17159,7 +16667,7 @@
         "item": "desc_ares",
         "type": "block",
         "position": {
-          "x": 1118,
+          "x": 398,
           "y": 5152,
           "w": 306,
           "h": 48
@@ -17169,7 +16677,7 @@
         "item": "big_ares",
         "type": "block",
         "position": {
-          "x": 1112,
+          "x": 392,
           "y": 5202,
           "w": 314,
           "h": 130
@@ -17179,7 +16687,7 @@
         "item": "rule_ares",
         "type": "block",
         "position": {
-          "x": 1118,
+          "x": 398,
           "y": 5340,
           "w": 302,
           "h": 1
@@ -17189,7 +16697,7 @@
         "item": "hits_ares",
         "type": "block",
         "position": {
-          "x": 1112,
+          "x": 392,
           "y": 5346,
           "w": 80,
           "h": 54
@@ -17199,7 +16707,7 @@
         "item": "new_ares",
         "type": "block",
         "position": {
-          "x": 1194,
+          "x": 474,
           "y": 5346,
           "w": 84,
           "h": 54
@@ -17209,7 +16717,7 @@
         "item": "all_ares",
         "type": "block",
         "position": {
-          "x": 1280,
+          "x": 560,
           "y": 5346,
           "w": 76,
           "h": 54
@@ -17219,7 +16727,7 @@
         "item": "port_ares",
         "type": "block",
         "position": {
-          "x": 1360,
+          "x": 640,
           "y": 5352,
           "w": 76,
           "h": 48
@@ -17229,8 +16737,8 @@
         "item": "bg_prompt_packs",
         "type": "block",
         "position": {
-          "x": 18,
-          "y": 5424,
+          "x": 738,
+          "y": 5106,
           "w": 342,
           "h": 300
         }
@@ -17239,8 +16747,8 @@
         "item": "bar_prompt_packs",
         "type": "block",
         "position": {
-          "x": 24,
-          "y": 5424,
+          "x": 744,
+          "y": 5106,
           "w": 330,
           "h": 3
         }
@@ -17249,8 +16757,8 @@
         "item": "dot_prompt_packs",
         "type": "block",
         "position": {
-          "x": 38,
-          "y": 5448,
+          "x": 758,
+          "y": 5130,
           "w": 10,
           "h": 10
         }
@@ -17259,8 +16767,8 @@
         "item": "name_prompt_packs",
         "type": "block",
         "position": {
-          "x": 56,
-          "y": 5438,
+          "x": 776,
+          "y": 5120,
           "w": 292,
           "h": 30
         }
@@ -17269,8 +16777,8 @@
         "item": "desc_prompt_packs",
         "type": "block",
         "position": {
-          "x": 38,
-          "y": 5470,
+          "x": 758,
+          "y": 5152,
           "w": 306,
           "h": 48
         }
@@ -17279,8 +16787,8 @@
         "item": "big_prompt_packs",
         "type": "block",
         "position": {
-          "x": 32,
-          "y": 5520,
+          "x": 752,
+          "y": 5202,
           "w": 314,
           "h": 130
         }
@@ -17289,8 +16797,8 @@
         "item": "rule_prompt_packs",
         "type": "block",
         "position": {
-          "x": 38,
-          "y": 5658,
+          "x": 758,
+          "y": 5340,
           "w": 302,
           "h": 1
         }
@@ -17299,8 +16807,8 @@
         "item": "hits_prompt_packs",
         "type": "block",
         "position": {
-          "x": 32,
-          "y": 5664,
+          "x": 752,
+          "y": 5346,
           "w": 80,
           "h": 54
         }
@@ -17309,8 +16817,8 @@
         "item": "new_prompt_packs",
         "type": "block",
         "position": {
-          "x": 114,
-          "y": 5664,
+          "x": 834,
+          "y": 5346,
           "w": 84,
           "h": 54
         }
@@ -17319,8 +16827,8 @@
         "item": "all_prompt_packs",
         "type": "block",
         "position": {
-          "x": 200,
-          "y": 5664,
+          "x": 920,
+          "y": 5346,
           "w": 76,
           "h": 54
         }
@@ -17329,8 +16837,8 @@
         "item": "port_prompt_packs",
         "type": "block",
         "position": {
-          "x": 280,
-          "y": 5670,
+          "x": 1000,
+          "y": 5352,
           "w": 76,
           "h": 48
         }
@@ -17339,8 +16847,8 @@
         "item": "bg_behaviors",
         "type": "block",
         "position": {
-          "x": 378,
-          "y": 5424,
+          "x": 1098,
+          "y": 5106,
           "w": 342,
           "h": 300
         }
@@ -17349,8 +16857,8 @@
         "item": "bar_behaviors",
         "type": "block",
         "position": {
-          "x": 384,
-          "y": 5424,
+          "x": 1104,
+          "y": 5106,
           "w": 330,
           "h": 3
         }
@@ -17359,8 +16867,8 @@
         "item": "dot_behaviors",
         "type": "block",
         "position": {
-          "x": 398,
-          "y": 5448,
+          "x": 1118,
+          "y": 5130,
           "w": 10,
           "h": 10
         }
@@ -17369,8 +16877,8 @@
         "item": "name_behaviors",
         "type": "block",
         "position": {
-          "x": 416,
-          "y": 5438,
+          "x": 1136,
+          "y": 5120,
           "w": 292,
           "h": 30
         }
@@ -17379,8 +16887,8 @@
         "item": "desc_behaviors",
         "type": "block",
         "position": {
-          "x": 398,
-          "y": 5470,
+          "x": 1118,
+          "y": 5152,
           "w": 306,
           "h": 48
         }
@@ -17389,8 +16897,8 @@
         "item": "big_behaviors",
         "type": "block",
         "position": {
-          "x": 392,
-          "y": 5520,
+          "x": 1112,
+          "y": 5202,
           "w": 314,
           "h": 130
         }
@@ -17399,8 +16907,8 @@
         "item": "rule_behaviors",
         "type": "block",
         "position": {
-          "x": 398,
-          "y": 5658,
+          "x": 1118,
+          "y": 5340,
           "w": 302,
           "h": 1
         }
@@ -17409,8 +16917,8 @@
         "item": "hits_behaviors",
         "type": "block",
         "position": {
-          "x": 392,
-          "y": 5664,
+          "x": 1112,
+          "y": 5346,
           "w": 80,
           "h": 54
         }
@@ -17419,8 +16927,8 @@
         "item": "new_behaviors",
         "type": "block",
         "position": {
-          "x": 474,
-          "y": 5664,
+          "x": 1194,
+          "y": 5346,
           "w": 84,
           "h": 54
         }
@@ -17429,8 +16937,8 @@
         "item": "all_behaviors",
         "type": "block",
         "position": {
-          "x": 560,
-          "y": 5664,
+          "x": 1280,
+          "y": 5346,
           "w": 76,
           "h": 54
         }
@@ -17439,8 +16947,8 @@
         "item": "port_behaviors",
         "type": "block",
         "position": {
-          "x": 640,
-          "y": 5670,
+          "x": 1360,
+          "y": 5352,
           "w": 76,
           "h": 48
         }
@@ -17449,7 +16957,7 @@
         "item": "bg_general",
         "type": "block",
         "position": {
-          "x": 738,
+          "x": 18,
           "y": 5424,
           "w": 342,
           "h": 300
@@ -17459,7 +16967,7 @@
         "item": "bar_general",
         "type": "block",
         "position": {
-          "x": 744,
+          "x": 24,
           "y": 5424,
           "w": 330,
           "h": 3
@@ -17469,7 +16977,7 @@
         "item": "dot_general",
         "type": "block",
         "position": {
-          "x": 758,
+          "x": 38,
           "y": 5448,
           "w": 10,
           "h": 10
@@ -17479,7 +16987,7 @@
         "item": "name_general",
         "type": "block",
         "position": {
-          "x": 776,
+          "x": 56,
           "y": 5438,
           "w": 292,
           "h": 30
@@ -17489,7 +16997,7 @@
         "item": "desc_general",
         "type": "block",
         "position": {
-          "x": 758,
+          "x": 38,
           "y": 5470,
           "w": 306,
           "h": 48
@@ -17499,7 +17007,7 @@
         "item": "big_general",
         "type": "block",
         "position": {
-          "x": 752,
+          "x": 32,
           "y": 5520,
           "w": 314,
           "h": 130
@@ -17509,7 +17017,7 @@
         "item": "rule_general",
         "type": "block",
         "position": {
-          "x": 758,
+          "x": 38,
           "y": 5658,
           "w": 302,
           "h": 1
@@ -17519,7 +17027,7 @@
         "item": "hits_general",
         "type": "block",
         "position": {
-          "x": 752,
+          "x": 32,
           "y": 5664,
           "w": 80,
           "h": 54
@@ -17529,7 +17037,7 @@
         "item": "new_general",
         "type": "block",
         "position": {
-          "x": 834,
+          "x": 114,
           "y": 5664,
           "w": 84,
           "h": 54
@@ -17539,7 +17047,7 @@
         "item": "all_general",
         "type": "block",
         "position": {
-          "x": 920,
+          "x": 200,
           "y": 5664,
           "w": 76,
           "h": 54
@@ -17549,7 +17057,7 @@
         "item": "port_general",
         "type": "block",
         "position": {
-          "x": 1000,
+          "x": 280,
           "y": 5670,
           "w": 76,
           "h": 48

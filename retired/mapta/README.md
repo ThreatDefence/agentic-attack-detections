@@ -1,5 +1,7 @@
 # MAPTA Detection Rules and IOCs
 
+> **Retired on December 1, 2026**, because its public release does not run as published and no public report shows it used in an attack. These rules are kept as they were but are no longer part of the release files, feeds or deployment templates. See [`retired/`](../README.md).
+
 Part of [Agentic Attack Detections](../../README.md). Shared indicators and feeds live at the repository root; the rules for behaviors that every agentic framework shows are in [`behaviors/`](../../behaviors).
 
 **MAPTA** ([arthurgervais/mapta](https://github.com/arthurgervais/mapta), reviewed at `0c167b86`, August 28, 2025). Multi-agent web application security agent released by Arthur Gervais as the code of a research paper. A main agent on OpenAI `gpt-5` hands work to a sandbox agent and a validator agent, which run shell commands and Python scripts as root in a sandbox the operator supplies; findings can be posted to a Slack webhook. It scans every URL in `targets.txt` in parallel.
@@ -36,7 +38,7 @@ The short version. The full list is in [source-code-signals.md](source-code-sign
 
 There are no Suricata rules: MAPTA puts nothing fixed on the wire in clear text, and its only own hosts (`api.mail.tm`) are unreachable in the released code. There is no analytics rule: no signal is both specific and quiet enough. What MAPTA does to a target looks like curl and stock scanners, so the cross-framework rules in [`behaviors/`](../../behaviors) carry the target-side detection.
 
-Indicators go in [`../../iocs/indicators.csv`](../../iocs/indicators.csv) with `framework` set to `mapta`.
+Indicators are in [`indicators.csv`](indicators.csv) in this folder. They are no longer in the repository's feeds.
 
 ## Limits
 

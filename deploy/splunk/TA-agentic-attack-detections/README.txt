@@ -2,7 +2,7 @@ Agentic Attack Detections for Splunk, version 2.11.1
 
 https://github.com/ThreatDefence/agentic-attack-detections
 
-363 saved searches, all disabled, and the Agentic Attack Activity dashboard.
+358 saved searches, all disabled, and the Agentic Attack Activity dashboard.
 
 Searches per framework:
   ARTEX: 31
@@ -57,13 +57,11 @@ Searches per framework:
   PentestCode: 6
   hackingBuddyGPT: 5
   AutoPentester: 2
-  MAPTA: 2
   PentesterFlow: 4
   Pentest Agent Suite: 5
   Cain: 4
   KaliGPT: 7
   Pensar Apex: 5
-  MCP for Security: 3
   Guardian: 6
   Cybermes: 5
   ARTEMIS: 6
@@ -78,7 +76,7 @@ Searches per framework:
   General intrusion: 14
   Indicator searches: 4 (addresses, domains, file hashes, user agents)
 
-Lookups: aad_indicators.csv has all 1836 rows of iocs/indicators.csv. aad_ioc_ip, aad_ioc_domain,
+Lookups: aad_indicators.csv has all 1808 rows of iocs/indicators.csv. aad_ioc_ip, aad_ioc_domain,
 aad_ioc_hash and aad_ioc_user_agent hold the rows the indicator searches match on.
 
 Set up:

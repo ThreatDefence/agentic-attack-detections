@@ -10,7 +10,7 @@ Free to use under the MIT license. Fixes, false-positive reports and new indicat
 
 ## What is here
 
-- **Framework folders.** ARTEX and its AntiFox fork, Cairn, PentAGI, HexStrike, CyberStrikeAI, Strix, Hermes Agent, Agent Zero, RedAmon, Xalgorix, Pentest Swarm AI, Decepticon, Shannon, PentestGPT, Cyber-AutoAgent, CAI, HackSynth, VulnBot, AutoPT, PentestAgent (the paper's and GH05TCREW's), Dark Moon, NyxStrike, sapper-v2, NeuroSploit, Vigilo, Pentest Copilot, cyber-harness, CHYing-agent, Hexstrike-redteam, pentest-ai, LazyOwn, H-Pentest, Incalmo, Virga, MCP Kali Server, ARIA-X, Mitsu, burp-ai-agent, RAPTOR, Blitz Strike, Nebula, Clearwing, BreachWeave, numasec, Pentest Harness, Agentic Bug Hunter, 0security, Sage (Mythic), PentestCode, hackingBuddyGPT, AutoPentester, MAPTA, PentesterFlow, Pentest Agent Suite, Cain, KaliGPT, Pensar Apex, MCP for Security, Guardian, Cybermes, ARTEMIS, CTF Agent, OpenHack, RedAI, Cochise, Deadend CLI and Ares, plus four offensive prompt packs. Each folder is built from a review of the framework's source code and the public reporting on its use. Fourteen more frameworks whose consoles were found on the internet have smaller folders that say what the console and the tool look like, with the code behind each signal: AutoCVE, CyberStrike, Vulnerator AI, Decepticon, AIDA, BugTraceAI, Z3r0, AIRecon, LuaN1aoAgent, open-kritt, REDCELL, T3MP3ST, WormXGPT and Chufeng Agent Core.
+- **Framework folders.** ARTEX and its AntiFox fork, Cairn, PentAGI, HexStrike, CyberStrikeAI, Strix, Hermes Agent, Agent Zero, RedAmon, Xalgorix, Pentest Swarm AI, Decepticon, Shannon, PentestGPT, Cyber-AutoAgent, CAI, HackSynth, VulnBot, AutoPT, PentestAgent (the paper's and GH05TCREW's), Dark Moon, NyxStrike, sapper-v2, NeuroSploit, Vigilo, Pentest Copilot, cyber-harness, CHYing-agent, Hexstrike-redteam, pentest-ai, LazyOwn, H-Pentest, Incalmo, Virga, MCP Kali Server, ARIA-X, Mitsu, burp-ai-agent, RAPTOR, Blitz Strike, Nebula, Clearwing, BreachWeave, numasec, Pentest Harness, Agentic Bug Hunter, 0security, Sage (Mythic), PentestCode, hackingBuddyGPT, AutoPentester, PentesterFlow, Pentest Agent Suite, Cain, KaliGPT, Pensar Apex, Guardian, Cybermes, ARTEMIS, CTF Agent, OpenHack, RedAI, Cochise, Deadend CLI and Ares, plus four offensive prompt packs. Each folder is built from a review of the framework's source code and the public reporting on its use. Fourteen more frameworks whose consoles were found on the internet have smaller folders that say what the console and the tool look like, with the code behind each signal: AutoCVE, CyberStrike, Vulnerator AI, Decepticon, AIDA, BugTraceAI, Z3r0, AIRecon, LuaN1aoAgent, open-kritt, REDCELL, T3MP3ST, WormXGPT and Chufeng Agent Core.
 - **AI agent behaviors.** Rules that point at an AI agent, whatever the framework or model behind it, in [`behaviors/`](behaviors).
 - **General intrusion rules.** Steps seen in agent attacks that any attacker also takes, labelled as such, in [`general/`](general).
 - **Indicators and feeds.** One CSV of more than 1,800 sourced indicators, and the feeds generated from it.
@@ -111,13 +111,11 @@ The capture is test traffic written from the framework source code and published
 | [PentestCode](frameworks/pentestcode) | 4 | 1 | 6 | 9 | 3 |  | 21 |
 | [hackingBuddyGPT](frameworks/hackingbuddygpt) | 4 | 1 | 5 | 7 | 3 | intel | 16 |
 | [AutoPentester](frameworks/autopentester) | 3 | 1 | 2 | 9 | 2 | intel | 17 |
-| [MAPTA](frameworks/mapta) | 3 |  | 2 |  | 3 | intel | 11 |
 | [PentesterFlow](frameworks/pentesterflow) | 3 | 1 | 4 | 4 | 3 | intel | 18 |
 | [Pentest Agent Suite](frameworks/pentest-agent-suite) | 3 | 1 | 5 | 14 | 4 | intel | 23 |
 | [Cain](frameworks/cain) | 3 | 1 | 4 | 6 | 2 | intel | 17 |
 | [KaliGPT](frameworks/kaligpt) | 3 | 1 | 7 | 3 | 3 | intel | 14 |
 | [Pensar Apex](frameworks/apex) | 3 | 1 | 5 | 5 | 3 | intel | 23 |
-| [MCP for Security](frameworks/mcp-for-security) | 3 | 1 | 3 | 8 | 3 | intel | 17 |
 | [Guardian](frameworks/guardian) | 3 | 1 | 6 | 4 | 4 | intel | 13 |
 | [Cybermes](frameworks/cybermes) | 3 | 1 | 5 | 12 | 3 | intel | 24 |
 | [ARTEMIS](frameworks/artemis) | 3 | 1 | 6 | 4 | 4 | intel | 19 |
@@ -192,13 +190,11 @@ The other eleven console-level folders (CyberStrike, Vulnerator AI, AIDA, BugTra
 | [PentestCode](frameworks/pentestcode) | OpenCode fork with thirteen pentest agents, injection probe markers and pivot and persistence recipes | No public report of use in an attack. Covered from its source code |
 | [hackingBuddyGPT](frameworks/hackingbuddygpt) | TU Wien research framework (wintermute) for LLM-driven Linux and Windows privilege escalation, web, API and Active Directory testing | No public report of use in an attack. Covered from its source code |
 | [AutoPentester](frameworks/autopentester) | Research fork of the 2024 PentestGPT that runs the model's commands and Metasploit on the host without approval | No public report of use in an attack. Covered from its source code |
-| [MAPTA](frameworks/mapta) | UCL research agent: a gpt-5 main agent directs sandbox and validator agents against web targets | No public report of use in an attack. Covered from its source code |
 | [PentesterFlow](frameworks/pentesterflow) | Human-in-the-loop terminal agent for pentests and bug bounty with a shell, a browser and a Burp bridge | No public report of use in an attack. Covered from its source code |
 | [Pentest Agent Suite](frameworks/pentest-agent-suite) | Bug bounty framework of about 50 agents, skills and hooks for seven coding assistants, with a stealth browser | No public report of use in an attack. Covered from its source code |
 | [Cain](frameworks/cain) | Cloud-focused agent on the Claude Agent SDK with recon, test and report stages, Chinese clouds included | No public report of use in an attack. Covered from its source code |
 | [KaliGPT](frameworks/kaligpt) | Command-line AI assistant for Kali with several model providers, aimed at students | No public report of use in an attack. Covered from its source code |
 | [Pensar Apex](frameworks/apex) | Pensar's terminal pentest agent for black-box and white-box web testing, open core of a commercial console | No public report of use in an attack. Covered from its source code |
-| [MCP for Security](frameworks/mcp-for-security) | Archived collection of 23 stdio MCP servers that let an AI assistant run nmap, nuclei, sqlmap and other tools | No public report of use in an attack. Covered from its source code |
 | [Guardian](frameworks/guardian) | AI pentest CLI whose planner, tool-selector, analyst and reporter agents run YAML tool workflows | No public report of use in an attack. Covered from its source code |
 | [Cybermes](frameworks/cybermes) | Bug bounty and red team framework built on Hermes Agent, with about two hundred playbooks | No public report of use in an attack. Covered from its source code |
 | [ARTEMIS](frameworks/artemis) | Stanford research agent: a supervisor that starts and watches vulnerability-hunting sub-agents | No public report of use in an attack. Covered from its source code |
@@ -225,6 +221,10 @@ The other eleven console-level folders (CyberStrike, Vulnerator AI, AIDA, BugTra
 | [Chufeng Agent Core](frameworks/chufeng) | Agent workspace (楚锋 Agent Core) for CTF, forensics and pentest tasks; no public code | No public report of use in an attack. Built from scan data |
 
 Each folder has a README, the hunts and rules, and a `source-code-signals.md` that explains what the framework leaves behind and where in its code each signal comes from.
+
+### Retired frameworks
+
+[`retired/`](retired) holds the rules for frameworks that are no longer worth running: MAPTA, whose public release is missing parts it needs to run, and MCP for Security, which its authors deprecated in March 2026. Their rules, hunts and indicators stay in the repository, keep their rule numbers and are still checked for syntax, but they are left out of the release files, the feeds, the Sentinel templates and the Splunk and Elastic content.
 
 ## Exposure tracking as of 26 Nov 2026
 

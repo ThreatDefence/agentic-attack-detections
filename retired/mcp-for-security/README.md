@@ -1,5 +1,7 @@
 # MCP for Security Detection Rules and IOCs
 
+> **Retired on December 1, 2026**, because its authors deprecated it in March 2026 and no public report shows it used in an attack. These rules are kept as they were but are no longer part of the release files, feeds or deployment templates. See [`retired/`](../README.md).
+
 Part of [Agentic Attack Detections](../../README.md). Shared indicators and feeds live at the repository root; the rules for behaviors that every agentic framework shows are in [`behaviors/`](../../behaviors).
 
 Detection rules, hunting queries and indicators for **MCP for Security** (Cyprox), a collection of 23 small Node.js MCP servers that each wrap one offensive or recon tool (nmap, masscan, nuclei, sqlmap, ffuf, httpx, katana, amass, commix, smuggler, wpscan, gowitness, ScoutSuite, MobSF and others) so that an AI assistant in an MCP host can run them (the main README names the Cyprox platform as one MCP client; the per-tool READMEs say "your MCP client"). Every server talks MCP over stdio only: there is no listener, no web console and no model of its own. The assistant decides what to run. The repository is no longer maintained; its README points to a rewrite called Bolt (`cyberstrikeus/bolt`), which was not reviewed here. No public report of MCP for Security used in an intrusion was found.
@@ -33,7 +35,7 @@ The short version. The full review is in [source-code-signals.md](source-code-si
 | [`suricata/`](suricata) | Rules for the wrappers' tool descriptions in model requests (TLS inspection) and the MobSF client's requests |
 | [`yara/`](yara) | Rules for the wrapper sources and builds, and the generated `mcp-config.json` |
 
-Indicators are in [`../../iocs/indicators.csv`](../../iocs/indicators.csv) with `framework` set to `mcp-for-security`. There are no exposure searches: nothing in the project listens on a port.
+Indicators are in [`indicators.csv`](indicators.csv) in this folder. They are no longer in the repository's feeds. There are no exposure searches: nothing in the project listens on a port.
 
 ## Limits
 

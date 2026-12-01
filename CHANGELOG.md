@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- MAPTA and MCP for Security are retired and move to [`retired/`](retired). MAPTA's public release is missing parts it needs to run, MCP for Security was deprecated by its authors in March 2026, and neither appears in a public report of an attack. Their rules, hunts and YARA stay in the repository with their rule numbers and are still checked, but they leave the release files, the Sentinel templates, the Splunk app, the Elastic import and the ATT&CK pages, and their 28 indicators leave the feeds for an `indicators.csv` in each folder. This removes 8 Suricata rules, 5 Sigma rules, 6 hunts and 1 analytics rule from what is shipped.
 - Rule tidy-up, first part.
   - Removed: the two Deadend CLI rules built on values that were only inferred from its prompts, the `<dummy_...>` credential placeholders (3813425) and the example header `X-App: deadend` (3813426), with their two indicators and the placeholder branch of Deadend hunt 02. Neither value was seen on the wire.
   - Lower confidence, because the value is common or set by the operator: the ARTEX Basic auth realm (3800042), the LUCK console title (3800043), the registry write-test repository name (3801042), the truncated Chrome user agent leaving your network (3804013), the CTF Agent CTFd user agent (3813341), the cyber-harness Chrome 133 header set (3817605), the Pensar Apex `TestPassword123` sign-up (3813243) and the Pentest Agent Suite `session=test` probe (3813192) are now Low. The BreachWeave inline script (3819303) is now Medium.
