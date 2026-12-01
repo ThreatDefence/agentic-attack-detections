@@ -19,6 +19,7 @@ Create `fixtures/<behaviors, general or framework>/<hunting or analytics>/<query
 {"name": "what this case shows", "expected": true, "rows": {"DnsEvents": [{"Computer": "{case}", "Name": "abc123.oast.fun"}]}}
 ```
 
+- For `iocs/sentinel/hunting/indicator-sweep.kql` the folder is `fixtures/iocs/hunting/`. A query that calls `_GetWatchlist` gets the watchlist the repository ships, `feeds/sentinel-watchlist.csv`, so its cases use real rows of that file.
 - `rows` holds the rows of each table for this case. Tables and columns are the ones in `tools/kqlcheck/schema.json`. Columns you leave out are empty.
 - `{case}` becomes an id that is unique to the case. The case counts as returned when that id appears anywhere in the results. Put it in the columns the query groups or joins by, usually the device name, so one case cannot affect another.
 - `_ago` on a row is how long ago it happened, as a KQL timespan: `"10m"` (the default), `"3h"`, `"20d"`. It fills `Timestamp` and `TimeGenerated`.

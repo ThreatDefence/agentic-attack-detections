@@ -25,6 +25,7 @@ The address is http://localhost:8080 or the KUSTO_EMULATOR_URL environment varia
 Exit status is non-zero on any failure.
 """
 import argparse
+import csv
 import json
 import os
 import re
@@ -81,7 +82,7 @@ def emulator_ready(wait):
 def query_for(fixture):
     """The query a fixture file tests, found by its path under fixtures/."""
     scope, kind = fixture.parent.parent.name, fixture.parent.name
-    base = ROOT / scope if scope in ("behaviors", "general") else ROOT / "frameworks" / scope
+    base = ROOT / scope if scope in ("behaviors", "general", "iocs") else ROOT / "frameworks" / scope
     if kind == "analytics":
         path = base / "sentinel" / "analytics" / (fixture.stem + ".yaml")
         return path, (yaml.safe_load(path.read_text(encoding="utf-8"))["query"] if path.exists() else None)
@@ -114,6 +115,20 @@ def table_statement(name, columns, rows):
     times = ", ".join(f"{c} = now() - _ago" for c in TIME_COLUMNS if c in columns)
     return (f"let {name} = datatable({header})[\n" + ",\n".join(cells) + "\n]"
             + (f" | extend {times}" if times else "") + " | project-away _ago;\n")
+
+
+def watchlist_statement():
+    """let _GetWatchlist = ...: the watchlist the repository ships, feeds/sentinel-watchlist.csv, as Microsoft Sentinel
+    returns it with the search key "value". The context and source_url columns are left empty to keep the query small."""
+    with open(ROOT / "feeds" / "sentinel-watchlist.csv", encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    columns = ["SearchKey"] + list(rows[0])
+    cells = []
+    for row in rows:
+        row = dict(row, SearchKey=row["value"], context="", source_url="")
+        cells.append(", ".join(json.dumps(row[c], ensure_ascii=False) for c in columns))
+    header = ", ".join(f"['{c}']:string" for c in columns)
+    return f"let _GetWatchlist = (name:string) {{ datatable({header})[\n" + ",\n".join(cells) + "\n] };\n"
 
 
 def fill(value, case_id):
@@ -167,6 +182,8 @@ def check(fixture, schema):
         if table not in used:
             fail(f"{name}: has rows for {table}, which the query does not read")
     prefix = "".join(table_statement(t, schema[t], rows.get(t, [])) for t in used)
+    if "_GetWatchlist(" in query:
+        prefix += watchlist_statement()
     try:
         result = json.dumps(run_query(prefix + query))
     except RuntimeError as e:

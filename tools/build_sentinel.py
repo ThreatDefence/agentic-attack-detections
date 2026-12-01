@@ -12,7 +12,9 @@ Reads frameworks/*/sentinel/, behaviors/sentinel/ and general/sentinel/:
     feeds/sentinel-watchlist.csv -> Microsoft.SecurityInsights/watchlists, alias AGENTIC_IOCs, search key "value"
 
 Writes deploy/sentinel/agentic-attack-detections.json (everything) and one template per framework (plus
-behaviors.json for the AI agent behaviors and general.json for the general intrusion rules). Every template carries the whole watchlist under the same alias,
+behaviors.json for the AI agent behaviors and general.json for the general intrusion rules). The template with
+everything carries one indicator sweep for every framework, iocs/sentinel/hunting/indicator-sweep.kql, in place of
+each framework's own *-watchlist-indicator-sweep.kql, which stays in that framework's template. Every template carries the whole watchlist under the same alias,
 so deploying several of them leaves one complete watchlist. Parameters: workspace (name of the Log Analytics
 workspace with Microsoft Sentinel on, in the resource group you deploy to) and enableRules (false by default).
 
@@ -337,12 +339,22 @@ def template(resources, title):
     }
 
 
+COMBINED_SWEEP = ROOT / "iocs" / "sentinel" / "hunting" / "indicator-sweep.kql"
+ALL = "all frameworks"
+
+
+def framework_sweep(hunt):
+    """A framework's own watchlist sweep: in that framework's template, replaced by COMBINED_SWEEP in the one with everything."""
+    return hunt["_source"].split(" part ")[0].endswith("-watchlist-indicator-sweep.kql")
+
+
 def collect():
     rules, hunts = [], []
     for framework, folder in sources():
         rules += [analytics_rule(p, framework) for p in sorted((folder / "analytics").glob("*.yaml"))]
         for p in sorted((folder / "hunting").glob("*.kql")):
             hunts += hunting_queries(p, framework)
+    hunts += hunting_queries(COMBINED_SWEEP, ALL)
     return rules, hunts, watchlist()
 
 
@@ -398,7 +410,8 @@ def validate(rules, hunts, wl):
 def build():
     rules, hunts, wl = collect()
     errors = validate(rules, hunts, wl)
-    files = {f"{NAME}.json": template(rules + hunts + [wl], "Agentic attack detections for Microsoft Sentinel: everything")}
+    everything = [h for h in hunts if not framework_sweep(h)]
+    files = {f"{NAME}.json": template(rules + everything + [wl], "Agentic attack detections for Microsoft Sentinel: everything")}
     for framework, _ in sources():
         r = [x for x in rules if x["_framework"] == framework]
         h = [x for x in hunts if x["_framework"] == framework]
@@ -428,6 +441,11 @@ def readme(rendered, counts):
              "Hunts that hold several example queries become one hunting query per example (\"part 1\", \"part 2\"), "
              "because a hunting query runs as one query. MITRE sub-techniques show as their parent technique: the "
              "Microsoft Sentinel API keeps parent techniques only.", "",
+             "The template with everything has one indicator sweep for all frameworks "
+             "([`iocs/sentinel/hunting/indicator-sweep.kql`](../../iocs/sentinel/hunting/indicator-sweep.kql)): addresses, "
+             "user agents, domains and file hashes at medium and high confidence. Each framework's template has that "
+             "framework's own sweep instead, which also looks for its strings, file names and paths. Deploy a "
+             "framework's template beside the one with everything when you want its sweep too.", "",
              "| Template | Analytics rules | Hunting queries | Deploy |", "| --- | --- | --- | --- |"]
     for name, text in rendered.items():
         t = json.loads(text)

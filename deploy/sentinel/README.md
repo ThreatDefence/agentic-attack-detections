@@ -6,9 +6,11 @@ Deploy into the resource group that holds the workspace and give the workspace n
 
 Hunts that hold several example queries become one hunting query per example ("part 1", "part 2"), because a hunting query runs as one query. MITRE sub-techniques show as their parent technique: the Microsoft Sentinel API keeps parent techniques only.
 
+The template with everything has one indicator sweep for all frameworks ([`iocs/sentinel/hunting/indicator-sweep.kql`](../../iocs/sentinel/hunting/indicator-sweep.kql)): addresses, user agents, domains and file hashes at medium and high confidence. Each framework's template has that framework's own sweep instead, which also looks for its strings, file names and paths. Deploy a framework's template beside the one with everything when you want its sweep too.
+
 | Template | Analytics rules | Hunting queries | Deploy |
 | --- | --- | --- | --- |
-| [`agentic-attack-detections.json`](agentic-attack-detections.json) Everything | 74 | 260 | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FThreatDefence%2Fagentic-attack-detections%2Fmain%2Fdeploy%2Fsentinel%2Fagentic-attack-detections.json) |
+| [`agentic-attack-detections.json`](agentic-attack-detections.json) Everything | 74 | 195 | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FThreatDefence%2Fagentic-attack-detections%2Fmain%2Fdeploy%2Fsentinel%2Fagentic-attack-detections.json) |
 | [`behaviors.json`](behaviors.json) behaviors | 3 | 12 | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FThreatDefence%2Fagentic-attack-detections%2Fmain%2Fdeploy%2Fsentinel%2Fbehaviors.json) |
 | [`general.json`](general.json) general | 3 | 19 | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FThreatDefence%2Fagentic-attack-detections%2Fmain%2Fdeploy%2Fsentinel%2Fgeneral.json) |
 | [`agent-zero.json`](agent-zero.json) agent-zero | 0 | 2 | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FThreatDefence%2Fagentic-attack-detections%2Fmain%2Fdeploy%2Fsentinel%2Fagent-zero.json) |
