@@ -5,7 +5,10 @@
     python3 tools/build_release.py --version 2.8.0 --out dist
 
 Writes:
-    agentic-attack-detections.rules              every Suricata rule in one file (behaviors, then each framework)
+    agentic-attack-detections.rules              the hand-written Suricata rules at high and medium confidence
+    agentic-attack-detections-hunting.rules      the hand-written Suricata rules at low confidence: alert only
+    agentic-attack-detections-addresses.rules    the Suricata address rules built from the indicators: alert only
+    agentic-attack-detections-all.rules          every Suricata rule in one file (behaviors, then each framework)
     agentic-attack-detections-yara.zip           the YARA rules, one file per framework
     agentic-attack-detections-stix2.1.json       the STIX 2.1 bundle
     agentic-attack-detections.ndjson             every rule as one Kibana Security import (generated/elastic_ndjson/)
@@ -43,25 +46,68 @@ def changelog_version():
     return m.group(1)
 
 
+SURICATA_FILES = {
+    # file name suffix: (what it holds, how to run it)
+    "": ("hand-written rules at high and medium confidence",
+         "Alert on these. Inline (IPS): drop only from this file, and start with the rules marked confidence High."),
+    "-hunting": ("hand-written rules at low confidence",
+                 "Alert only, never drop: these match things normal software also does. Use a hit as context for another finding."),
+    "-addresses": ("address rules built from iocs/indicators.csv",
+                   "Alert only, never drop: these are hosting addresses, which get reassigned. Check the report before you act."),
+    "-all": ("every Suricata rule in one file",
+             "The three files above in one, as releases up to 2.11.1 shipped it. Alert only: it holds the low-confidence and address rules."),
+}
+
+
 def suricata_rules(version):
+    """{file name suffix: (text, number of rules)}, and the number of source files.
+
+    Every rule goes to exactly one of the first three files, by where it comes from and the confidence in its
+    metadata, and all of them go to -all. A rule that reads a flowbit must be in the same file as the rule that sets it.
+    """
     files = sorted((ROOT / "behaviors" / "suricata").glob("*.rules")) + sorted((ROOT / "frameworks").glob("*/suricata/*.rules"))
-    out = [f"# Agentic attack detections {version}: every Suricata rule in one file.",
-           f"# {REPO}",
-           "# Built by tools/build_release.py from the files named below. Suricata 7 and 8.",
-           "# Address rules (the -ip.rules sections) come from iocs/indicators.csv and are leads, not a block list.", ""]
-    sids = {}
+    sids, parts = {}, {k: [] for k in SURICATA_FILES}
     for f in files:
         rel = f.relative_to(ROOT).as_posix()
-        out += [f"# ---- {rel}", ""]
         text = f.read_text(encoding="utf-8").rstrip("\n")
+        parts["-all"].append((rel, text.splitlines()))
+        split = {k: [] for k in ("", "-hunting", "-addresses")}
         for line in text.splitlines():
             m = re.search(r"\bsid:(\d+);", line)
-            if m and not line.lstrip().startswith("#"):
-                if m.group(1) in sids:
-                    raise SystemExit(f"duplicate sid {m.group(1)} in {rel} and {sids[m.group(1)]}")
-                sids[m.group(1)] = rel
-        out += [text, ""]
-    return "\n".join(out), len(sids), len(files)
+            if not m or line.lstrip().startswith("#"):
+                continue
+            if m.group(1) in sids:
+                raise SystemExit(f"duplicate sid {m.group(1)} in {rel} and {sids[m.group(1)]}")
+            sids[m.group(1)] = rel
+            level = re.search(r"\bconfidence (High|Medium|Low)\b", line)
+            if not level:
+                raise SystemExit(f"{rel}: sid {m.group(1)} has no confidence in its metadata, so it cannot be placed in a release file")
+            where = "-addresses" if f.name.endswith("-ip.rules") else "-hunting" if level.group(1) == "Low" else ""
+            split[where].append(line)
+        for k, lines in split.items():
+            if lines:
+                parts[k].append((rel, lines))
+    out = {}
+    for k, (holds, how) in SURICATA_FILES.items():
+        rules = [l for _, lines in parts[k] for l in lines if re.search(r"\bsid:\d+;", l) and not l.lstrip().startswith("#")]
+        text = "\n".join(rules)
+        missing = sorted(set(re.findall(r"flowbits:\s*isset,\s*([^;\s]+)", text)) - set(re.findall(r"flowbits:\s*set,\s*([^;\s]+)", text)))
+        if missing:
+            raise SystemExit(f"{NAME}{k}.rules reads flowbits no rule in it sets: {', '.join(missing)}")
+        head = [f"# Agentic attack detections {version}: {holds}.",
+                f"# {how}",
+                f"# {REPO}#running-inline-ips",
+                "# Built by tools/build_release.py from the files named below. Suricata 7 and 8."]
+        if k != "-all":
+            head.append("# Rules only: the comments that explain each rule are in the source files and in "
+                        f"{NAME}-all.rules.")
+        body = []
+        for rel, lines in parts[k]:
+            body += [f"# ---- {rel}", "", "\n".join(lines), ""]
+        out[k] = ("\n".join(head + [""] + body), len(rules))
+    if sum(out[k][1] for k in ("", "-hunting", "-addresses")) != out["-all"][1] or out["-all"][1] != len(sids):
+        raise SystemExit("the three Suricata files do not add up to the file with everything")
+    return out, len(files)
 
 
 def write_zip(path, members, version):
@@ -130,9 +176,10 @@ def main():
     for old in out.glob(f"{NAME}*"):
         old.unlink()
 
-    rules, n_rules, n_files = suricata_rules(version)
-    (out / f"{NAME}.rules").write_text(rules, encoding="utf-8")
-    print(f"{NAME}.rules: {n_rules} rules from {n_files} files")
+    rules, n_files = suricata_rules(version)
+    for suffix, (text, n_rules) in rules.items():
+        (out / f"{NAME}{suffix}.rules").write_text(text, encoding="utf-8")
+        print(f"{NAME}{suffix}.rules: {n_rules} rules from {n_files} files")
 
     yara = [(p.name, p.read_bytes()) for p in sorted((ROOT / "frameworks").glob("*/yara/*.yar"))]
     print(f"{NAME}-yara.zip: {write_zip(out / f'{NAME}-yara.zip', yara, version)} files")

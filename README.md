@@ -46,7 +46,7 @@ The capture is test traffic written from the framework source code and published
 |---|---|
 | Microsoft Sentinel | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FThreatDefence%2Fagentic-attack-detections%2Fmain%2Fdeploy%2Fsentinel%2Fagentic-attack-detections.json) One deployment creates every analytics rule (disabled until you enable them), the hunting queries and the `AGENTIC_IOCs` watchlist. Give it the workspace name. It carries one indicator sweep for all frameworks; [`deploy/sentinel/`](deploy/sentinel) has one template per framework too, each with that framework's own sweep. Run the hunts in each folder's `hunting-order.md` order |
 | Defender XDR | Run the hunts from `frameworks/*/sentinel/hunting/` in advanced hunting. They work where the tables exist |
-| Suricata | Add the `.rules` files from `frameworks/*/suricata/` and `behaviors/suricata/`. HTTP rules need cleartext or decrypted traffic. DNS and TLS SNI rules work on encrypted traffic |
+| Suricata | Download [`agentic-attack-detections.rules`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections.rules) from the latest release, or add the `.rules` files from `frameworks/*/suricata/` and `behaviors/suricata/`. If you run inline, read [Running inline (IPS)](#running-inline-ips) first. HTTP rules need cleartext or decrypted traffic. DNS and TLS SNI rules work on encrypted traffic |
 | Zeek | Install the behaviors package with `zkg install https://github.com/ThreatDefence/agentic-attack-detections` (or load `behaviors/zeek/agentic-behaviors/` by path), set `server_nets` to your server ranges ([setup](behaviors/zeek/README.md)), load the framework scripts `frameworks/artex/zeek/artex/`, `frameworks/cyberstrikeai/zeek/cyberstrikeai/`, `frameworks/hexstrike/zeek/hexstrike/`, `frameworks/autocve/zeek/autocve/` and `frameworks/luan1aoagent/zeek/luan1aoagent/`, and feed `frameworks/*/zeek/intel/*.intel` to the Intel framework |
 | YARA | Scan container layers, home folders, `/tmp` and web roots with `frameworks/*/yara/` |
 | Any SIEM with Sigma | Convert `frameworks/*/sigma/`, `behaviors/sigma/` and `general/sigma/` with `sigma convert`, or take the conversions in [`generated/`](generated) |
@@ -339,7 +339,10 @@ Each [release](https://github.com/ThreatDefence/agentic-attack-detections/releas
 
 | File | Contents |
 |---|---|
-| [`agentic-attack-detections.rules`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections.rules) | Every Suricata rule in one file |
+| [`agentic-attack-detections.rules`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections.rules) | The hand-written Suricata rules at high and medium confidence. The file to start with, and the only one to drop from if you run inline |
+| [`agentic-attack-detections-hunting.rules`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-hunting.rules) | The hand-written Suricata rules at low confidence. Alert only |
+| [`agentic-attack-detections-addresses.rules`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-addresses.rules) | The Suricata address rules built from the indicators. Alert only |
+| [`agentic-attack-detections-all.rules`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-all.rules) | Every Suricata rule in one file: the three above together, which is what `agentic-attack-detections.rules` held up to 2.11.1 |
 | [`agentic-attack-detections-yara.zip`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-yara.zip) | The YARA rules, one file per framework |
 | [`agentic-attack-detections-stix2.1.json`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-stix2.1.json) | The STIX 2.1 bundle |
 | [`agentic-attack-detections-indicators.zip`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-indicators.zip) | `iocs/indicators.csv` and every feed |
@@ -350,8 +353,13 @@ To keep the Suricata rules current with `suricata-update`:
 
 ```bash
 suricata-update add-source agentic-attack-detections https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections.rules
+# optional, alert only:
+suricata-update add-source agentic-attack-hunting https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-hunting.rules
+suricata-update add-source agentic-attack-addresses https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-addresses.rules
 suricata-update
 ```
+
+Up to 2.11.1 the first file held every rule. It now holds the high and medium confidence rules only, so add the other two sources if you want the low-confidence and address rules back. [Running inline (IPS)](#running-inline-ips) says which file is safe to drop from.
 
 ## How the rules are built and checked
 
@@ -365,13 +373,30 @@ No rule has been tested against a captured intrusion. Treat every rule as experi
 
 ## Confidence
 
-| Level | Meaning | How to use it |
-|---|---|---|
-| High | Specific to a framework or its campaigns: its user agents, command lines, paths, prompt strings, probe artifacts, reported C2 and skimmer domains, file hashes | Alert |
-| Medium | Seen in a framework's activity but changeable or shared: reported addresses, generic agent user agents, prompt text shared with similar tools | Alert after baselining, or hunt |
-| Low | Common or legitimate: AI model APIs, request-collection services, agent CLI user agents, hosting ASNs, proxy providers | Context for another finding only |
+| Level | Meaning | How to use it | Inline (IPS) |
+|---|---|---|---|
+| High | Specific to a framework or its campaigns: its user agents, command lines, paths, prompt strings, probe artifacts, reported C2 and skimmer domains, file hashes | Alert | May drop, once it has alerted on your traffic without a false positive |
+| Medium | Seen in a framework's activity but changeable or shared: reported addresses, generic agent user agents, prompt text shared with similar tools | Alert after baselining, or hunt | Alert first. Drop only after baselining |
+| Low | Common or legitimate: AI model APIs, request-collection services, agent CLI user agents, hosting ASNs, proxy providers | Context for another finding only | Never drop |
 
 Addresses from cloud and VPS providers are reassigned. Every address has a `review_by` date 180 days after it was reported. Addresses past that date are left out of the plain lists, the Zeek intel files and the Suricata address rules; they stay in the CSV and the STIX bundle as history. Low-confidence addresses are left out of the plain lists and the Suricata address rules too, and stay in the CSV, the STIX bundle and the Zeek intel files as context. Check before you block.
+
+## Running inline (IPS)
+
+The rules are written to alert, and most have not run on production traffic, so run them in alert mode first. If you run Suricata inline:
+
+- Drop only from `agentic-attack-detections.rules`, and start with the rules marked `confidence High` in their metadata. Move a Medium rule to drop after it has alerted on your traffic without a false positive.
+- Keep `agentic-attack-detections-hunting.rules` on alert. Its rules match things normal software also does: a lookup of `webhook.site`, an AI coding agent fetching a page, a Basic auth realm that starts with ARTEX, which is also a company name.
+- Keep `agentic-attack-detections-addresses.rules` on alert. It lists hosting addresses, and those get reassigned.
+- `agentic-attack-detections-all.rules` is the three files in one, so do not set it to drop as a whole.
+
+With `suricata-update`, this line in `drop.conf` turns only the High rules of this project into drop rules:
+
+```
+re:msg:"TD [^"]*".*confidence High
+```
+
+Legitimate testers use these frameworks too, so a drop can block your own penetration test.
 
 ## Testing
 

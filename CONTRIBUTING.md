@@ -50,6 +50,7 @@ CI runs the same checks on every pull request.
 
 **Suricata rules**
 - Use the framework's SID range, listed in [docs/adding-a-framework.md](docs/adding-a-framework.md).
+- Set `confidence` in the metadata with inline use in mind: the release puts High and Medium rules in the default file, which people may drop from, and Low rules in the hunting file, which is alert only. A string other software also sends cannot be High.
 - Give every rule that inspects content a fast pattern. A `pcre` on its own runs on every transaction.
 - Pick the direction on purpose. A request rule built on a string only the framework sends stays `any any -> any any`, so it fires both when the framework attacks your servers and when someone runs it inside your network. A request rule built on a common value, such as a test password, a cookie or a browser header set, only means something against your own servers: write it `any any -> $HTTP_SERVERS any` and mark it Low.
 - Give every rule a `reference:url,` to where its signature comes from: the code line or the report, and the framework's `source-code-signals.md` page. Write the URL without `https://`. `tools/validate.py` fails a rule with no reference.
