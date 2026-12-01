@@ -1,5 +1,5 @@
 {
- "description": "33 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "25 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -36,9 +36,9 @@
    "techniqueID": "T1059.004"
   },
   {
-   "comment": "KQL hunt: Indicator sweep; KQL hunt: Indicator sweep with the agentic watchlist; Suricata: 3802500 TD PentAGI reported address, PaperCut exploitation operator (Hunt.io), Orchestration host of a PaperCut exploitation operator, presented a PentAGI CA certificate on port 33333 from April 7 to July 6, 2026 (outbound); Suricata: 3802502 TD PentAGI reported address, Unattributed console operators, ARTEX and PentAGI consoles on one server, ports 8443 and 8787. An exposed console is not proof of malicious use (outbound); Suricata: 3802504 TD PentAGI reported address, Unattributed console operators, Exposed PentAGI console renamed xhackai, port 8443. An exposed console is not proof of malicious use (outbound); Suricata: 3802506 TD PentAGI reported address, Unattributed console operators, Exposed PentAGI console, port 8443. An exposed console is not proof of malicious use (outbound); Suricata: 3802508 TD PentAGI reported address, Unattributed console operators, Exposed renamed PentAGI console, port 18089. An exposed console is not proof of malicious use (outbound)",
+   "comment": "KQL hunt: Indicator sweep; KQL hunt: Indicator sweep with the agentic watchlist; Suricata: 3802500 TD PentAGI reported address, PaperCut exploitation operator (Hunt.io), Orchestration host of a PaperCut exploitation operator, presented a PentAGI CA certificate on port 33333 from April 7 to July 6, 2026 (outbound)",
    "enabled": true,
-   "score": 7,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1071"
   },
@@ -92,9 +92,9 @@
    "techniqueID": "T1594"
   },
   {
-   "comment": "KQL hunt: Indicator sweep; KQL hunt: Indicator sweep with the agentic watchlist; Suricata: 3802501 TD PentAGI reported address, PaperCut exploitation operator (Hunt.io), Orchestration host of a PaperCut exploitation operator, presented a PentAGI CA certificate on port 33333 from April 7 to July 6, 2026 (inbound); Suricata: 3802503 TD PentAGI reported address, Unattributed console operators, ARTEX and PentAGI consoles on one server, ports 8443 and 8787. An exposed console is not proof of malicious use (inbound); Suricata: 3802505 TD PentAGI reported address, Unattributed console operators, Exposed PentAGI console renamed xhackai, port 8443. An exposed console is not proof of malicious use (inbound); Suricata: 3802507 TD PentAGI reported address, Unattributed console operators, Exposed PentAGI console, port 8443. An exposed console is not proof of malicious use (inbound); Suricata: 3802509 TD PentAGI reported address, Unattributed console operators, Exposed renamed PentAGI console, port 18089. An exposed console is not proof of malicious use (inbound)",
+   "comment": "KQL hunt: Indicator sweep; KQL hunt: Indicator sweep with the agentic watchlist; Suricata: 3802501 TD PentAGI reported address, PaperCut exploitation operator (Hunt.io), Orchestration host of a PaperCut exploitation operator, presented a PentAGI CA certificate on port 33333 from April 7 to July 6, 2026 (inbound)",
    "enabled": true,
-   "score": 7,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1595"
   },

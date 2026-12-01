@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Every Suricata rule now has a `reference`. Hand-written rules link to the framework's `source-code-signals.md` page, and 452 of them also link to the code line or the report their signature comes from, taken from the matching row of `iocs/indicators.csv`. Address rules link to the reports their addresses come from. `tools/validate.py` fails a rule with no reference. Rules that were in release 2.11.1 get a new `rev`.
+- Low-confidence addresses are left out of the Suricata address rules, as they already were from the plain feeds: 20 address rules go, and 104 remain, all Medium. The addresses stay in the CSV, the STIX bundle and the Zeek intel files.
 - MAPTA and MCP for Security are retired and move to [`retired/`](retired). MAPTA's public release is missing parts it needs to run, MCP for Security was deprecated by its authors in March 2026, and neither appears in a public report of an attack. Their rules, hunts and YARA stay in the repository with their rule numbers and are still checked, but they leave the release files, the Sentinel templates, the Splunk app, the Elastic import and the ATT&CK pages, and their 28 indicators leave the feeds for an `indicators.csv` in each folder. This removes 8 Suricata rules, 5 Sigma rules, 6 hunts and 1 analytics rule from what is shipped.
 - Rule tidy-up, first part.
   - Removed: the two Deadend CLI rules built on values that were only inferred from its prompts, the `<dummy_...>` credential placeholders (3813425) and the example header `X-App: deadend` (3813426), with their two indicators and the placeholder branch of Deadend hunt 02. Neither value was seen on the wire.

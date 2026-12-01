@@ -51,6 +51,7 @@ CI runs the same checks on every pull request.
 **Suricata rules**
 - Use the framework's SID range, listed in [docs/adding-a-framework.md](docs/adding-a-framework.md).
 - Give every rule that inspects content a fast pattern. A `pcre` on its own runs on every transaction.
+- Give every rule a `reference:url,` to where its signature comes from: the code line or the report, and the framework's `source-code-signals.md` page. Write the URL without `https://`. `tools/validate.py` fails a rule with no reference.
 - Add a case to `tests/suricata/run_tests.py` that makes the rule fire, and a near miss that must stay silent. The test run fails if a rule has no case.
 
 **KQL**

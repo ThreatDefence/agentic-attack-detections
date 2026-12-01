@@ -136,7 +136,13 @@ def check_splunk():
 def check_suricata():
     sids = []
     for p in sorted(ROOT.glob("*/**/suricata/*.rules")):
-        sids += re.findall(r"\bsid:(\d+);", p.read_text(encoding="utf-8"))
+        text = p.read_text(encoding="utf-8")
+        sids += re.findall(r"\bsid:(\d+);", text)
+        for line in text.splitlines():
+            # Every rule says where it comes from: the framework's signals page, the code line or the report.
+            if line.startswith("alert") and " reference:url," not in line:
+                sid = re.search(r"\bsid:(\d+);", line)
+                err(f"{p.relative_to(ROOT)}: sid {sid.group(1) if sid else '?'} has no reference")
     dup = {s for s in sids if sids.count(s) > 1}
     if dup:
         err(f"duplicate suricata sids {sorted(dup)}")

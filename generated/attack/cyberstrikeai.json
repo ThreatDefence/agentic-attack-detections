@@ -1,5 +1,5 @@
 {
- "description": "47 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "41 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -64,9 +64,9 @@
    "techniqueID": "T1059.004"
   },
   {
-   "comment": "KQL hunt: Indicator sweep with the agentic watchlist; Suricata: 3804500 TD CyberStrikeAI reported address, AI-run AWS intrusion from a CyberStrikeAI server, CyberStrikeAI console (CN=CyberStrikeAI certificate, title CyberStrikeAI, port 8080) and source of every AWS API call in an intrusion that used eight AWS identities across four accounts, Sep 30 to Oct 16, 2026 (AS133199, Hong Kong) (outbound); Suricata: 3804502 TD CyberStrikeAI reported address, AI-run AWS intrusion from a CyberStrikeAI server, CyberStrikeAI console in the same /24 serving the same certificate as 43.240.29.11, not seen in the AWS activity (outbound); Suricata: 3804504 TD CyberStrikeAI reported address, CyberStrikeAI attacks on education organizations (Africa, Latin America), C2 for payload delivery and the CyberStrikeAI Linux beacon (outbound); Suricata: 3804506 TD CyberStrikeAI reported address, CyberStrikeAI attacks on education organizations (Africa, Latin America), C2 for the CyberStrikeAI Windows beacon and target of the p1.ps1 reverse shell on port 5501 (outbound); Suricata: 3804508 TD CyberStrikeAI reported address, CyberStrikeAI operators, CyberStrikeAI console seen by ONYPHE (favicon SHA-256 and title match). An exposed console is not proof of malicious use (outbound); Suricata: 3804536 TD CyberStrikeAI reported address, CyberStrikeAI operators, Exposed CyberStrikeAI workspace served on TCP 8010 (/CyberStrikeAI/data/conversations.db) after a session of 221 tool runs with the approval gate turned off, Nov 16, 2026. The operator and authorization are unknown (outbound)",
+   "comment": "KQL hunt: Indicator sweep with the agentic watchlist; Suricata: 3804500 TD CyberStrikeAI reported address, AI-run AWS intrusion from a CyberStrikeAI server, CyberStrikeAI console (CN=CyberStrikeAI certificate, title CyberStrikeAI, port 8080) and source of every AWS API call in an intrusion that used eight AWS identities across four accounts, Sep 30 to Oct 16, 2026 (AS133199, Hong Kong) (outbound); Suricata: 3804504 TD CyberStrikeAI reported address, CyberStrikeAI attacks on education organizations (Africa, Latin America), C2 for payload delivery and the CyberStrikeAI Linux beacon (outbound); Suricata: 3804506 TD CyberStrikeAI reported address, CyberStrikeAI attacks on education organizations (Africa, Latin America), C2 for the CyberStrikeAI Windows beacon and target of the p1.ps1 reverse shell on port 5501 (outbound)",
    "enabled": true,
-   "score": 7,
+   "score": 4,
    "showSubtechniques": true,
    "techniqueID": "T1071"
   },
@@ -134,9 +134,9 @@
    "techniqueID": "T1588.002"
   },
   {
-   "comment": "KQL hunt: Indicator sweep with the agentic watchlist; Suricata: 3804501 TD CyberStrikeAI reported address, AI-run AWS intrusion from a CyberStrikeAI server, CyberStrikeAI console (CN=CyberStrikeAI certificate, title CyberStrikeAI, port 8080) and source of every AWS API call in an intrusion that used eight AWS identities across four accounts, Sep 30 to Oct 16, 2026 (AS133199, Hong Kong) (inbound); Suricata: 3804503 TD CyberStrikeAI reported address, AI-run AWS intrusion from a CyberStrikeAI server, CyberStrikeAI console in the same /24 serving the same certificate as 43.240.29.11, not seen in the AWS activity (inbound); Suricata: 3804505 TD CyberStrikeAI reported address, CyberStrikeAI attacks on education organizations (Africa, Latin America), C2 for payload delivery and the CyberStrikeAI Linux beacon (inbound); Suricata: 3804507 TD CyberStrikeAI reported address, CyberStrikeAI attacks on education organizations (Africa, Latin America), C2 for the CyberStrikeAI Windows beacon and target of the p1.ps1 reverse shell on port 5501 (inbound); Suricata: 3804509 TD CyberStrikeAI reported address, CyberStrikeAI operators, CyberStrikeAI console seen by ONYPHE (favicon SHA-256 and title match). An exposed console is not proof of malicious use (inbound); Suricata: 3804537 TD CyberStrikeAI reported address, CyberStrikeAI operators, Exposed CyberStrikeAI workspace served on TCP 8010 (/CyberStrikeAI/data/conversations.db) after a session of 221 tool runs with the approval gate turned off, Nov 16, 2026. The operator and authorization are unknown (inbound)",
+   "comment": "KQL hunt: Indicator sweep with the agentic watchlist; Suricata: 3804501 TD CyberStrikeAI reported address, AI-run AWS intrusion from a CyberStrikeAI server, CyberStrikeAI console (CN=CyberStrikeAI certificate, title CyberStrikeAI, port 8080) and source of every AWS API call in an intrusion that used eight AWS identities across four accounts, Sep 30 to Oct 16, 2026 (AS133199, Hong Kong) (inbound); Suricata: 3804505 TD CyberStrikeAI reported address, CyberStrikeAI attacks on education organizations (Africa, Latin America), C2 for payload delivery and the CyberStrikeAI Linux beacon (inbound); Suricata: 3804507 TD CyberStrikeAI reported address, CyberStrikeAI attacks on education organizations (Africa, Latin America), C2 for the CyberStrikeAI Windows beacon and target of the p1.ps1 reverse shell on port 5501 (inbound)",
    "enabled": true,
-   "score": 7,
+   "score": 4,
    "showSubtechniques": true,
    "techniqueID": "T1595"
   }
