@@ -83,6 +83,41 @@ jobs:
           mkdir dist/datasets && tar -xzf dist/agentic-attack-detections-datasets.tar.gz -C dist/datasets
           suricata -T -S dist/datasets/rules/agentic-datasets.rules -l /tmp --init-errors-fatal --set unix-command.enabled=no
 
+  # The same Suricata tests on Suricata 8, from the image the Suricata developers' packager publishes. The validate job
+  # above uses the Suricata 7 that Ubuntu 24.04 packages.
+  suricata-8:
+    runs-on: ubuntu-24.04
+    env:
+      SURICATA_IMAGE: jasonish/suricata:8.0.8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install tools, and a suricata command that runs Suricata 8 in a container
+        run: |
+          pip install -r tools/requirements.txt
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y tshark
+          docker pull -q "$SURICATA_IMAGE"
+          mkdir -p "$RUNNER_TEMP/bin"
+          install -m 755 tests/suricata/suricata-in-container.sh "$RUNNER_TEMP/bin/suricata"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Show the Suricata version
+        run: suricata -V
+      - name: Replay test flows through Suricata 8
+        run: python tests/suricata/run_tests.py
+      - name: Check the recorded TLS fingerprints against Wireshark and Suricata 8
+        run: python lab/tls-fingerprints/verify.py
+      - name: Build the release files and load each Suricata rules file on Suricata 8
+        run: |
+          python tools/build_release.py --out dist
+          for f in agentic-attack-detections agentic-attack-detections-hunting agentic-attack-detections-addresses agentic-attack-detections-all; do
+            suricata -T -S "$PWD/dist/$f.rules" -l /tmp --init-errors-fatal --set unix-command.enabled=no
+          done
+          mkdir dist/datasets && tar -xzf dist/agentic-attack-detections-datasets.tar.gz -C dist/datasets
+          suricata -T -S "$PWD/dist/datasets/rules/agentic-datasets.rules" -l /tmp --init-errors-fatal --set unix-command.enabled=no
+
   splunk:
     runs-on: ubuntu-24.04
     steps:
