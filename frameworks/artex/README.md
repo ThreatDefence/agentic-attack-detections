@@ -40,7 +40,7 @@ See [`CHANGELOG.md`](../../CHANGELOG.md) for the full list.
 | [`generated/`](../../generated) | The Sigma rules converted to Splunk SPL, Sentinel ASIM KQL and Elastic ES\|QL and Lucene. [`SUMMARY.md`](../../generated/SUMMARY.md) shows which rule converted to which backend |
 | [`sentinel/hunting/`](sentinel/hunting) | 15 KQL hunts for Microsoft Sentinel and Defender XDR advanced hunting. Hunts 23 to 30 come from a review of the ARTEX source code ([`docs/source-code-signals.md`](source-code-signals.md)) |
 | [`sentinel/analytics/`](sentinel/analytics) | 3 scheduled analytics rules in the Sentinel template format. Four more moved out ([where to](#moved-out-of-the-artex-folder)) |
-| [`splunk/`](splunk) | The hand-written ARTEX Splunk searches and macros. They ship in the [Splunk app](../../deploy/splunk) with the searches for every other framework |
+| [`splunk/`](splunk) | Eight hand-written Splunk searches that no Sigma rule can express (bursts, rhythms, sprays and the 30-day indicator sweep), and their macros. They ship in the [Splunk app](../../deploy/splunk) with the searches built from Sigma for ARTEX and every other framework |
 | [`elastic/`](elastic) | 9 ES\|QL hunts, and the EC2 DryRun burst rule in the Elastic detection-rules TOML format. Every other ARTEX rule for Elastic is built from the Sigma rules into the [Kibana import](../../generated/elastic_ndjson) |
 | [`zeek/`](zeek) | A detection script that raises notices for ARTEX traffic, and an Intel framework file |
 | [`suricata/`](suricata) | 27 rules for user agents, probe artifacts, console pages, C2 domains and toolkit payload hosts, plus generated address rules |

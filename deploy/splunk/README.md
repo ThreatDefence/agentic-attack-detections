@@ -26,7 +26,7 @@ Download `agentic-attack-detections-splunk.tgz` from the [latest release](https:
 ## Searches
 
 - Every Sigma rule in the repository, converted to SPL on CIM field names: `process`, `process_path`, `parent_process_path`, `file_path`, `registry_path`, `query`, `url`, `uri_path`, `uri_query` and `http_user_agent`. Cloud rules keep the JSON field names the AWS, Microsoft and Okta add-ons extract.
-- The hand-written ARTEX searches.
+- Eight hand-written searches from the ARTEX folder that no Sigma rule can express: the ARTEX user agent in any sourcetype, the fixed-rhythm spray, the spray that ends in a sign-in, the user agent family burst, the Cognito sign-up burst, a service principal assigning a role to itself, bulk Key Vault secret reads and the ARTEX indicator sweep over 30 days.
 - Indicator searches for reported addresses, domains (and their subdomains), file hashes and user agents, matched against lookups built from `iocs/indicators.csv`. Indicators past their review date are skipped.
 
 Each search has its ATT&CK techniques in `action.correlationsearch.annotations`, which Splunk Enterprise Security shows. Each one adds `aad_framework` and `aad_entity` (the source address for web, sign-in and cloud events, the machine for endpoint events) to its results.

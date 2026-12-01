@@ -167,17 +167,10 @@ ARTEX_TECHNIQUES = {
     "ARTEX - User agent naming ARTEX in any source": ["T1595"],
     "ARTEX - Password spray at a fixed rhythm": ["T1110.003"],
     "ARTEX - Spray that ends in a successful sign-in": ["T1110.003", "T1078"],
-    "ARTEX - Web probe artifacts": ["T1595.002", "T1190"],
     "ARTEX - User agent family burst from one source": ["T1595"],
-    "ARTEX - Web or database service spawns a shell or download tool": ["T1505.003", "T1059"],
-    "ARTEX - Artifact names in processes and files": ["T1059", "T1105"],
-    "ARTEX - CloudWatch logs searched for secrets": ["T1552"],
-    "ARTEX - EC2 DryRun burst": ["T1580"],
-    "ARTEX - AWS access denied sweep": ["T1580"],
     "ARTEX - Cognito sign-up burst": ["T1136.003"],
     "ARTEX - Service principal assigns a role to itself": ["T1098.003"],
     "ARTEX - Bulk Key Vault secret reads": ["T1555.006"],
-    "ARTEX - Azure Resource Manager validate sweep": ["T1580"],
     "ARTEX - Indicator sweep": ["T1071"],
 }
 
