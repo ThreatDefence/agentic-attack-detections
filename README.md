@@ -128,7 +128,7 @@ The capture is test traffic written from the framework source code and published
 | [Offensive prompt packs](frameworks/prompt-packs) |  |  | 4 |  | 8 | intel | 25 |
 | [AutoCVE](frameworks/autocve) | | | | 2 | | script | |
 | [LuaN1aoAgent](frameworks/luan1aoagent) | | | | 4 | | script | |
-| [AI agent behaviors](behaviors) | 9 | 3 | 10 | 50 | | package | |
+| [AI agent behaviors](behaviors) | 9 | 3 | 10 | 44 | | package | |
 | [General intrusion](general) | 18 | 3 | 16 | | | | |
 
 Every rule names its MITRE ATT&CK techniques. [docs/attack-coverage.md](docs/attack-coverage.md) lists them per framework with links to the rules, and [`generated/attack/`](generated/attack) has an ATT&CK Navigator layer per framework and one for everything.
