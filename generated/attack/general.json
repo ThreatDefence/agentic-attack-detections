@@ -1,5 +1,5 @@
 {
- "description": "35 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "37 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -50,6 +50,20 @@
    "techniqueID": "T1036.005"
   },
   {
+   "comment": "KQL hunt: Outbound volume far above a host's own baseline",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1041"
+  },
+  {
+   "comment": "KQL hunt: Outbound volume far above a host's own baseline",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1048"
+  },
+  {
    "comment": "Sigma: Remote Process Listing With tasklist; Sigma: Remote tasklist Fan-Out From One Host",
    "enabled": true,
    "score": 2,
@@ -92,9 +106,9 @@
    "techniqueID": "T1069.003"
   },
   {
-   "comment": "KQL hunt: A server calls back to the address that was probing it",
+   "comment": "KQL hunt: A server calls back to the address that was probing it; KQL hunt: One host calling one outside server at a steady interval",
    "enabled": true,
-   "score": 1,
+   "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1071"
   },
@@ -279,6 +293,13 @@
    "score": 1,
    "showSubtechniques": true,
    "techniqueID": "T1572"
+  },
+  {
+   "comment": "KQL hunt: One host calling one outside server at a steady interval",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1573"
   },
   {
    "comment": "Sigma: Svchost Running Outside the Windows System Folder",

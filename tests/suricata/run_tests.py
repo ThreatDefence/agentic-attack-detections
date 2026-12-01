@@ -9,6 +9,8 @@ framework's source code or from the report that published the indicator; none of
 A case can repeat its flow from the same address, for the rules that count.
 The dataset rules in feeds/suricata/ are loaded in a second Suricata run of their own, next to their list files, so
 they do not add to the alerts the other cases expect; a case with rules="datasets" is checked against that run.
+The rate and sequence cases write their own packets (many connections, DNS answers, a second connection in the other
+direction), and a rule marked noalert is exercised through the rule that reads the bit it sets.
 A case passes only when the set of SIDs that fire on its flow equals `expect`, so a case with `expect=[]` is a
 near miss that must stay silent. The run fails if any hand-written rule is not exercised by a case.
 """
@@ -74,9 +76,60 @@ def make_cert(work, name, subject, issuer=None):
     return (Path(work) / f"{name}.der").read_bytes()
 
 
-def case(name, expect, client="ext", server="int", port=80, request=b"", response=b"", dns=None, repeat=1, rules="main", client_ip=None, server_ip=None):
+def case(name, expect, client="ext", server="int", port=80, request=b"", response=b"", dns=None, repeat=1, rules="main", client_ip=None, server_ip=None, packets=None):
     CASES.append(dict(name=name, expect=sorted(expect), client=client, server=server, port=port, request=request, response=response, dns=dns, repeat=repeat,
-                      rules=rules, client_ip=client_ip, server_ip=server_ip))
+                      rules=rules, client_ip=client_ip, server_ip=server_ip, packets=packets))
+
+
+# Packet writers for the rate and sequence cases. Each returns a function that build_pcap calls with the case's client
+# address and add(packet, from_client): from_client says which way the frame travels.
+def syn_scan(count, target, refused=False):
+    """`count` connection attempts from the client, each to target(k) -> (address, port); refused ones get a RST and ACK back."""
+    def write(ip, add):
+        for k in range(count):
+            dst, dport = target(k)
+            add(IP(src=ip, dst=dst) / TCP(sport=20000 + k, dport=dport, flags="S", seq=1000), True)
+            if refused:
+                add(IP(src=dst, dst=ip) / TCP(sport=dport, dport=20000 + k, flags="RA", seq=0, ack=1001), False)
+    return write
+
+
+def dns_answers(count, rcode, name=lambda k: f"host{k}.example.test"):
+    """`count` lookups from the client, each answered by the resolver with `rcode` (3 is NXDOMAIN, 0 is no error)."""
+    def write(ip, add):
+        for k in range(count):
+            q = DNSQR(qname=name(k))
+            add(IP(src=ip, dst=RESOLVER) / UDP(sport=30000 + k, dport=53) / DNS(id=k + 1, rd=1, qd=q), True)
+            add(IP(src=RESOLVER, dst=ip) / UDP(sport=53, dport=30000 + k) / DNS(id=k + 1, qr=1, rd=1, ra=1, rcode=rcode, qd=q), False)
+    return write
+
+
+def visit_then_callback(order=("visit", "callback"), callback_to=None, callback_port=4444, visit="http", answered=True):
+    """A visit from the client to the inside server, and a new connection from that server to `callback_to` (the client by
+    default). visit is "http" (a request), "tls" (a ClientHello), "ssh" (a banner, so not a web visit) or "connect" (a
+    handshake and no data). With answered=False the server acknowledges the bytes and sends nothing back, as a request
+    that started a shell looks."""
+    def write(ip, add):
+        port = {"http": 80, "tls": 443, "ssh": 22, "connect": 80}[visit]
+        sent = {"http": get("/search?q=test"), "tls": client_hello("www.example.test"), "ssh": b"SSH-2.0-OpenSSH_9.6\r\n", "connect": b""}[visit]
+        reply = {"http": ok(), "tls": bytes.fromhex("15030300020228"), "ssh": b"SSH-2.0-OpenSSH_9.6\r\n", "connect": b""}[visit]
+        to_srv = lambda flags, seq, ack=None, data=b"": add(IP(src=ip, dst=INT_SRV) / TCP(sport=41000, dport=port, flags=flags, seq=seq, **({} if ack is None else {"ack": ack})) / data, True)  # noqa: E731
+        to_cli = lambda flags, seq, ack, data=b"": add(IP(src=INT_SRV, dst=ip) / TCP(sport=port, dport=41000, flags=flags, seq=seq, ack=ack) / data, False)  # noqa: E731
+        for step in order:
+            if step == "callback":
+                add(IP(src=INT_SRV, dst=callback_to or ip) / TCP(sport=51000 + int(ip.split(".")[-1]), dport=callback_port, flags="S", seq=7000), False)
+                continue
+            to_srv("S", 1000)
+            to_cli("SA", 5000, 1001)
+            to_srv("A", 1001, 5001)
+            if not sent:
+                continue
+            to_srv("PA", 1001, 5001, sent)
+            to_cli("A", 5001, 1001 + len(sent))
+            if answered:
+                to_cli("PA", 5001, 1001 + len(sent), reply)
+                to_srv("A", 1001 + len(sent), 5001 + len(reply))
+    return write
 
 
 def http(name, expect, request, response=None, **kw):
@@ -3237,6 +3290,41 @@ def define_cases(work):
     case("dataset: a reported host name in the HTTP Host header", [3801077], request=get("/", host=host.upper()), response=ok(), **ds)
     case("near miss: a reported domain in the path and not in the Host header", [], request=get("/?next=http://" + domain + "/"), response=ok(), **ds)
 
+    # ---- Speed and order (behaviors/suricata/rates-and-sequences.rules). Each count has a case at the threshold and one just under.
+    outside, inside = (lambda k: (f"203.0.113.{k % 250 + 1}", 443)), (lambda k: (f"10.3.{k // 250}.{k % 250 + 1}", 445))
+    ports = lambda k: ("203.0.113.9", 1 + k)  # noqa: E731
+    case("refused connections: 50 closed ports on one outside host", [3801080], client="int", packets=syn_scan(50, ports, refused=True))
+    case("near miss: 49 refused connections", [], client="int", packets=syn_scan(49, ports, refused=True))
+    case("near miss: 50 connection attempts that get no answer are not refusals", [], client="int", packets=syn_scan(50, ports))
+    case("outbound scan: 200 new connections to outside addresses", [3801081], client="int", packets=syn_scan(200, outside))
+    case("near miss: 199 new outbound connections", [], client="int", packets=syn_scan(199, outside))
+    case("inside scan: 100 new connections to inside addresses", [3801082], client="int", packets=syn_scan(100, inside))
+    case("near miss: 99 new connections to inside addresses", [], client="int", packets=syn_scan(99, inside))
+    case("near miss: 200 connections from an outside address to inside ones", [], packets=syn_scan(200, inside))
+    case("dns guessing: 50 NXDOMAIN answers", [3801083], client="int", packets=dns_answers(50, 3))
+    case("near miss: 49 NXDOMAIN answers", [], client="int", packets=dns_answers(49, 3))
+    case("near miss: 50 lookups that all resolve", [], client="int", packets=dns_answers(50, 0))
+    generated = lambda k: f"{k:02d}k3j9x7q2m5v8b1n4c6z0w3e5r7t9.t.example.test"  # noqa: E731
+    case("generated names: 30 lookups with a 30-character first label", [3801084], client="int", packets=dns_answers(30, 0, generated))
+    case("near miss: 29 lookups of generated names", [], client="int", packets=dns_answers(29, 0, generated))
+    case("near miss: 30 lookups whose first label is 24 characters", [], client="int", packets=dns_answers(30, 0, lambda k: f"{k:02d}k3j9x7q2m5v8b1n4c6z0w3.t.example.test"))
+    case("near miss: 30 lookups of long names with hyphens, as CDNs use", [], client="int", packets=dns_answers(30, 0, lambda k: f"{k:02d}-static-assets-eu-west-1-prod.example.test"))
+    not_found = ok("not found", "404 Not Found")
+    case("path guessing: 30 answers of 404 to one client", [3801085], request=get("/backup.zip"), response=not_found, repeat=30)
+    case("near miss: 29 answers of 404", [], request=get("/backup.zip"), response=not_found, repeat=29)
+    case("near miss: 30 pages that exist", [], request=get("/products"), response=ok(), repeat=30)
+    case("callback: a web server connects to the address that just sent it a request", [3801088], packets=visit_then_callback())
+    case("callback: the request is never answered, as when it starts a shell", [3801088], packets=visit_then_callback(answered=False))
+    case("callback: after a TLS ClientHello, where the request cannot be read", [3801088], packets=visit_then_callback(visit="tls"))
+    case("callback: after a TLS ClientHello that is never answered", [3801088], packets=visit_then_callback(visit="tls", answered=False))
+    case("near miss: the server connects out before that address sent anything", [], packets=visit_then_callback(order=("callback", "visit")))
+    case("near miss: the server connects out before the TLS ClientHello", [], packets=visit_then_callback(order=("callback", "visit"), visit="tls"))
+    case("near miss: the server connects to another outside address after a visit", [], packets=visit_then_callback(callback_to="203.0.113.77"))
+    case("near miss: the address only opened a connection and sent nothing", [], packets=visit_then_callback(visit="connect"))
+    case("near miss: the address spoke SSH to the server, not HTTP or TLS", [], packets=visit_then_callback(visit="ssh"))
+    case("near miss: the server connects back on port 25, as a mail server does", [], packets=visit_then_callback(callback_port=25))
+    case("near miss: an inside client visits and the server connects back to it", [], client="int", packets=visit_then_callback())
+
 
 def build_pcap(path):
     pkts, clock = [], [1795000000.0]
@@ -3250,6 +3338,9 @@ def build_pcap(path):
         c["ip"] = c["client_ip"] or f"{'10.1' if c['client'] == 'int' else '198.18'}.{n // 250}.{n % 250 + 1}"
         srv, sport = c["server_ip"] or (INT_SRV if c["server"] == "int" else EXT_SRV), 40000 + n
         out, back = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02"), Ether(src="02:00:00:00:00:02", dst="02:00:00:00:00:01")
+        if c["packets"]:
+            c["packets"](c["ip"], lambda p, from_client: add((out if from_client else back) / p))
+            continue
         if c["dns"]:
             add(out / IP(src=c["ip"], dst=RESOLVER) / UDP(sport=sport, dport=53) / DNS(id=n + 1, rd=1, qd=DNSQR(qname=c["dns"])))
             continue
@@ -3288,11 +3379,16 @@ def main():
     (work / "main" / "all.rules").write_text("\n".join(p.read_text(encoding="utf-8") for p in files), encoding="utf-8")
     shutil.copytree(datasets, work / "datasets")          # the dataset rules load their lists from their own directory
     rule_files = {"main": work / "main" / "all.rules", "datasets": work / "datasets" / "agentic-datasets.rules"}
-    written = {int(s) for p in files + [rule_files["datasets"]] if not p.name.endswith("-ip.rules") for s in re.findall(r"\bsid:(\d+);", p.read_text(encoding="utf-8"))}
+    # A noalert rule only sets a bit for another rule to read, so it has no alert of its own to wait for.
+    written = {int(m.group(1)) for p in files + [rule_files["datasets"]] if not p.name.endswith("-ip.rules")
+               for line in p.read_text(encoding="utf-8").splitlines() if "noalert;" not in line for m in [re.search(r"\bsid:(\d+);", line)] if m}
     fired = {}
     for name, rules in rule_files.items():
         r = subprocess.run(["suricata", "-r", str(work / "cases.pcap"), "-S", str(rules), "-l", str(rules.parent), "-k", "none",
                             "--init-errors-fatal", "--set", "vars.address-groups.HOME_NET=[10.0.0.0/8]",
+                            # One thread, so packets are inspected in the order they were written. With several, two flows of
+                            # one case can be inspected out of order, and the sequence cases depend on which came first.
+                            "--runmode", "single",
                             # A packaged Suricata service may already hold the command socket; a pcap run does not need one.
                             "--set", "unix-command.enabled=no"], capture_output=True, text=True)
         if r.returncode:

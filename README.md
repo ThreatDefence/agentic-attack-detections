@@ -128,8 +128,8 @@ The capture is test traffic written from the framework source code and published
 | [Offensive prompt packs](frameworks/prompt-packs) |  |  | 4 |  | 8 | intel | 25 |
 | [AutoCVE](frameworks/autocve) | | | | 2 | | script | |
 | [LuaN1aoAgent](frameworks/luan1aoagent) | | | | 4 | | script | |
-| [AI agent behaviors](behaviors) | 9 | 3 | 10 | 18 | | package | |
-| [General intrusion](general) | 16 | 3 | 16 | | | | |
+| [AI agent behaviors](behaviors) | 9 | 3 | 10 | 32 | | package | |
+| [General intrusion](general) | 18 | 3 | 16 | | | | |
 
 Every rule names its MITRE ATT&CK techniques. [docs/attack-coverage.md](docs/attack-coverage.md) lists them per framework with links to the rules, and [`generated/attack/`](generated/attack) has an ATT&CK Navigator layer per framework and one for everything.
 
@@ -305,7 +305,7 @@ The addresses, with the port and the fingerprint that found each one, are in [`e
 | One site probed through hundreds of rotating proxy addresses | KQL hunt, Zeek |
 | Configuration and backup file theft, and probes of WSUS administration services | KQL hunt, Sentinel analytics rule, Sigma, Suricata, Zeek |
 | Kerberos user enumeration, Kerberoasting, DCSync, and SMB, WinRM or remote tasklist fan-out | KQL hunt, Sigma, Zeek |
-| A server calling back to the address that was probing it | KQL hunt, Suricata (PentAGI worker ports), Zeek |
+| A server calling back to the address that was probing it, or opening a connection to an address that sent it a web request in the last five minutes | KQL hunt, Suricata, Zeek |
 | Servers looking up out-of-band testing domains (interactsh, Burp Collaborator, dnslog.cn), which means a blind payload ran on them | KQL hunt, Sigma, Suricata, Zeek |
 | Password spray from one address, and a spray that ends in a successful sign-in | KQL hunt, Sigma |
 | Applications that guess secrets, change their own access or call Microsoft Graph in scripted bursts | KQL hunt, Sentinel analytics rule, Sigma |
@@ -314,6 +314,12 @@ The addresses, with the port and the fingerprint that found each one, are in [`e
 | Servers calling webhook, callback and tunnel services, or downloading from a bare address | KQL hunt, Sigma |
 | Windows system binary names such as svchost.exe running from the wrong folder | Sigma |
 | Unsigned (alg none) tokens sent to a web application | Sigma |
+| An inside host scanning: 50 refused connections, 200 new outbound connections or 100 new inside connections in 10 seconds | Suricata |
+| DNS name guessing (50 NXDOMAIN answers to one host in a minute) and lookups of long generated names (30 in a minute) | Suricata |
+| Web path guessing: 30 not-found answers from your web servers to one client in a minute | Suricata |
+| One host calling one outside server at a steady interval, hour after hour, and a host sending far more data out than on its own busiest day of the last two weeks | KQL hunt |
+
+The Suricata rules that count or check order are in [`behaviors/suricata/rates-and-sequences.rules`](behaviors/suricata/rates-and-sequences.rules), with the Suricata rules for the other shared behaviors. They are alert only and low confidence, and every count is a starting point: [what each rule counts, what else sets it off and how to tune it](docs/suricata-behaviour-rules.md).
 
 Many of these were first written for ARTEX ([where each one went](frameworks/artex/README.md#moved-out-of-the-artex-folder)). The Suricata rules and the Zeek package for both groups stay in [`behaviors/`](behaviors), so `zkg install` keeps working.
 

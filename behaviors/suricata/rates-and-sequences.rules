@@ -1,0 +1,40 @@
+# Agentic attack detections by ThreatDefence: speed and order, whatever the strings are
+# https://github.com/ThreatDefence/agentic-attack-detections
+# Tested on Suricata 7.0.3, and written with no keyword that is new in Suricata 8. Alert only, confidence Low: every rule here
+# counts something ordinary software also does, only more of it or in an unusual order.
+# What each one counts, why that number, and what else sets it off: docs/suricata-behaviour-rules.md
+#
+# Each count is per address, so a NAT gateway, a proxy, a DNS resolver, a mail server or a vulnerability scanner of your own
+# inside $HOME_NET will cross them. Leave such hosts out with a suppress line in threshold.config, or raise the count there.
+# The rules need to see inside addresses: on a firewall that does NAT, run them on the inside interface.
+
+# --- An inside host scanning ---
+# Refused connections: a RST and ACK that answers a SYN, before any connection exists. 50 of them to one inside host in 10 seconds
+# is a host knocking on closed ports.
+alert tcp any any -> $HOME_NET any (msg:"TD Scan from an inside host, 50 refused connections in 10 seconds"; flow:to_client,not_established; flags:RA; threshold:type both, track by_dst, count 50, seconds 10; reference:url,github.com/ThreatDefence/agentic-attack-detections/blob/main/docs/suricata-behaviour-rules.md; classtype:attempted-recon; sid:3801080; rev:1; metadata:created_at 2026_12_01, confidence Low, mitre_tactic_id TA0007, mitre_tactic_name Discovery, mitre_technique_id T1046, mitre_technique_name Network_Service_Discovery;)
+# New connections opened: 200 SYNs from one inside host to outside addresses in 10 seconds, answered or not.
+alert tcp $HOME_NET any -> $EXTERNAL_NET any (msg:"TD Scan from an inside host, 200 new outbound connections in 10 seconds"; flags:S,12; threshold:type both, track by_src, count 200, seconds 10; reference:url,github.com/ThreatDefence/agentic-attack-detections/blob/main/docs/suricata-behaviour-rules.md; classtype:attempted-recon; sid:3801081; rev:1; metadata:created_at 2026_12_01, confidence Low, mitre_tactic_id TA0043, mitre_tactic_name Reconnaissance, mitre_technique_id T1595.001, mitre_technique_name Scanning_IP_Blocks;)
+# The same inside the network: 100 SYNs from one inside host to inside addresses in 10 seconds.
+alert tcp $HOME_NET any -> $HOME_NET any (msg:"TD Scan inside the network, 100 new connections from one host in 10 seconds"; flags:S,12; threshold:type both, track by_src, count 100, seconds 10; reference:url,github.com/ThreatDefence/agentic-attack-detections/blob/main/docs/suricata-behaviour-rules.md; classtype:attempted-recon; sid:3801082; rev:1; metadata:created_at 2026_12_01, confidence Low, mitre_tactic_id TA0007, mitre_tactic_name Discovery, mitre_technique_id T1046, mitre_technique_name Network_Service_Discovery;)
+
+# --- DNS bursts from one host ---
+# 50 answers saying the name does not exist (NXDOMAIN) to one inside host in a minute: guessing names from a word list.
+# Read from the DNS header in UDP: byte 2 has the response bit, the low half of byte 3 is the answer code, and 3 is NXDOMAIN.
+alert udp any 53 -> $HOME_NET any (msg:"TD DNS name guessing, 50 NXDOMAIN answers to one host in a minute"; byte_test:1,&,0x80,2; byte_test:1,=,3,3,bitmask 0x0f; threshold:type both, track by_dst, count 50, seconds 60; reference:url,github.com/ThreatDefence/agentic-attack-detections/blob/main/docs/suricata-behaviour-rules.md; classtype:attempted-recon; sid:3801083; rev:1; metadata:created_at 2026_12_01, confidence Low, mitre_tactic_id TA0043, mitre_tactic_name Reconnaissance, mitre_technique_id T1590.002, mitre_technique_name DNS;)
+# 30 lookups in a minute whose first label is 25 or more letters and digits: generated names, as DNS tunnels and callback tools use.
+alert dns $HOME_NET any -> any any (msg:"TD DNS lookups of long generated names, 30 from one host in a minute"; flow:to_server; dns.query; pcre:"/^[a-z0-9]{25,}\./i"; threshold:type both, track by_src, count 30, seconds 60; reference:url,github.com/ThreatDefence/agentic-attack-detections/blob/main/docs/suricata-behaviour-rules.md; classtype:bad-unknown; sid:3801084; rev:1; metadata:created_at 2026_12_01, confidence Low, mitre_tactic_id TA0011, mitre_tactic_name Command_and_Control, mitre_technique_id T1071.004, mitre_technique_name DNS;)
+
+# --- Probing a web server at machine speed ---
+# 30 answers of 404 from your web servers to one outside client in a minute: paths tried from a list. Plain HTTP only.
+alert http $HTTP_SERVERS any -> $EXTERNAL_NET any (msg:"TD Web path guessing, 30 not-found answers to one client in a minute"; flow:established,to_client; http.stat_code; content:"404"; threshold:type both, track by_dst, count 30, seconds 60; reference:url,github.com/ThreatDefence/agentic-attack-detections/blob/main/docs/suricata-behaviour-rules.md; classtype:attempted-recon; sid:3801085; rev:1; metadata:created_at 2026_12_01, confidence Low, mitre_tactic_id TA0043, mitre_tactic_name Reconnaissance, mitre_technique_id T1595.003, mitre_technique_name Wordlist_Scanning;)
+
+# --- Two steps in order: a web server calls back to its visitor ---
+# The first two rules only remember, for five minutes, that an outside address sent an HTTP request or a TLS ClientHello to an
+# inside server. They never alert. They read the packet itself and not the parsed request, so the mark is set before the server
+# has answered: a request that starts a reverse shell is often never answered at all.
+# The third alerts when that server then opens a connection of its own to the same address: a reverse shell, or a payload
+# fetching its next stage. One alert per pair of addresses per five minutes. Connections to port 25 are left out, because a mail
+# server writes back to the servers that write to it.
+alert tcp $EXTERNAL_NET any -> $HTTP_SERVERS any (msg:"TD marker, an outside address sent an HTTP request (never alerts)"; flow:established,to_server; dsize:>0; content:" HTTP/"; xbits:set,td.web_visitor,track ip_pair,expire 300; noalert; reference:url,github.com/ThreatDefence/agentic-attack-detections/blob/main/docs/suricata-behaviour-rules.md; classtype:misc-activity; sid:3801086; rev:1; metadata:created_at 2026_12_01, confidence Low, mitre_tactic_id TA0001, mitre_tactic_name Initial_Access, mitre_technique_id T1190, mitre_technique_name Exploit_Public-Facing_Application;)
+alert tcp $EXTERNAL_NET any -> $HTTP_SERVERS any (msg:"TD marker, an outside address sent a TLS ClientHello (never alerts)"; flow:established,to_server; dsize:>0; content:"|16 03|"; depth:2; content:"|01|"; distance:3; within:1; xbits:set,td.web_visitor,track ip_pair,expire 300; noalert; reference:url,github.com/ThreatDefence/agentic-attack-detections/blob/main/docs/suricata-behaviour-rules.md; classtype:misc-activity; sid:3801087; rev:1; metadata:created_at 2026_12_01, confidence Low, mitre_tactic_id TA0001, mitre_tactic_name Initial_Access, mitre_technique_id T1190, mitre_technique_name Exploit_Public-Facing_Application;)
+alert tcp $HTTP_SERVERS any -> $EXTERNAL_NET !25 (msg:"TD Web server opened a connection to an address that sent it a request in the last five minutes"; flags:S,12; xbits:isset,td.web_visitor,track ip_pair; threshold:type limit, track by_both, count 1, seconds 300; reference:url,github.com/ThreatDefence/agentic-attack-detections/blob/main/docs/suricata-behaviour-rules.md; classtype:trojan-activity; sid:3801088; rev:1; metadata:created_at 2026_12_01, confidence Low, mitre_tactic_id TA0001, mitre_tactic_name Initial_Access, mitre_technique_id T1190, mitre_technique_name Exploit_Public-Facing_Application, mitre_tactic_id TA0011, mitre_tactic_name Command_and_Control, mitre_technique_id T1571, mitre_technique_name Non-Standard_Port;)

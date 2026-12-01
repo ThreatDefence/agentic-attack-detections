@@ -92,7 +92,7 @@ def suricata_rules(version):
     for k, (holds, how) in SURICATA_FILES.items():
         rules = [l for _, lines in parts[k] for l in lines if re.search(r"\bsid:\d+;", l) and not l.lstrip().startswith("#")]
         text = "\n".join(rules)
-        missing = sorted(set(re.findall(r"flowbits:\s*isset,\s*([^;\s]+)", text)) - set(re.findall(r"flowbits:\s*set,\s*([^;\s]+)", text)))
+        missing = sorted(set(re.findall(r"(?:flow|x)bits:\s*isset,\s*([^;,\s]+)", text)) - set(re.findall(r"(?:flow|x)bits:\s*set,\s*([^;,\s]+)", text)))
         if missing:
             raise SystemExit(f"{NAME}{k}.rules reads flowbits no rule in it sets: {', '.join(missing)}")
         head = [f"# Agentic attack detections {version}: {holds}.",
