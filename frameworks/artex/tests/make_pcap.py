@@ -64,6 +64,21 @@ session("10.0.0.23", CONSOLE, 40013, 8787, req("/", "Mozilla/5.0 (Windows NT 10.
 session("10.0.0.24", CONSOLE, 40014, 8787, req("/", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"),
         resp('{"error":"unauthorized"}', ctype="application/json", status="401 Unauthorized",
              extra='WWW-Authenticate: Basic realm="Restricted"\r\nX-Artex-Auth: basic\r\n'))
+# Renamed consoles found by the text they keep: Traditional Chinese title ending, and the stock
+# page description in English and Chinese under a plain "Console" title
+session("10.0.0.25", CONSOLE, 40016, 8787, req("/", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"),
+        resp('<html><head><title>KAI \u2014 \u81ea\u4e3b\u6ef2\u900f\u6e2c\u8a66\u63a7\u5236\u53f0</title>'
+             '<script src="/_next/static/chunks/main.js"></script></head></html>', status="200 OK"))
+session("10.0.0.26", CONSOLE, 40017, 8787, req("/", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"),
+        resp('<html><head><title>Console</title><meta name="description" content="Console for the LLM-driven autonomous penetration testing system"/>'
+             '<script src="/_next/static/chunks/main.js"></script></head></html>', status="200 OK"))
+session("10.0.0.27", CONSOLE, 40018, 8787, req("/", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"),
+        resp('<html><head><title>Console</title><meta name="description" content="LLM \u9a71\u52a8\u7684\u81ea\u4e3b\u6e17\u900f\u6d4b\u8bd5\u7cfb\u7edf\u63a7\u5236\u53f0"/>'
+             '<script src="/_next/static/chunks/main.js"></script></head></html>', status="200 OK"))
+# Near miss: a Next.js console whose title ending is not an ARTEX one
+session("10.0.0.28", CONSOLE, 40019, 8787, req("/", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"),
+        resp('<html><head><title>NightOwl \u2014 Autonomous Scanning Console</title>'
+             '<script src="/_next/static/chunks/main.js"></script></head></html>', status="200 OK"))
 # Near miss: a realm that only starts with Artex
 session("198.51.100.8", WEB, 40015, 80, req("/", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"),
         resp("", status="401 Unauthorized", extra='WWW-Authenticate: Basic realm="Artexis Portal"\r\n'))

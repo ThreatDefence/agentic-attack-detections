@@ -50,6 +50,21 @@ Inside one worker, tool calls run one at a time. A target sees up to three inter
 | Operators put nginx Basic auth in front of the console: about 240 services answered 401 with a realm that starts `ARTEX` (`ARTEX`, `ARTEX Gateway`, `ARTEX Console`, `ARTEX Admin`, `ARTEX Restricted`) and 40 with the header `X-Artex-Auth: basic`, mostly on port 8787. Neither is in the ARTEX code; Artex is also a company name, so the realm is a probable match | Shodan, November 25, 2026 (`exposure/README.md`) | Internet and internal scans | Operator |
 | More operator choices in front of ARTEX builds: Basic auth realms `Pojun` (5 services) and `AntiFox` (3), and a self-signed certificate `CN=artex.local` (10 services, 6 of them not found by the realm or the favicon). Probable matches | Shodan, November 25, 2026 | Internet and internal scans | Operator |
 
+## Console fingerprints that survive a rename
+
+Forks change the product name and the icon, so the stock title and favicon miss them. The console page keeps these strings, which is what the Suricata and Zeek console rules and the exposure searches match on:
+
+| Fingerprint | Source | Coverage |
+|---|---|---|
+| Title ending `Autonomous Penetration Testing Console` | `web/src/config/app-config.ts:12` | Suricata 3800081, Zeek `console_text`, `exposure/shodan-queries.csv` |
+| Title ending `自主渗透测试控制台` | `web/src/i18n/locales/zh-CN.json` | Suricata 3800082, Zeek `console_text`, exposure searches |
+| Title ending `자율 침투 테스트 콘솔` | Korean locale in the same i18n tree | Suricata 3800083, Zeek `console_text`, exposure searches |
+| Title ending `自律型ペネトレーションテストコンソール` | Translated fork (Shodan, November 25, 2026) | Suricata 3800085, Zeek `console_text`, exposure searches |
+| Title ending `自主滲透測試控制台` | Translated fork (Shodan, November 25, 2026) | Suricata 3800087, Zeek `console_text`, exposure searches |
+| Page description `Console for the LLM-driven autonomous penetration testing system` | `web/src/config/app-config.ts:13` | Suricata 3800088, Zeek `console_text`, exposure searches |
+| Page description `LLM 驱动的自主渗透测试系统控制台` | `web/src/i18n/locales/zh-CN.json:575` | Suricata 3800089, Zeek `console_text`, exposure searches |
+| Next.js asset path `/_next/static/` on the same page | Console build output | Paired with every Suricata console rule above, so a page that only quotes the text does not alert |
+
 ## Signals inside model requests
 
 Where outbound model traffic is inspected (an AI gateway, a TLS-inspecting proxy, DLP), ARTEX requests carry fixed strings that the UI cannot edit away:

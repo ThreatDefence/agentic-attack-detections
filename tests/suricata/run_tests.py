@@ -162,6 +162,25 @@ def define_cases(work):
                      '<script src="/_next/static/chunks/main.js"></script></head></html>'))
     http("near miss: Pojun description on a page without the Next.js build", [], get("/"), client="int",
          response=ok('<html><head><title>Ops</title><meta name="description" content="Authorized operations console"/></head></html>'))
+    http("renamed artex console page (Traditional Chinese title ending)", [3800087], get("/"), client="int", port=8787,
+         response=ok('<html><head><title>KAI — 自主滲透測試控制台</title>'
+                     '<script src="/_next/static/chunks/main.js"></script></head></html>'))
+    http("near miss: Traditional Chinese title ending without the Next.js build", [], get("/"), client="int",
+         response=ok('<html><head><title>自主滲透測試控制台</title></head></html>'))
+    http("renamed artex console page (page description)", [3800088], get("/"), client="int", port=8787,
+         response=ok('<html><head><title>Console</title><meta name="description" content="Console for the LLM-driven autonomous penetration testing system"/>'
+                     '<script src="/_next/static/chunks/main.js"></script></head></html>'))
+    http("near miss: page description on a page without the Next.js build", [], get("/"), client="int",
+         response=ok('<html><head><title>Console</title><meta name="description" content="Console for the LLM-driven autonomous penetration testing system"/></head></html>'))
+    http("stock artex console page with the page description fires once", [3800040], get("/"), client="int",
+         response=ok('<html><head><title>ARTEX — Autonomous Penetration Testing Console</title>'
+                     '<meta name="description" content="Console for the LLM-driven autonomous penetration testing system"/>'
+                     '<script src="/_next/static/chunks/main.js"></script></head></html>'))
+    http("renamed artex console page (Chinese page description)", [3800089], get("/"), client="int", port=8787,
+         response=ok('<html><head><title>Console</title><meta name="description" content="LLM 驱动的自主渗透测试系统控制台"/>'
+                     '<script src="/_next/static/chunks/main.js"></script></head></html>'))
+    http("near miss: Chinese page description without the Next.js build", [], get("/"), client="int",
+         response=ok('<html><head><title>Console</title><meta name="description" content="LLM 驱动的自主渗透测试系统控制台"/></head></html>'))
     for name, dns_sid, sni_sid in [("nginxmysql.com", 3800060, 3800061), ("cdn.nginxmysql.com", 3800060, 3800061),
                                    ("sqlserver-sqlite.com", 3800070, 3800072), ("www.ddduuuppp.com", 3800071, 3800073)]:
         lookup(f"bloodalchemy c2 lookup {name}", [dns_sid], name)

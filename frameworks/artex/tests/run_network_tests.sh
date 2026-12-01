@@ -12,7 +12,7 @@ suricata -k none -r "$pcap" -S "$work/all.rules" -l "$work" >/dev/null 2>&1
 got_sids=$(grep -o '\[1:[0-9]*:' "$work/fast.log" | cut -d: -f2 | sort -u | tr '\n' ' ')
 echo "alerts: $got_sids"
 fail=0
-for sid in 3800001 3800008 3800020 3800022 3800023 3800025 3800040 3800060 3800062 3800063 3800065 3800066 3800067 3800042 3800084 3800085 3800086; do
+for sid in 3800001 3800008 3800020 3800022 3800023 3800025 3800040 3800060 3800062 3800063 3800065 3800066 3800067 3800042 3800084 3800085 3800086 3800087 3800088 3800089; do
   if ! grep -q "\[1:$sid:" "$work/fast.log"; then echo "MISSING suricata sid $sid"; fail=1; fi
 done
 if grep -q "198.51.100.7" "$work/fast.log"; then echo "FALSE POSITIVE on benign browser request"; fail=1; fi
@@ -33,11 +33,13 @@ done
 for jwt in "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.e30." "eyJhbGciOiJOT05FIn0.e30."; do
   if ! notice_has ARTEX::JWT_Alg_None "$jwt"; then echo "MISSING zeek alg:none notice for $jwt"; fail=1; fi
 done
-# Renamed consoles: the Japanese title ending (from 10.0.0.21) and the Pojun description (10.0.0.22); the realm (10.0.0.23)
-# and the proxy header (10.0.0.24) in front of consoles.
-for who in 10.0.0.21 10.0.0.22; do
+# Renamed consoles: the Japanese title ending (from 10.0.0.21), the Pojun description (10.0.0.22), the Traditional
+# Chinese title ending (10.0.0.25) and the stock page description in English (10.0.0.26) and Chinese (10.0.0.27);
+# the realm (10.0.0.23) and the proxy header (10.0.0.24) in front of consoles.
+for who in 10.0.0.21 10.0.0.22 10.0.0.25 10.0.0.26 10.0.0.27; do
   if ! notice_has ARTEX::Console_Page "$who"; then echo "MISSING zeek console page notice for the request from $who"; fail=1; fi
 done
+if notice_has ARTEX::Console_Page "10.0.0.28"; then echo "FALSE POSITIVE zeek console page notice on a console with another title ending"; fail=1; fi
 for who in 10.0.0.23 10.0.0.24; do
   if ! notice_has ARTEX::Console_Auth "$who"; then echo "MISSING zeek console auth notice for the request from $who"; fail=1; fi
 done
