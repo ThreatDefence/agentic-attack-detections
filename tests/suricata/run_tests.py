@@ -95,6 +95,8 @@ def define_cases(work):
     http("artex agent user agent (Dragos)", [3800009], get("/", ua="artex-agent"))
     http("artex judge user agent (Dragos)", [3800009], get("/", ua="artex-judge-r121"))
     http("near miss: another product ending in artex-agent", [], get("/", ua="smartex-agent/2.0"))
+    http("artex norma WebFetch code-default user agent (lab-captured)", [3800087], get("/", ua="norma/0.4"))
+    http("near miss: a Norma product that is not the WebFetch default", [], get("/", ua="NormaCorp/0.4"))
     http("artex Mozilla/5.0 (ARTEX)", [3800005], get("/", ua="Mozilla/5.0 (ARTEX)"))
     http("artex ArtExVerify", [3800006], get("/", ua="Mozilla/5.0 (compatible; ArtExVerify/1.0)"))
     http("artex scopeweaver", [3800007], get("/", ua="scopeweaver"))

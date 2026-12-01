@@ -69,5 +69,16 @@ for v in nginxmysql.com 199.19.95.66 artex-pentest/1.0 ftp.vietnam852.com; do
 done
 if grep -q "www.example.com" "$work/intel.log" 2>/dev/null; then echo "FALSE POSITIVE intel hit www.example.com"; fail=1; fi
 
+echo "== Suricata on real lab-captured ARTEX traffic"
+# artex-norma-lab-sample.pcap is real ARTEX traffic captured in an isolated lab (2.12.x validation run):
+# the Norma WebFetch tool fetching pages from a lab-owned target with its code-default user agent "norma/0.4".
+realwork=$(mktemp -d)
+cat suricata/artex.rules > "$realwork/all.rules"
+suricata -k none -r tests/artex-norma-lab-sample.pcap -S "$realwork/all.rules" -l "$realwork" >/dev/null 2>&1
+real_sids=$(grep -o '\[1:[0-9]*:' "$realwork/fast.log" 2>/dev/null | cut -d: -f2 | sort -u | tr '\n' ' ' || true)
+echo "alerts on real capture: $real_sids"
+if ! grep -q "\[1:3800087:" "$realwork/fast.log" 2>/dev/null; then echo "MISSING suricata sid 3800087 on real norma/0.4 capture"; fail=1; fi
+rm -rf "$realwork"
+
 rm -rf "$work"
 if [ "$fail" -eq 0 ]; then echo "PASS"; else echo "FAIL"; exit 1; fi

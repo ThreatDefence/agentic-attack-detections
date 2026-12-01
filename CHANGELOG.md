@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Validated ARTEX detections by running the real framework in an isolated lab and replaying the capture against every rule.
+
+- **Lab validation of ARTEX against real traffic.** ARTEX was built from source (BaaRai/ARTEX) and run end-to-end against a lab-owned OWASP Juice Shop on an isolated Docker network, driven by a scripted model so the on-the-wire behaviour comes from the framework's own code. The capture was replayed against all 867 Suricata rules: only the ffuf user-agent rule (3801011, Low) fired, and a benign baseline (browser, curl, wget, python-urllib) produced zero alerts.
+- **Gap found and closed: the Norma WebFetch user agent `norma/0.4`.** This is ARTEX's code-default client user agent (BaaRai/Norma v0.4.11, `tool/webfetch.go:236`); `ARTEX_TARGET_USER_AGENT` does not replace it (`egress/egress.go:459`), so it survives when an operator renames the branded `artex-*` strings. It was already covered by the Zeek, Sentinel, Splunk and Elastic rules but had **no Suricata rule and no Sigma rule**. Added:
+  - Suricata rule 3800087 (`frameworks/artex/suricata/artex.rules`), Medium confidence, GET only to cut false positives.
+  - Sigma rules `web_artex_norma_user_agent.yml` and `proxy_artex_norma_user_agent.yml`, Medium, with the backends regenerated into `generated/`.
+  - Medium (not High): other agents built on Norma send the same user agent, so a match is a lead, not proof of ARTEX. This matches the existing Sentinel `norma`/update-check analytics treatment.
+- **Real capture added as a test.** `frameworks/artex/tests/artex-norma-lab-sample.pcap` is real lab-captured `norma/0.4` traffic; `run_network_tests.sh` now replays it and asserts 3800087 fires. New Suricata and Sigma unit cases cover the rule and a near miss.
+
 ## 2.12.0, December 1, 2026
 
 The Suricata download is split so the default file is the part that is reasonable to run inline, the release files catch up with main, where `frameworks/` has gone from 11 folders to 80 since 2.11.1, and the rules were tidied: sources on every Suricata rule, weak rules lowered or removed, two dead frameworks retired.
