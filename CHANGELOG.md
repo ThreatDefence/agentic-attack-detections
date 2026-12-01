@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **An `.md5` file next to each Suricata download.** The Suricata package of pfSense has an "MD5 check" option for extra rules that fetches the rules URL with `.md5` added, and it failed with a 404 because releases carried no such file. Each release now has one for every `.rules` file, holding the MD5 hash and nothing else, which is what that package compares. `SHA256SUMS.txt` is unchanged and stays the file to verify a download with. Reported on the Suricata forum.
+
 ## 2.12.0, December 1, 2026
 
 The Suricata download is split so the default file is the part that is reasonable to run inline, the release files catch up with main, where `frameworks/` has gone from 11 folders to 80 since 2.11.1, and the rules were tidied: sources on every Suricata rule, weak rules lowered or removed, two dead frameworks retired.

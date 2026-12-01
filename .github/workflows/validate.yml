@@ -71,6 +71,10 @@ jobs:
         run: |
           python tools/build_release.py --out dist
           (cd dist && sha256sum -c SHA256SUMS.txt)
+          # pfSense reads <file>.md5 and expects the hash alone
+          for f in dist/*.rules; do
+            test "$(cat "$f.md5")" = "$(md5sum < "$f" | cut -d' ' -f1)" || { echo "$f.md5 does not hold the MD5 of $f"; exit 1; }
+          done
           for f in agentic-attack-detections agentic-attack-detections-hunting agentic-attack-detections-addresses agentic-attack-detections-all; do
             suricata -T -S "dist/$f.rules" -l /tmp --init-errors-fatal --set unix-command.enabled=no
           done
