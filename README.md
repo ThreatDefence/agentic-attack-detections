@@ -364,7 +364,7 @@ Up to 2.11.1 the first file held every rule. It now holds the high and medium co
 
 ### Suricata datasets
 
-The address file has one pair of rules per report, 104 rules today, and each reported domain has rules of its own in its framework's file. [`feeds/suricata/`](feeds/suricata) carries the same addresses and domains as [Suricata datasets](https://docs.suricata.io/en/latest/rules/datasets.html): three list files, and eight rules that test a value against a list with `dataset:isset`. The lists are rebuilt from `iocs/indicators.csv` with every release, so new indicators arrive without new rules.
+The address file has one pair of rules per report, 102 rules today, and each reported domain has rules of its own in its framework's file. [`feeds/suricata/`](feeds/suricata) carries the same addresses and domains as [Suricata datasets](https://docs.suricata.io/en/latest/rules/datasets.html): four list files, and ten rules that test a value against a list with `dataset:isset`. The lists are rebuilt from `iocs/indicators.csv` with every release, so new indicators arrive without new rules.
 
 ```bash
 suricata-update add-source agentic-attack-datasets https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-datasets.tar.gz
@@ -377,6 +377,8 @@ suricata-update
 - **An alert does not say which framework.** A dataset rule says a value is on the list. Look the value up in [`iocs/indicators.csv`](iocs/indicators.csv) for the framework, the report and the confidence. The address file's rules name them in the alert, which is why it stays.
 - **What is on the lists.** High and medium confidence rows, with addresses past their review date dropped, as in the other feeds. An address range is written out as single addresses.
 - **Domains.** A reported name of two labels, such as `example.com`, matches itself and every name under it in DNS lookups, TLS SNI and the HTTP Host header. A longer reported name, such as `cdn.example.com`, matches only as written.
+- **Vendor and service host names are kept apart.** The update, telemetry, licence, package and model gateway hosts of the frameworks themselves (such as `update.pentagi.com` or `api.aliasrobotics.com`) are in `td-services.lst`, matched in DNS and TLS SNI by two Low `policy-violation` rules. A hit there says someone runs the tool, often your own security team, not that an attacker's server was reached. The list is `SERVICE_HOSTS` in `tools/build_feeds.py`.
+- **Inbound address alerts are counted per reported address.** One alert per reported address per hour, however many inside addresses it touches, so a sweep of your network is one alert. Outbound alerts stay one per pair of addresses per hour.
 - **Requirements.** Suricata 7.0 or later. Alert only: keep these rules out of a drop policy, like the address file.
 
 ## How the rules are built and checked

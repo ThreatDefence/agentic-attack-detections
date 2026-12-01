@@ -3216,7 +3216,9 @@ def define_cases(work):
     in_range = str(ipaddress.ip_network(listed("ipv4", lambda v: "/" in v)[0])[77])
     neighbour = next(str(a + 1) for a in sorted(every) if a + 1 not in every)
     low_address = next(v for v in quiet("ipv4") if ipaddress.ip_address(v) not in every)
-    domain, host = listed("domain", lambda v: v.count(".") == 1)[0], listed("domain", lambda v: v.count(".") > 1)[0]
+    services = feeds_module().SERVICE_HOSTS
+    domain, host = listed("domain", lambda v: v.count(".") == 1)[0], listed("domain", lambda v: v.count(".") > 1 and v not in services)[0]
+    service = listed("domain", lambda v: v in services)[0]
     low_domain = next(v for v in quiet("domain") if v.count(".") == 1)
     ds = dict(rules="datasets", client="int", server="ext")
     case(f"dataset: inside host connects to a reported address ({address})", [3801070], port=443, request=b"hello", server_ip=address, **ds)
@@ -3236,6 +3238,18 @@ def define_cases(work):
     case("dataset: a reported domain in the HTTP Host header, with a port", [3801076], request=get("/", host=domain + ":8080"), response=ok(), **ds)
     case("dataset: a reported host name in the HTTP Host header", [3801077], request=get("/", host=host.upper()), response=ok(), **ds)
     case("near miss: a reported domain in the path and not in the Host header", [], request=get("/?next=http://" + domain + "/"), response=ok(), **ds)
+    case(f"dataset: lookup of a framework vendor or service host name ({service})", [3801078], dns=service, **ds)
+    case("dataset: a framework vendor or service host name in TLS SNI", [3801079], port=443, request=client_hello(service.upper()), **ds)
+    case("near miss: a name under a vendor or service host name", [], dns="a." + service, **ds)
+
+
+def feeds_module():
+    """tools/build_feeds.py, for the list of vendor and service host names the datasets keep apart."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_feeds", ROOT / "tools" / "build_feeds.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def build_pcap(path):

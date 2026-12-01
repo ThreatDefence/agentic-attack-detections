@@ -1,6 +1,6 @@
 {
  "type": "bundle",
- "id": "bundle--0d949a0a-ec13-5540-99de-a9e69e7ff768",
+ "id": "bundle--f7612682-b857-558e-8d67-3390c74cb578",
  "objects": [
   {
    "type": "identity",
@@ -3525,7 +3525,7 @@
      "url": "https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/"
     }
    ],
-   "valid_until": "2027-04-19T00:00:00Z"
+   "valid_until": "2026-10-17T00:00:00Z"
   },
   {
    "type": "relationship",
@@ -3563,7 +3563,7 @@
      "url": "https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/"
     }
    ],
-   "valid_until": "2027-04-19T00:00:00Z"
+   "valid_until": "2026-10-17T00:00:00Z"
   },
   {
    "type": "relationship",
@@ -3601,7 +3601,7 @@
      "url": "https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/"
     }
    ],
-   "valid_until": "2027-04-19T00:00:00Z"
+   "valid_until": "2026-10-17T00:00:00Z"
   },
   {
    "type": "relationship",

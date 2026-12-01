@@ -236,18 +236,6 @@
     "comment": "artex | low | Threat Landscape | review by 2027-05-12"
   },
   {
-    "ip": "187.15.88.186",
-    "comment": "artex | medium | Microsoft | review by 2027-04-19"
-  },
-  {
-    "ip": "187.15.89.186",
-    "comment": "artex | medium | Microsoft | review by 2027-04-19"
-  },
-  {
-    "ip": "187.15.90.217",
-    "comment": "artex | medium | Microsoft | review by 2027-04-19"
-  },
-  {
     "ip": "190.211.124.187",
     "comment": "hermes | medium | ThreatDown | review by 2027-03-21"
   },
