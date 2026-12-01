@@ -107,6 +107,8 @@ jobs:
         run: suricata -V
       - name: Replay test flows through Suricata 8
         run: python tests/suricata/run_tests.py
+      - name: Test the hunts over eve.json on Suricata 8
+        run: python tests/eve/run_tests.py
       - name: Check the recorded TLS fingerprints against Wireshark and Suricata 8
         run: python lab/tls-fingerprints/verify.py
       - name: Build the release files and load each Suricata rules file on Suricata 8
