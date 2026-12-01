@@ -1,12 +1,12 @@
 {
- "description": "128 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "131 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
    "#ffe9e9",
    "#dc2626"
   ],
-  "maxValue": 27,
+  "maxValue": 29,
   "minValue": 0
  },
  "hideDisabled": false,
@@ -190,9 +190,9 @@
    "techniqueID": "T1588.002"
   },
   {
-   "comment": "Sentinel analytics: ARTEX code-default user agents (norma WebFetch, update check)",
+   "comment": "Sentinel analytics: ARTEX code-default user agents (norma WebFetch, update check); Sigma: ARTEX Norma WebFetch Code-Default User Agent in Proxy Logs; Sigma: ARTEX Norma WebFetch Code-Default User Agent in Web Logs",
    "enabled": true,
-   "score": 1,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1592"
   },
@@ -211,11 +211,18 @@
    "techniqueID": "T1595"
   },
   {
-   "comment": "KQL hunt: ARTEX page reads (norma/0.4) and the enrichment probe that follows; KQL hunt: Accounts registered by a source that is also probing the application; KQL hunt: Application reconnaissance in web logs; KQL hunt: Metronomic request rates that match the ARTEX noise profiles; KQL hunt: The ARTEX container toolchain seen from one source; Sigma: ARTEX Agentic Attack Framework User Agent in Proxy Logs; Sigma: ARTEX Agentic Attack Framework User Agent in Web Logs; Sigma: ARTEX OAuth Callback Probe; Sigma: ARTEX Placeholder Probe Paths; Sigma: ARTEX Probe Marker in HTTP Request; Suricata: 3800001 TD ARTEX user agent artex-<role>/1.0; Suricata: 3800002 TD ARTEX user agent ARTEX-worker; Suricata: 3800003 TD ARTEX user agent ARTeX; Suricata: 3800004 TD ARTEX user agent canary; Suricata: 3800005 TD ARTEX user agent Mozilla/5.0 (ARTEX); Suricata: 3800006 TD ARTEX user agent ArtEx variant; Suricata: 3800007 TD ARTEX ScopeWeaver renamed build user agent; Suricata: 3800008 TD ARTEX spa-api-recon user agent; Suricata: 3800009 TD ARTEX user agent artex-agent or artex-judge-<run>; Suricata: 3800020 TD ARTEX placeholder probe path; Suricata: 3800021 TD ARTEX placeholder object name in S3 or storage probe; Suricata: 3800022 TD ARTEX OAuth callback probe; Suricata: 3800025 TD ARTEX X-ARTX-KEY request header; Suricata: 3800026 TD ARTEX probe marker in request; Zeek notice: ARTEX::Probe_Marker; Zeek notice: ARTEX::Probe_Path; Zeek notice: ARTEX::User_Agent",
+   "comment": "KQL hunt: ARTEX page reads (norma/0.4) and the enrichment probe that follows; KQL hunt: Accounts registered by a source that is also probing the application; KQL hunt: Application reconnaissance in web logs; KQL hunt: Metronomic request rates that match the ARTEX noise profiles; KQL hunt: The ARTEX container toolchain seen from one source; Sigma: ARTEX Agentic Attack Framework User Agent in Proxy Logs; Sigma: ARTEX Agentic Attack Framework User Agent in Web Logs; Sigma: ARTEX Norma WebFetch Code-Default User Agent in Proxy Logs; Sigma: ARTEX Norma WebFetch Code-Default User Agent in Web Logs; Sigma: ARTEX OAuth Callback Probe; Sigma: ARTEX Placeholder Probe Paths; Sigma: ARTEX Probe Marker in HTTP Request; Suricata: 3800001 TD ARTEX user agent artex-<role>/1.0; Suricata: 3800002 TD ARTEX user agent ARTEX-worker; Suricata: 3800003 TD ARTEX user agent ARTeX; Suricata: 3800004 TD ARTEX user agent canary; Suricata: 3800005 TD ARTEX user agent Mozilla/5.0 (ARTEX); Suricata: 3800006 TD ARTEX user agent ArtEx variant; Suricata: 3800007 TD ARTEX ScopeWeaver renamed build user agent; Suricata: 3800008 TD ARTEX spa-api-recon user agent; Suricata: 3800009 TD ARTEX user agent artex-agent or artex-judge-<run>; Suricata: 3800020 TD ARTEX placeholder probe path; Suricata: 3800021 TD ARTEX placeholder object name in S3 or storage probe; Suricata: 3800022 TD ARTEX OAuth callback probe; Suricata: 3800025 TD ARTEX X-ARTX-KEY request header; Suricata: 3800026 TD ARTEX probe marker in request; Zeek notice: ARTEX::Probe_Marker; Zeek notice: ARTEX::Probe_Path; Zeek notice: ARTEX::User_Agent",
    "enabled": true,
-   "score": 27,
+   "score": 29,
    "showSubtechniques": true,
    "techniqueID": "T1595.002"
+  },
+  {
+   "comment": "Suricata: 3800087 TD ARTEX Norma WebFetch code-default user agent norma/0.4",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1595.003"
   },
   {
    "comment": "Suricata: 3800023 TD Unsigned alg none JWT in URI; Suricata: 3800024 TD Unsigned alg none JWT in Authorization header; Suricata: 3800030 TD Unsigned alg none JWT in URI (typ first); Suricata: 3800031 TD Unsigned alg none JWT in Authorization header (typ first); Suricata: 3800032 TD Unsigned alg none JWT in URI (None or NONE); Suricata: 3800033 TD Unsigned alg none JWT in Authorization header (None or NONE); Zeek notice: ARTEX::JWT_Alg_None",

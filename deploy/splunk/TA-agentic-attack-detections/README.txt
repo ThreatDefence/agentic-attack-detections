@@ -2,10 +2,10 @@ Agentic Attack Detections for Splunk, version 2.12.0
 
 https://github.com/ThreatDefence/agentic-attack-detections
 
-351 saved searches, all disabled, and the Agentic Attack Activity dashboard.
+353 saved searches, all disabled, and the Agentic Attack Activity dashboard.
 
 Searches per framework:
-  ARTEX: 24
+  ARTEX: 26
   CyberStrikeAI: 7
   PentAGI: 3
   Cairn: 3
