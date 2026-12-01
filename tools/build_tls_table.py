@@ -5,8 +5,8 @@
     python3 tools/build_tls_table.py --check    # fail if either file is out of date
 
 Input is lab/tls-fingerprints/captures.jsonl, written by lab/tls-fingerprints/capture.py. JA3 and JA4 are computed
-again here from the recorded bytes. The Suricata column is found by running each rule's own match, taken from
-behaviors/suricata/tls-clients.rules, over the JA3 string, so the table cannot drift from the rules.
+again here from the recorded bytes. Each recording is placed in a cipher list family (CIPHER_LISTS below) by the cipher
+list in its JA3 string. No Suricata rule is built from the table: docs/tls-client-fingerprints.md says why.
 """
 import argparse
 import csv
@@ -21,10 +21,9 @@ LAB = ROOT / "lab" / "tls-fingerprints"
 sys.path.insert(0, str(LAB))
 import ja  # noqa: E402
 
-RULES = ROOT / "behaviors" / "suricata" / "tls-clients.rules"
 CSV_OUT = LAB / "fingerprints.csv"
 DOC_OUT = ROOT / "docs" / "tls-client-fingerprints.md"
-COLUMNS = ["stack", "client", "client_versions", "runtime", "tls_library", "alpn", "user_agent", "ja4", "ja3", "suricata_sid", "connections", "recorded"]
+COLUMNS = ["stack", "client", "client_versions", "runtime", "tls_library", "alpn", "user_agent", "ja4", "ja3", "cipher_list", "connections", "recorded"]
 
 
 def version_key(v):
@@ -35,14 +34,30 @@ def versions(values):
     return ", ".join(sorted(set(values), key=version_key))
 
 
-def rule_matchers():
-    """(sid, stack name, compiled match) for the once-an-hour rules; the burst rules repeat the same match."""
-    out = []
-    for line in RULES.read_text(encoding="utf-8").splitlines():
-        m = re.search(r'msg:"TD Scripted TLS client on a web server, ([^"]+)";.*?content:"([^"]+)"; startswith;.*?(?:pcre:"/\^(.+?)/R";)?\s*threshold.*?sid:(\d+);', line)
-        if m:
-            out.append((int(m.group(4)), m.group(1), re.compile(re.escape(m.group(2)) + (m.group(3) or ""))))
-    return out
+# The cipher lists the scripted clients sent, as they appear in the JA3 string (TLS version, then the ciphers in the order
+# sent). A list ends where the alternatives end; 255 is the renegotiation marker some builds append.
+CIPHER_LISTS = [
+    ("Python default (requests, httpx, aiohttp, urllib)",
+     r"771,4866-4867-4865-49196-49200-49195-49199-52393-52392-49188-49192-49187-49191-159-158-107-103(?:-255)?,"),
+    ("Python urllib3 1.x (older requests and httpx)",
+     r"771,4866-4867-4865-49196-49200-49195-49199-52393-52392-159-158-52394-"
+     r"(?:49327-49325-49326-49324-49188-49192-49187-49191-49162-49172-49161-49171-49315-49311-49314-49310-107-103-57-51-157-156-49313-49309-49312-49308-61-60-53-47-255"
+     r"|49325-49324-49188-49192-49187-49191-49162-49172-49161-49171-49311-49310-107-103-57-51-157-156-49309-49308-61-60-53-47),"),
+    ("Go crypto/tls (net/http)",
+     r"771,49195-49199-49196-49200-52393-52392-49161-49171-49162-49172-(?:156-157-47-53-49170-10-4865-4866-4867|49170-4865-4866-4867|4865-4866-4867),"),
+    ("Node.js (https, fetch, axios)",
+     r"771,4866-4867-4865-49199-49195-49200-49196-158-49191-103-49192-107-163-159-52393-52392-52394-"
+     r"(?:49327-49325-49315-49311-49245-49249-49239-49235-162-49326-49324-49314-49310-49244-49248-49238-49234-49188-106-49187-64-49162-49172-57-56-49161-49171-51-50-157-49313-49309-49233-156-49312-49308-49232-61-60-53-47-255"
+     r"|49325-49311-49245-49249-49239-49235-162-49324-49310-49244-49248-49238-49234-49188-106-49187-64-49162-49172-57-56-49161-49171-51-50-157-49309-49233-156-49308-49232-61-60-53-47),"),
+    ("OpenSSL default (curl)",
+     r"771,4866-4867-4865-49196-49200-159-52393-52392-52394-49195-49199-158-49188-49192-107-49187-49191-103-49162-49172-57-49161-49171-51-157-156-61-60-53-47-255,"),
+]
+PYTHON_OWN, OPENSSL_DEFAULT = [n for n, _ in CIPHER_LISTS[:2]], CIPHER_LISTS[4][0]
+
+
+def cipher_lists():
+    """(family name, compiled match over the start of the JA3 string)."""
+    return [(name, re.compile(rx)) for name, rx in CIPHER_LISTS]
 
 
 def describe(row):
@@ -73,7 +88,7 @@ def describe(row):
 
 
 def table():
-    rules = rule_matchers()
+    families = cipher_lists()
     groups = {}
     for line in (LAB / "captures.jsonl").read_text(encoding="utf-8").splitlines():
         row = json.loads(line)
@@ -83,16 +98,18 @@ def table():
         if (ja3, ja4) != (row["ja3"], row["ja4"]):
             sys.exit(f"captures.jsonl: stored fingerprint differs from the recorded bytes for {row['label']}")
         stack, client, client_version, runtime = describe(row)
-        sids = [sid for sid, _, rx in rules if rx.match(ja3_text)]
-        if len(sids) > 1:
-            sys.exit(f"{row['label']}: more than one rule matches: {sids}")
+        family = [name for name, rx in families if rx.match(ja3_text)]
+        if len(family) > 1:
+            sys.exit(f"{row['label']}: more than one cipher list family matches: {family}")
+        if not family and "for contrast" not in stack:
+            sys.exit(f"{row['label']}: its cipher list is in no family. Add it to CIPHER_LISTS: {ja3_text.split(',')[1]}")
         if row["label"].startswith("python curl_cffi:chrome") or row["label"].startswith("chromium"):
             ja3 = "changes on every connection"    # these clients shuffle the extension order
         ua = row.get("user_agent") or ("none sent" if row["request_read"] else "")
         if not ua.startswith("Mozilla/"):                      # a browser string is kept whole; a library's version is not part of its name
             ua = re.sub(r"(?<=[/ ])\d+(?:\.\d+)+", "<version>", ua)
         key = (stack, client, ja4, ja3)
-        g = groups.setdefault(key, dict(stack=stack, client=client, ja4=ja4, ja3=ja3, suricata_sid=str(sids[0]) if sids else "", versions=[], runtime=[], tls=[],
+        g = groups.setdefault(key, dict(stack=stack, client=client, ja4=ja4, ja3=ja3, cipher_list=family[0] if family else "", versions=[], runtime=[], tls=[],
                                         alpn=",".join(row["alpn_offered"]) or "none", ua=set(), connections=0, recorded=set(), cipher=ja3_text.split(",")[1]))
         g["versions"].append(client_version)
         g["runtime"].append(runtime)
@@ -109,8 +126,8 @@ def table():
         rows.append(dict(stack=g["stack"], client=g["client"], client_versions=versions(v for v in g["versions"] if v),
                          runtime=(runtime[0].split()[0] + " " + versions(r.split(" ", 1)[1] for r in runtime)) if runtime else "",
                          tls_library=re.sub(r"Go crypto/tls go[\d.]+(, )?", "", tls) or "Go crypto/tls", alpn=g["alpn"], user_agent=" | ".join(sorted(u for u in g["ua"] if u)) or "handshake not completed",
-                         ja4=g["ja4"], ja3=g["ja3"], suricata_sid=g["suricata_sid"], connections=g["connections"], recorded=max(g["recorded"]), cipher=g["cipher"]))
-    return rows, rules
+                         ja4=g["ja4"], ja3=g["ja3"], cipher_list=g["cipher_list"], connections=g["connections"], recorded=max(g["recorded"]), cipher=g["cipher"]))
+    return rows, families
 
 
 def csv_text(rows):
@@ -121,7 +138,7 @@ def csv_text(rows):
     return buf.getvalue()
 
 
-def doc_text(rows, rules):
+def doc_text(rows, families):
     raw = [json.loads(line) for line in (LAB / "captures.jsonl").read_text(encoding="utf-8").splitlines()]
     unstable = sorted({r["label"] for r in raw if not r["label"].startswith(("chromium", "python curl_cffi:chrome")) and r["connections"] != 3})
     if unstable:
@@ -135,12 +152,12 @@ def doc_text(rows, rules):
         "",
         "When a framework talks to a target over HTTPS, a network sensor cannot read the user agent or the path. It can read the",
         "TLS ClientHello, and the ClientHello of an HTTP client library differs from a browser's. This page holds the JA3 and JA4",
-        "fingerprints of the client libraries the frameworks in this repository are built on, measured in a lab, and explains the",
-        "Suricata rules built from them.",
+        "fingerprints of the client libraries the frameworks in this repository are built on, measured in a lab, and explains why",
+        "no Suricata rule is built from them.",
         "",
-        "**A fingerprint names the TLS stack, never the framework.** Every Python program on the same OpenSSL sends the same",
-        "handshake, whether it is an attack agent, a backup script or a monitoring check. Treat a match as \"a scripted client, not",
-        "a browser\", use it for hunting and as context next to other alerts, and never block on it alone.",
+        "**A fingerprint names the TLS library, never the framework.** Every Python program on the same OpenSSL sends the same",
+        "handshake, whether it is an attack agent, a backup script or a monitoring check. So this page is reference data. Use a",
+        "value as \"a scripted client, not a browser\" next to other evidence, and never alert or block on it alone.",
         "",
         "## What was measured",
         "",
@@ -162,8 +179,8 @@ def doc_text(rows, rules):
         f"- **The fingerprint follows the TLS library, then the client library.** The Python clients produced {count(python, 'ja4')} JA4 and {count(python, 'ja3')} JA3 values,",
         "  because OpenSSL 1.1.1, 3.0 and 3.5 each send a different handshake for the same Python code. A list of hashes for \"Python\" is",
         "  therefore always incomplete, and goes stale with the next OpenSSL release.",
-        f"- **The cipher list is what stays put.** Those {count(python, 'ja3')} Python values use only {count([r for r in python if r['suricata_sid'] in ('3801060', '3801061')], 'cipher')} cipher lists that are Python's own, plus OpenSSL's default list.",
-        f"  The {count([r for r in rows if r['stack'] == 'Go'], 'runtime')} Go releases use {count([r for r in rows if r['stack'] == 'Go'], 'cipher')} lists and the {len({v for r in rows if r['stack'] == 'Node.js' for v in r['runtime'][5:].split(', ')})} Node.js releases use {count([r for r in rows if r['stack'] == 'Node.js'], 'cipher')}. The Suricata rules match the cipher list for that reason.",
+        f"- **The cipher list is what stays put.** Those {count(python, 'ja3')} Python values use only {count([r for r in python if r['cipher_list'] in PYTHON_OWN], 'cipher')} cipher lists that are Python's own, plus OpenSSL's default list.",
+        f"  The {count([r for r in rows if r['stack'] == 'Go'], 'runtime')} Go releases use {count([r for r in rows if r['stack'] == 'Go'], 'cipher')} lists and the {len({v for r in rows if r['stack'] == 'Node.js' for v in r['runtime'][5:].split(', ')})} Node.js releases use {count([r for r in rows if r['stack'] == 'Node.js'], 'cipher')}. The table below groups the clients by cipher list for that reason.",
         "- **Client libraries overlap.** `httpx` 0.28 and 0.29, `aiohttp` 3.13 and 3.14 and the current OpenAI and Anthropic SDKs send the same",
         "  handshake. `aiohttp` 3.10 and earlier differs from them only in sending no ALPN. `httpx` before 0.28 sends the cipher list of `requests`",
         "  on urllib3 1.x. axios sends what the Node `https` module sends.",
@@ -172,60 +189,60 @@ def doc_text(rows, rules):
         "- **A client that copies a browser is not caught.** `curl_cffi` copying Chrome sent Chrome's cipher list and a Chrome user agent.",
         "  Frameworks that use it, or that drive a real browser through Playwright, look like a browser at this layer.",
         "",
-        "## Suricata rules",
+        "## Why no Suricata rule ships",
         "",
-        "[`behaviors/suricata/tls-clients.rules`](../behaviors/suricata/tls-clients.rules) has two rules per TLS stack. Both read the cipher list from the JA3 string",
-        "(`ja3.string`), so they need no JA4 support. They are tested on Suricata 7.0.3. Both are confidence Low, alert only, and ship in the hunting download.",
+        "A rule on any value on this page would say \"a Python, Go, Node.js or curl program connected\". That is true of an attack agent, and",
+        "equally of every API integration, uptime check, webhook, feed reader, package manager and backup job. The measurements show nothing",
+        "in the handshake that separates the two:",
         "",
-        "- **Seen**: a scripted client completed a TCP connection and sent a ClientHello from `$EXTERNAL_NET` to `$HTTP_SERVERS`. One alert per source address per hour.",
-        "- **Burst**: 30 such handshakes from one source address in 60 seconds. One alert per source per 60 seconds while it lasts.",
+        "- The fingerprint comes from the TLS library and its version, not from the program that uses it.",
+        "- The OpenAI and Anthropic SDKs, which most agents load, send exactly what plain `httpx` sends.",
+        "- A client built to hide, such as `curl_cffi`, looks like a browser, so a rule would miss the tools that try hardest to avoid it.",
         "",
-        "| TLS stack | Seen | Burst | Clients recorded with this cipher list | JA4 values recorded |",
-        "|---|---|---|---|---|",
+        "A rule that fires on ordinary software is a false positive every time it does, so none is shipped. To find a framework on the wire, use",
+        "the rules for the strings it sends (its folder under [`frameworks/`](../frameworks)) and the rules for how agents behave",
+        "([`behaviors/`](../behaviors)).",
+        "",
+        "This can change for one framework at a time. The frameworks themselves were not run here, so whether any of them sets its own cipher",
+        "list or ships a custom client is not known. If a run of the real framework shows a handshake that is its own, a rule for that value",
+        "belongs in that framework's folder, with the recording that shows it.",
+        "",
+        "## Cipher lists by TLS library",
+        "",
+        "| Cipher list | Clients recorded with it | JA4 values recorded |",
+        "|---|---|---|",
     ]
-    for sid, name, _ in rules:
-        mine = [r for r in rows if r["suricata_sid"] == str(sid)]
-        clients = sorted({r["client"] for r in mine if r["stack"] != "Python" or sid != 3801064}, key=str.lower)
-        borrowed = sorted({v for r in mine if r["stack"] == "Python" and sid == 3801064 for v in r["runtime"][7:].split(", ")}, key=version_key)
+    for name, _ in families:
+        mine = [r for r in rows if r["cipher_list"] == name]
+        clients = sorted({r["client"] for r in mine if r["stack"] != "Python" or name != OPENSSL_DEFAULT}, key=str.lower)
+        borrowed = sorted({v for r in mine if r["stack"] == "Python" and name == OPENSSL_DEFAULT for v in r["runtime"][7:].split(", ")}, key=version_key)
         if borrowed:
             clients.append(f"the Python clients of the first row when they run on Python {' or '.join(borrowed)}")
-        out.append(f"| {name} | {sid} | {sid + 5} | {', '.join(clients)} | {'<br>'.join(f'`{j}`' for j in sorted({r['ja4'] for r in mine}))} |")
+        out.append(f"| {name} | {', '.join(clients)} | {'<br>'.join(f'`{j}`' for j in sorted({r['ja4'] for r in mine}))} |")
     out += [
-        "",
-        "What to expect from them:",
-        "",
-        "- They fire on every scripted client, wanted or not: API integrations, uptime checks, webhooks, feed readers, your own automation",
-        "  coming in from outside. On a server whose visitors should be people with browsers they are a short list worth reading. On an API they are noise.",
-        "- The burst rule counts handshakes, not requests. A client that keeps its connection open sends many requests over one handshake and stays",
-        "  under the count; a tool that opens a connection per request crosses it quickly. Change `count` and `seconds` to suit your servers.",
-        "- The source must be outside `$HOME_NET`. Scripts inside the network calling inside servers, and inside hosts calling out, do not alert.",
-        "- Behind a CDN, a load balancer or a reverse proxy that ends TLS, Suricata sees the proxy's handshake and not the visitor's.",
-        "  The rules only help where Suricata sees the client's own TLS connection.",
-        "- JA3 must be left at its default (`app-layer.protocols.tls.ja3-fingerprints: auto`, or `yes`). If your `suricata.yaml` sets it to `no`,",
-        "  these rules are rejected and `suricata -T` fails, so leave this file out or turn JA3 back on.",
         "",
         "## Using the fingerprints elsewhere",
         "",
         "The stronger use of these values is where one log line has both the TLS fingerprint and the user agent: CDN and WAF logs, or a reverse",
         "proxy that records JA3 or JA4. A request whose user agent claims a browser while its JA4 is one of the Python, Go or Node.js values in",
         "[`fingerprints.csv`](../lab/tls-fingerprints/fingerprints.csv) is a script pretending to be a browser. The table lists the user agent each client sends by default next to its",
-        "fingerprints for that comparison. No rule for it ships here yet, because it has not been tested against real logs.",
+        "fingerprints for that comparison. No rule for it ships here, because it has not been tested against real logs.",
         "",
         "## Limits of the measurement",
         "",
-        "- OpenSSL 3.1 to 3.4, 3.6 and later were not measured. A Python on one of them may send a cipher list that is not in the rules.",
+        "- OpenSSL 3.1 to 3.4, 3.6 and later were not measured. A Python on one of them may send a cipher list that is not in the table.",
         "- Go was measured on x86-64 with AES hardware support. Go orders its ciphers differently on processors without it.",
         "- curl was measured in one version (8.5.0 on OpenSSL 3.0.13). Rust (`reqwest`) and Java clients were not measured.",
         "- A client can set its own cipher list, and then none of these values apply to it.",
         "- JA4 is computed as the specification says, ignoring GREASE values everywhere. Current Chromium puts a GREASE value in its signature",
         "  algorithm list, and Wireshark 4.2.2 keeps it, so Wireshark shows a different last section for Chromium. All other values agree.",
-        "- The rules were tested on Suricata 7.0.3. `ja4.hash` rules are not shipped: the keyword needs a newer Suricata than the tests run on.",
+        "- Real frameworks were not run. The table is of the client libraries they are built on, with default settings.",
         "",
         "## JA4 by client",
         "",
         "Every JA3 and the versions behind each row are in [`fingerprints.csv`](../lab/tls-fingerprints/fingerprints.csv).",
         "",
-        "| JA4 | Stack | Clients and versions recorded | TLS library | User agent sent | Rule |",
+        "| JA4 | Stack | Clients and versions recorded | TLS library | User agent sent | Cipher list |",
         "|---|---|---|---|---|---|",
     ]
     by_ja4 = {}
@@ -236,7 +253,7 @@ def doc_text(rows, rules):
         tls = versions(v for r in rs for v in ([r["tls_library"]] if not r["tls_library"].startswith("OpenSSL") else r["tls_library"][8:].split(", ")))
         tls = ("OpenSSL " if rs[0]["tls_library"].startswith("OpenSSL") else "") + tls
         agents = "<br>".join(sorted({"`" + u.strip() + "`" if "/" in u or u.strip() == "node" else u.strip() for r in rs for u in r["user_agent"].split(" | ")}))
-        out.append(f"| `{ja4}` | {stack} | {clients} | {tls} | {agents} | {rs[0]['suricata_sid']} |")
+        out.append(f"| `{ja4}` | {stack} | {clients} | {tls} | {agents} | {rs[0]['cipher_list'].split(' (')[0]} |")
     return "\n".join(out) + "\n"
 
 
@@ -244,9 +261,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
-    rows, rules = table()
+    rows, families = table()
     stale = []
-    for path, text in ((CSV_OUT, csv_text(rows)), (DOC_OUT, doc_text(rows, rules))):
+    for path, text in ((CSV_OUT, csv_text(rows)), (DOC_OUT, doc_text(rows, families))):
         if args.check:
             if not path.exists() or path.read_text(encoding="utf-8") != text:
                 stale.append(str(path.relative_to(ROOT)))
@@ -254,7 +271,7 @@ def main():
             path.write_text(text, encoding="utf-8")
     if stale:
         sys.exit(f"out of date: {', '.join(stale)}. Run tools/build_tls_table.py and commit the result.")
-    print(f"tls table: {len(rows)} rows, {len({r['ja4'] for r in rows})} JA4 values, {len(rules)} rule pairs")
+    print(f"tls table: {len(rows)} rows, {len({r['ja4'] for r in rows})} JA4 values, {len(families)} cipher list families")
 
 
 if __name__ == "__main__":
