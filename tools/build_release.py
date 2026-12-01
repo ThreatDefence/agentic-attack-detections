@@ -9,6 +9,7 @@ Writes:
     agentic-attack-detections-hunting.rules      the hand-written Suricata rules at low confidence: alert only
     agentic-attack-detections-addresses.rules    the Suricata address rules built from the indicators: alert only
     agentic-attack-detections-all.rules          every Suricata rule in one file (behaviors, then each framework)
+    agentic-attack-detections-datasets.tar.gz    the reported addresses and domains as Suricata datasets, with their rules
     agentic-attack-detections-yara.zip           the YARA rules, one file per framework
     agentic-attack-detections-stix2.1.json       the STIX 2.1 bundle
     agentic-attack-detections.ndjson             every rule as one Kibana Security import (generated/elastic_ndjson/)
@@ -202,6 +203,12 @@ def main():
     (out / f"{NAME}-sentinel.json").write_bytes((sentinel / f"{NAME}.json").read_bytes())
     print(f"{NAME}-sentinel.json: copied from deploy/sentinel/{NAME}.json")
     print(f"{NAME}-sentinel.zip: {write_zip(out / f'{NAME}-sentinel.zip', tree(sentinel), version)} files")
+
+    # The dataset rules load their lists from the directory they sit in, so they ship together in one archive. suricata-update
+    # reads rules/*.rules from an archive and copies the list files each rule names.
+    datasets = {p.name: p.read_text(encoding="utf-8") for p in sorted((ROOT / "feeds" / "suricata").iterdir()) if p.is_file()}
+    datasets["agentic-datasets.rules"] = f"# Version {version}\n" + datasets["agentic-datasets.rules"]
+    print(f"{NAME}-datasets.tar.gz: {write_splunk_tgz(out / f'{NAME}-datasets.tar.gz', datasets, app='rules')} files from feeds/suricata")
 
     n = write_splunk_tgz(out / f"{NAME}-splunk.tgz", splunk_app_files(version))
     print(f"{NAME}-splunk.tgz: {n} files from deploy/splunk/{SPLUNK_APP}")

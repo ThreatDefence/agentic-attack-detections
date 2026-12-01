@@ -6,9 +6,14 @@
 
 Every case below is one flow from its own client address. The request or response in it is written from the
 framework's source code or from the report that published the indicator; none of it is captured attack traffic.
+A case can repeat its flow from the same address, for the rules that count.
+The dataset rules in feeds/suricata/ are loaded in a second Suricata run of their own, next to their list files, so
+they do not add to the alerts the other cases expect; a case with rules="datasets" is checked against that run.
 A case passes only when the set of SIDs that fire on its flow equals `expect`, so a case with `expect=[]` is a
 near miss that must stay silent. The run fails if any hand-written rule is not exercised by a case.
 """
+import csv
+import ipaddress
 import re
 import shutil
 import struct
@@ -69,8 +74,9 @@ def make_cert(work, name, subject, issuer=None):
     return (Path(work) / f"{name}.der").read_bytes()
 
 
-def case(name, expect, client="ext", server="int", port=80, request=b"", response=b"", dns=None):
-    CASES.append(dict(name=name, expect=sorted(expect), client=client, server=server, port=port, request=request, response=response, dns=dns))
+def case(name, expect, client="ext", server="int", port=80, request=b"", response=b"", dns=None, repeat=1, rules="main", client_ip=None, server_ip=None):
+    CASES.append(dict(name=name, expect=sorted(expect), client=client, server=server, port=port, request=request, response=response, dns=dns, repeat=repeat,
+                      rules=rules, client_ip=client_ip, server_ip=server_ip))
 
 
 def http(name, expect, request, response=None, **kw):
@@ -3199,6 +3205,38 @@ def define_cases(work):
          f"HEAD /certsrv/certfnsh.asp HTTP/1.1\r\nHost: 10.2.0.5\r\nUser-Agent: {BROWSER}\r\nAccept: */*\r\n\r\n".encode(),
          ok("", "401 Unauthorized", headers="WWW-Authenticate: NTLM\r\n"))
 
+    # ---- Reported addresses and domains through Suricata datasets (feeds/suricata/agentic-datasets.rules). The values are
+    # read from iocs/indicators.csv here, not from the dataset files, so a value missing from a list fails its case.
+    with open(ROOT / "iocs" / "indicators.csv", encoding="utf-8", newline="") as f:
+        iocs = list(csv.DictReader(f))
+    listed = lambda kind, pick=lambda v: True: sorted(r["value"] for r in iocs if r["type"] == kind and r["confidence"] != "low" and pick(r["value"]))  # noqa: E731
+    quiet = lambda kind: sorted(r["value"] for r in iocs if r["type"] == kind and r["confidence"] == "low")  # noqa: E731
+    every = {a for v in listed("ipv4") for a in ipaddress.ip_network(v, strict=False)}
+    address, caller = listed("ipv4", lambda v: "/" not in v)[:2]     # two, so the alerts of the two directions stay apart
+    in_range = str(ipaddress.ip_network(listed("ipv4", lambda v: "/" in v)[0])[77])
+    neighbour = next(str(a + 1) for a in sorted(every) if a + 1 not in every)
+    low_address = next(v for v in quiet("ipv4") if ipaddress.ip_address(v) not in every)
+    domain, host = listed("domain", lambda v: v.count(".") == 1)[0], listed("domain", lambda v: v.count(".") > 1)[0]
+    low_domain = next(v for v in quiet("domain") if v.count(".") == 1)
+    ds = dict(rules="datasets", client="int", server="ext")
+    case(f"dataset: inside host connects to a reported address ({address})", [3801070], port=443, request=b"hello", server_ip=address, **ds)
+    case(f"dataset: a reported address connects to an inside server ({caller})", [3801071], port=443, request=b"hello", client_ip=caller, rules="datasets")
+    case(f"dataset: inside host connects to an address inside a reported range ({in_range})", [3801070], port=443, request=b"hello", server_ip=in_range, **ds)
+    case(f"near miss: the address next to a reported one ({neighbour})", [], port=443, request=b"hello", server_ip=neighbour, **ds)
+    case(f"near miss: a low-confidence address is not in the dataset ({low_address})", [], port=443, request=b"hello", server_ip=low_address, **ds)
+    for name, expect, qname in ((f"lookup of a reported domain ({domain})", [3801072], domain), ("lookup of a name under a reported domain", [3801072], "cdn.eu." + domain),
+                                ("lookup of a reported domain in capitals", [3801072], "WWW." + domain.upper()), (f"lookup of a reported host name ({host})", [3801073], host),
+                                ("near miss: a name under a reported host name", [], "a." + host), ("near miss: a look-alike domain", [], "not" + domain),
+                                ("near miss: a reported domain used as a prefix", [], domain + ".example.test"),
+                                (f"near miss: a low-confidence domain is not in the dataset ({low_domain})", [], low_domain)):
+        case(("" if name.startswith("near miss") else "dataset: ") + name, expect, dns=qname, **ds)
+    case("dataset: a name under a reported domain in TLS SNI", [3801074], port=443, request=client_hello("static." + domain), **ds)
+    case("dataset: a reported host name in TLS SNI", [3801075], port=443, request=client_hello(host), **ds)
+    case("near miss: a look-alike domain in TLS SNI", [], port=443, request=client_hello("not" + domain), **ds)
+    case("dataset: a reported domain in the HTTP Host header, with a port", [3801076], request=get("/", host=domain + ":8080"), response=ok(), **ds)
+    case("dataset: a reported host name in the HTTP Host header", [3801077], request=get("/", host=host.upper()), response=ok(), **ds)
+    case("near miss: a reported domain in the path and not in the Host header", [], request=get("/?next=http://" + domain + "/"), response=ok(), **ds)
+
 
 def build_pcap(path):
     pkts, clock = [], [1795000000.0]
@@ -3209,27 +3247,31 @@ def build_pcap(path):
         pkts.append(p)
 
     for n, c in enumerate(CASES):
-        c["ip"] = f"{'10.1' if c['client'] == 'int' else '198.18'}.{n // 250}.{n % 250 + 1}"
-        srv, sport = (INT_SRV if c["server"] == "int" else EXT_SRV), 40000 + n
+        c["ip"] = c["client_ip"] or f"{'10.1' if c['client'] == 'int' else '198.18'}.{n // 250}.{n % 250 + 1}"
+        srv, sport = c["server_ip"] or (INT_SRV if c["server"] == "int" else EXT_SRV), 40000 + n
         out, back = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02"), Ether(src="02:00:00:00:00:02", dst="02:00:00:00:00:01")
         if c["dns"]:
             add(out / IP(src=c["ip"], dst=RESOLVER) / UDP(sport=sport, dport=53) / DNS(id=n + 1, rd=1, qd=DNSQR(qname=c["dns"])))
             continue
-        tcp = lambda **kw: IP(src=c["ip"], dst=srv) / TCP(sport=sport, dport=c["port"], **kw)  # noqa: E731
-        rtcp = lambda **kw: IP(src=srv, dst=c["ip"]) / TCP(sport=c["port"], dport=sport, **kw)  # noqa: E731
-        cs, ss = 1000, 5000
-        add(out / tcp(flags="S", seq=cs))
-        add(back / rtcp(flags="SA", seq=ss, ack=cs + 1))
-        add(out / tcp(flags="A", seq=cs + 1, ack=ss + 1))
-        add(out / tcp(flags="PA", seq=cs + 1, ack=ss + 1) / c["request"])
-        cs2 = cs + 1 + len(c["request"])
-        ss2 = ss + 1
-        if c["response"]:
-            add(back / rtcp(flags="PA", seq=ss + 1, ack=cs2) / c["response"])
-            ss2 += len(c["response"])
-        add(out / tcp(flags="FA", seq=cs2, ack=ss2))
-        add(back / rtcp(flags="FA", seq=ss2, ack=cs2 + 1))
-        add(out / tcp(flags="A", seq=cs2 + 1, ack=ss2 + 1))
+        for k in range(c["repeat"]):
+            sport = 40000 + n if k == 0 else 1024 + k
+            tcp = lambda **kw: IP(src=c["ip"], dst=srv) / TCP(sport=sport, dport=c["port"], **kw)  # noqa: E731,B023
+            rtcp = lambda **kw: IP(src=srv, dst=c["ip"]) / TCP(sport=c["port"], dport=sport, **kw)  # noqa: E731,B023
+            cs, ss = 1000, 5000
+            add(out / tcp(flags="S", seq=cs))
+            add(back / rtcp(flags="SA", seq=ss, ack=cs + 1))
+            add(out / tcp(flags="A", seq=cs + 1, ack=ss + 1))
+            # A recorded ClientHello can be larger than one Ethernet frame carries, so send it the way a host would.
+            for at in range(0, max(len(c["request"]), 1), 1400):
+                add(out / tcp(flags="PA", seq=cs + 1 + at, ack=ss + 1) / c["request"][at:at + 1400])
+            cs2 = cs + 1 + len(c["request"])
+            ss2 = ss + 1
+            if c["response"]:
+                add(back / rtcp(flags="PA", seq=ss + 1, ack=cs2) / c["response"])
+                ss2 += len(c["response"])
+            add(out / tcp(flags="FA", seq=cs2, ack=ss2))
+            add(back / rtcp(flags="FA", seq=ss2, ack=cs2 + 1))
+            add(out / tcp(flags="A", seq=cs2 + 1, ack=ss2 + 1))
     wrpcap(str(path), pkts)
 
 
@@ -3240,24 +3282,30 @@ def main():
     work = Path(tempfile.mkdtemp(prefix="td-suricata-"))
     define_cases(work)
     build_pcap(work / "cases.pcap")
-    files = sorted(ROOT.glob("*/**/suricata/*.rules"))
-    (work / "all.rules").write_text("\n".join(p.read_text(encoding="utf-8") for p in files), encoding="utf-8")
-    written = {int(s) for p in files if not p.name.endswith("-ip.rules") for s in re.findall(r"\bsid:(\d+);", p.read_text(encoding="utf-8"))}
-    r = subprocess.run(["suricata", "-r", str(work / "cases.pcap"), "-S", str(work / "all.rules"), "-l", str(work), "-k", "none",
-                        "--init-errors-fatal", "--set", "vars.address-groups.HOME_NET=[10.0.0.0/8]",
-                        # A packaged Suricata service may already hold the command socket; a pcap run does not need one.
-                        "--set", "unix-command.enabled=no"], capture_output=True, text=True)
-    if r.returncode:
-        sys.exit("suricata failed to load the rules or read the pcap:\n" + r.stdout[-3000:] + r.stderr[-3000:])
+    datasets = ROOT / "feeds" / "suricata"
+    files = [p for p in sorted(ROOT.glob("*/**/suricata/*.rules")) if p.parent != datasets]
+    (work / "main").mkdir()
+    (work / "main" / "all.rules").write_text("\n".join(p.read_text(encoding="utf-8") for p in files), encoding="utf-8")
+    shutil.copytree(datasets, work / "datasets")          # the dataset rules load their lists from their own directory
+    rule_files = {"main": work / "main" / "all.rules", "datasets": work / "datasets" / "agentic-datasets.rules"}
+    written = {int(s) for p in files + [rule_files["datasets"]] if not p.name.endswith("-ip.rules") for s in re.findall(r"\bsid:(\d+);", p.read_text(encoding="utf-8"))}
     fired = {}
-    for line in (work / "fast.log").read_text().splitlines():
-        m = re.search(r"\[1:(\d+):\d+\].*\} ([\d.]+):\d+ -> ([\d.]+):\d+", line)
-        if m:
-            for ip in m.group(2, 3):
-                fired.setdefault(ip, set()).add(int(m.group(1)))
+    for name, rules in rule_files.items():
+        r = subprocess.run(["suricata", "-r", str(work / "cases.pcap"), "-S", str(rules), "-l", str(rules.parent), "-k", "none",
+                            "--init-errors-fatal", "--set", "vars.address-groups.HOME_NET=[10.0.0.0/8]",
+                            # A packaged Suricata service may already hold the command socket; a pcap run does not need one.
+                            "--set", "unix-command.enabled=no"], capture_output=True, text=True)
+        if r.returncode:
+            sys.exit(f"suricata failed to load the {name} rules or read the pcap:\n" + r.stdout[-3000:] + r.stderr[-3000:])
+        fired[name] = {}
+        for line in (rules.parent / "fast.log").read_text().splitlines():
+            m = re.search(r"\[1:(\d+):\d+\].*\} ([\d.]+):\d+ -> ([\d.]+):\d+", line)
+            if m:
+                for ip in m.group(2, 3):
+                    fired[name].setdefault(ip, set()).add(int(m.group(1)))
     failed, seen = 0, set()
     for c in CASES:
-        got = sorted(fired.get(c["ip"], set()))
+        got = sorted(fired[c["rules"]].get(c["ip"], set()))
         seen.update(got)
         if got != c["expect"]:
             failed += 1

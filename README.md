@@ -323,7 +323,7 @@ Many of these were first written for ARTEX ([where each one went](frameworks/art
 |---|---|
 | [`iocs/indicators.csv`](iocs/indicators.csv) | More than 1,800 indicators. Each row has its source, confidence, a review date for addresses and the framework it belongs to. This file is the single source for every feed |
 | [`iocs/sentinel/hunting/indicator-sweep.kql`](iocs/sentinel/hunting/indicator-sweep.kql) | One Microsoft Sentinel hunt that sweeps for every framework's addresses, user agents, domains and file hashes with the watchlist, at medium and high confidence. It is the sweep in the Sentinel template with everything. Each framework's own sweep, in its folder and its template, also looks for that framework's strings, file names and paths |
-| [`feeds/`](feeds) | Generated from the CSV: a STIX 2.1 bundle, a Sentinel watchlist, and plain lists of addresses, domains, URLs, user agents and hashes. The plain lists carry medium and high confidence rows only. Low confidence rows, which include legitimate services such as AI model APIs, need their context, so they stay in the CSV, the watchlist and the STIX bundle. [`feeds/by-framework/`](feeds/by-framework) has the lists per framework |
+| [`feeds/`](feeds) | Generated from the CSV: a STIX 2.1 bundle, a Sentinel watchlist, plain lists of addresses, domains, URLs, user agents and hashes, and the addresses and domains as [Suricata datasets](#suricata-datasets). The plain lists carry medium and high confidence rows only. Low confidence rows, which include legitimate services such as AI model APIs, need their context, so they stay in the CSV, the watchlist and the STIX bundle. [`feeds/by-framework/`](feeds/by-framework) has the lists per framework |
 | [`docs/attack-coverage.md`](docs/attack-coverage.md) | Which rules cover which ATT&CK technique, per framework, with the [Navigator layers](generated/attack) beside it. `tools/build_attack.py` rebuilds both |
 | [`generated/`](generated) | Every Sigma rule converted to Splunk SPL, Sentinel and Defender XDR KQL, and Elastic ES\|QL and Lucene, plus [`elastic_ndjson/`](generated/elastic_ndjson) where all of them are one Kibana import. [`SUMMARY.md`](generated/SUMMARY.md) shows which rule converted to which backend |
 | [`waf/`](waf) | Cloudflare, AWS WAF and Azure WAF rules built from [`waf/signatures.yaml`](waf/signatures.yaml) and the CSV. The [README](waf/README.md) covers when a WAF helps and how to deploy |
@@ -343,6 +343,7 @@ Each [release](https://github.com/ThreatDefence/agentic-attack-detections/releas
 | [`agentic-attack-detections-hunting.rules`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-hunting.rules) | The hand-written Suricata rules at low confidence. Alert only |
 | [`agentic-attack-detections-addresses.rules`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-addresses.rules) | The Suricata address rules built from the indicators. Alert only |
 | [`agentic-attack-detections-all.rules`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-all.rules) | Every Suricata rule in one file: the three above together, which is what `agentic-attack-detections.rules` held up to 2.11.1 |
+| [`agentic-attack-detections-datasets.tar.gz`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-datasets.tar.gz) | The reported addresses and domains as [Suricata datasets](#suricata-datasets): three list files and the eight rules that read them. An alternative to the address file. Alert only |
 | [`agentic-attack-detections-yara.zip`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-yara.zip) | The YARA rules, one file per framework |
 | [`agentic-attack-detections-stix2.1.json`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-stix2.1.json) | The STIX 2.1 bundle |
 | [`agentic-attack-detections-indicators.zip`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-indicators.zip) | `iocs/indicators.csv` and every feed |
@@ -360,6 +361,23 @@ suricata-update
 ```
 
 Up to 2.11.1 the first file held every rule. It now holds the high and medium confidence rules only, so add the other two sources if you want the low-confidence and address rules back. [Running inline (IPS)](#running-inline-ips) says which file is safe to drop from.
+
+### Suricata datasets
+
+The address file has one pair of rules per report, 104 rules today, and each reported domain has rules of its own in its framework's file. [`feeds/suricata/`](feeds/suricata) carries the same addresses and domains as [Suricata datasets](https://docs.suricata.io/en/latest/rules/datasets.html): three list files, and eight rules that test a value against a list with `dataset:isset`. The lists are rebuilt from `iocs/indicators.csv` with every release, so new indicators arrive without new rules.
+
+```bash
+suricata-update add-source agentic-attack-datasets https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-datasets.tar.gz
+suricata-update
+```
+
+`suricata-update` copies the list files next to its rules and points each rule at them (checked with suricata-update 1.3.0). Without it, unpack the archive and keep the `.lst` files in the same directory as `agentic-datasets.rules`.
+
+- **Use the datasets or the address file, not both.** They hold the same addresses, so both together alert twice.
+- **An alert does not say which framework.** A dataset rule says a value is on the list. Look the value up in [`iocs/indicators.csv`](iocs/indicators.csv) for the framework, the report and the confidence. The address file's rules name them in the alert, which is why it stays.
+- **What is on the lists.** High and medium confidence rows, with addresses past their review date dropped, as in the other feeds. An address range is written out as single addresses.
+- **Domains.** A reported name of two labels, such as `example.com`, matches itself and every name under it in DNS lookups, TLS SNI and the HTTP Host header. A longer reported name, such as `cdn.example.com`, matches only as written.
+- **Requirements.** Suricata 7.0 or later. Alert only: keep these rules out of a drop policy, like the address file.
 
 ## How the rules are built and checked
 
@@ -388,7 +406,7 @@ The rules are written to alert, and most have not run on production traffic, so 
 
 - Drop only from `agentic-attack-detections.rules`, and start with the rules marked `confidence High` in their metadata. Move a Medium rule to drop after it has alerted on your traffic without a false positive.
 - Keep `agentic-attack-detections-hunting.rules` on alert. Its rules match things normal software also does: a lookup of `webhook.site`, an AI coding agent fetching a page, a Basic auth realm that starts with ARTEX, which is also a company name.
-- Keep `agentic-attack-detections-addresses.rules` on alert. It lists hosting addresses, and those get reassigned.
+- Keep `agentic-attack-detections-addresses.rules` on alert. It lists hosting addresses, and those get reassigned. The same goes for the dataset rules, which list the same addresses.
 - `agentic-attack-detections-all.rules` is the three files in one, so do not set it to drop as a whole.
 
 With `suricata-update`, this line in `drop.conf` turns only the High rules of this project into drop rules:

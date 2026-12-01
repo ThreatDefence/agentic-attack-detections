@@ -78,6 +78,8 @@ jobs:
           for f in agentic-attack-detections agentic-attack-detections-hunting agentic-attack-detections-addresses agentic-attack-detections-all; do
             suricata -T -S "dist/$f.rules" -l /tmp --init-errors-fatal --set unix-command.enabled=no
           done
+          mkdir dist/datasets && tar -xzf dist/agentic-attack-detections-datasets.tar.gz -C dist/datasets
+          suricata -T -S dist/datasets/rules/agentic-datasets.rules -l /tmp --init-errors-fatal --set unix-command.enabled=no
 
   splunk:
     runs-on: ubuntu-24.04
