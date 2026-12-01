@@ -29,7 +29,7 @@ The short version. The full review is in [source-code-signals.md](source-code-si
 | [`sentinel/hunting/`](sentinel/hunting) | 3 KQL hunts: AutoPT on a host, the watchlist sweep, and its user agents and console paths in web and proxy logs |
 | [`sentinel/analytics/`](sentinel/analytics) | 1 scheduled rule: the AutoPT CLI or a run result on a host |
 | [`sigma/`](sigma) | 4 Sigma rules: the agent's processes, its result file, its user agents in web logs, its console API and vulhub fetch in proxy logs |
-| [`suricata/`](suricata) | Rules for its user agents and for an exposed console |
+| [`suricata/`](suricata) | Rules for its `AutoPT/1.0` user agent and for an exposed console. The truncated Chrome user agent rule (3812601) is shared with other tools and is in [`behaviors/`](../../behaviors) |
 | [`yara/`](yara) | Rules for the source and for its run results |
 
 Out-of-band lookups, attack tools started by an agent, model traffic from servers and the rest are in [`behaviors/`](../../behaviors). Indicators are in [`../../iocs/indicators.csv`](../../iocs/indicators.csv) with `framework` set to `autopt`.

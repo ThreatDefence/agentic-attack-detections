@@ -2,6 +2,8 @@
 // Agentic attack detections by ThreatDefence (general intrusion behavior, first written for ARTEX). Source: https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting
 // ATT&CK: T1558.003 (Steal or Forge Kerberos Tickets: Kerberoasting), T1003.006 (OS Credential Dumping: DCSync), T1021.006 (Remote Services: Windows Remote Management)
 // Example hunt for Microsoft Sentinel and Defender XDR advanced hunting. Test and baseline before alerting.
+// Reported by: Kaspersky, DCSync in CyberStrikeAI intrusions (https://securelist.com/cyberstrikeai-attacks/121715/).
+// No public report is cited for the Kerberoasting and WinRM queries: they are general techniques, carried over from the ThreatDefence article.
 // Event 4662 is only written where directory service access auditing is turned on. Add your directory synchronization accounts to the exclusion in the second query.
 
 // Example: Sentinel SecurityEvent, one account requesting RC4 service tickets for many services

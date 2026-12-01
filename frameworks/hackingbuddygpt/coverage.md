@@ -7,7 +7,7 @@
 | Run logs, web-API report and generated spec, benchmark traces | EDR, disk | S | N | | | Y |
 | Shell framing on a Linux target (markers in history, id -u / id -un after each command) | EDR (Linux), disk | | N | | | Y |
 | lse.sh download and run on a Linux target | EDR (Linux) | S | N | | | |
-| SSH login from asyncssh | Network | | | N | | |
+| SSH login from asyncssh | Network | | | behaviors | | |
 | Web-API discovery values and joined path | Web, WAF, proxy | S | N | N | | |
 | Web-API test payloads (OTP guesses, SQL injection with x field, XSS2) | Network (cleartext or decrypted HTTP) | | | N | | |
 | Windows privilege escalation over psexec | EDR, Windows events | behaviors | behaviors | | | |

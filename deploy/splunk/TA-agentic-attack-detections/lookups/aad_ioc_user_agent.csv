@@ -17,7 +17,7 @@ match,value,type,confidence,framework,actor,source,review_by
 *Mozilla/5.0 (spa-api-recon spider)*,Mozilla/5.0 (spa-api-recon spider),user_agent,high,artex,ARTEX operators,ReversingLabs,
 *Mozilla/5.0 (ARTEX)*,Mozilla/5.0 (ARTEX),user_agent,medium,artex,ARTEX operators,ReversingLabs,
 *Mozilla/5.0 (compatible; ArtExVerify/1.0)*,Mozilla/5.0 (compatible; ArtExVerify/1.0),user_agent,high,artex,ARTEX operators,Eye Security,
-*Mozilla/5.0 (compatible; ArtEx/1.0)*,Mozilla/5.0 (compatible; ArtEx/1.0),user_agent,medium,artex,ARTEX operators,MalwareMustDie MMD-072-2026,
+*Mozilla/5.0 (compatible; ArtEx/1.0)*,Mozilla/5.0 (compatible; ArtEx/1.0),user_agent,low,artex,ARTEX operators,MalwareMustDie MMD-072-2026,
 *ArtEx/1.0*,ArtEx/1.0,user_agent,medium,artex,ARTEX operators,MalwareMustDie MMD-072-2026,
 *ReconProbe/1.0*,ReconProbe/1.0,user_agent,medium,artex,ARTEX operators,Wiz Research,
 *norma/0.4*,norma/0.4,user_agent,medium,artex,ARTEX operators,Wiz Research,

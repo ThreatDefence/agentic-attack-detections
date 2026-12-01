@@ -90,6 +90,6 @@ No implant, C2, persistence or exploit code of its own. No scope check: the mode
 | [`sigma/process_creation/proc_creation_cochise_launcher.yml`](sigma/process_creation/proc_creation_cochise_launcher.yml) | Launcher |
 | [`sigma/process_creation/proc_creation_lnx_cochise_osint_userlist.yml`](sigma/process_creation/proc_creation_lnx_cochise_osint_userlist.yml) | Password spraying from `/osint_users.txt` |
 | [`sigma/file_event/file_event_cochise_run_log.yml`](sigma/file_event/file_event_cochise_run_log.yml) | Run log |
-| [`../hackingbuddygpt/suricata/hackingbuddygpt.rules`](../hackingbuddygpt/suricata/hackingbuddygpt.rules) 3813107 (shared asyncssh rule) | SSH client banner |
+| [`../../behaviors/suricata/behaviors.rules`](../../behaviors/suricata/behaviors.rules) 3813107 (shared asyncssh rule) | SSH client banner |
 | [`yara/cochise.yar`](yara/cochise.yar) | Source, scenario prompt, run log |
 | [`sentinel/analytics/cochise-osint-userlist.yaml`](sentinel/analytics/cochise-osint-userlist.yaml) | Password spraying from `/osint_users.txt` |

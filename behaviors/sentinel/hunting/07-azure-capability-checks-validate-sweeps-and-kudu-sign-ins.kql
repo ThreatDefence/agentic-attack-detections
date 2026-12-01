@@ -2,6 +2,8 @@
 // Agentic attack detections by ThreatDefence (AI agent behavior, first written for ARTEX). Source: https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting
 // ATT&CK: T1526 (Cloud Service Discovery), T1580 (Cloud Infrastructure Discovery), T1078.004 (Valid Accounts: Cloud Accounts)
 // Example hunt for Microsoft Sentinel and Defender XDR advanced hunting. Test and baseline before alerting.
+// Reported by: Google Threat Intelligence Group, the validate sweep (https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks).
+// No public report is cited for the blob write test and the Kudu sign-in queries: they come from the ThreatDefence article.
 // Normal backup and deployment tools also write and delete test blobs, so start with callers you cannot name.
 
 // Example: Sentinel StorageBlobLogs, a blob written and deleted by the same caller within two seconds

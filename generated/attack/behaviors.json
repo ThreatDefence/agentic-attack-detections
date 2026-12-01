@@ -1,5 +1,5 @@
 {
- "description": "53 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "57 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -29,11 +29,25 @@
    "techniqueID": "T1021.002"
   },
   {
+   "comment": "Suricata: 3813107 TD SSH login from an asyncssh client (hackingBuddyGPT, Cochise and other asyncssh tools)",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1021.004"
+  },
+  {
    "comment": "Zeek notice: AgenticBehaviors::SMB_WinRM_Fan_Out",
    "enabled": true,
    "score": 1,
    "showSubtechniques": true,
    "techniqueID": "T1021.006"
+  },
+  {
+   "comment": "Suricata: 3804013 TD Truncated Chrome user agent leaving your network (CyberStrikeAI implant default, also AutoPT and PentestAgent GH05TCREW); Suricata: 3812601 TD Truncated Chrome user agent of AI pentest agents in a request to your servers (AutoPT page reader, PentestAgent GH05TCREW browser, CyberStrikeAI implant)",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1036.012"
   },
   {
    "comment": "KQL hunt: An AI agent driving attack tools; Sentinel analytics: AI agent CLI starts attack tools; Sigma: AI Agent CLI Starts an Attack Tool",
@@ -57,9 +71,9 @@
    "techniqueID": "T1071"
   },
   {
-   "comment": "KQL hunt: AI model API traffic from servers: an agentic attack tool running on your infrastructure; Sigma: AI Agent Client Calling a Chinese Model API or Model Gateway; Suricata: 3801043 TD Basic auth realm naming an agentic attack framework; Zeek notice: AgenticBehaviors::Agent_Console_Realm; Zeek notice: AgenticBehaviors::Model_API_From_Server",
+   "comment": "KQL hunt: AI model API traffic from servers: an agentic attack tool running on your infrastructure; Sigma: AI Agent Client Calling a Chinese Model API or Model Gateway; Suricata: 3801043 TD Basic auth realm naming an agentic attack framework; Suricata: 3804010 TD X-Implant-Token request header leaving a host (CyberStrikeAI and NeuroSploit implants); Suricata: 3804013 TD Truncated Chrome user agent leaving your network (CyberStrikeAI implant default, also AutoPT and PentestAgent GH05TCREW); Zeek notice: AgenticBehaviors::Agent_Console_Realm; Zeek notice: AgenticBehaviors::Model_API_From_Server",
    "enabled": true,
-   "score": 5,
+   "score": 7,
    "showSubtechniques": true,
    "techniqueID": "T1071.001"
   },
@@ -169,9 +183,9 @@
    "techniqueID": "T1594"
   },
   {
-   "comment": "KQL hunt: An AI agent's page reader on your application, next to attack traffic from the same source; KQL hunt: User agent family burst from one source; Zeek notice: AgenticBehaviors::Rotating_Proxy_Probing; Zeek notice: AgenticBehaviors::WSUS_Port_From_Internet",
+   "comment": "KQL hunt: An AI agent's page reader on your application, next to attack traffic from the same source; KQL hunt: User agent family burst from one source; Suricata: 3812601 TD Truncated Chrome user agent of AI pentest agents in a request to your servers (AutoPT page reader, PentestAgent GH05TCREW browser, CyberStrikeAI implant); Zeek notice: AgenticBehaviors::Rotating_Proxy_Probing; Zeek notice: AgenticBehaviors::WSUS_Port_From_Internet",
    "enabled": true,
-   "score": 4,
+   "score": 5,
    "showSubtechniques": true,
    "techniqueID": "T1595.002"
   },

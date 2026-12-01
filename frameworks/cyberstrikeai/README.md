@@ -17,7 +17,7 @@ Detection rules, hunting queries and indicators for **CyberStrikeAI**, a Go oper
 | [`sentinel/hunting/`](sentinel/hunting) | 5 KQL hunts: the webshell manager and its OS probe, watchlist sweep, implant persistence and file names, implant check-ins (headers, paths and the 5-second interval), and a CyberStrikeAI console on your network |
 | [`sentinel/analytics/`](sentinel/analytics) | 2 scheduled analytics rules: webshell manager or OS probe, and implant persistence |
 | [`sigma/`](sigma) | 7 Sigma rules for web, proxy, process, registry and macOS file events |
-| [`suricata/`](suricata) | Rules for the webshell manager, the OS probe and its answer, console user agents and certificate, implant headers, task polls, default user agent and TCP magic |
+| [`suricata/`](suricata) | Rules for the webshell manager, the OS probe and its answer, console user agents and certificate, implant session header, task polls and TCP magic. The `X-Implant-Token` header and truncated Chrome user agent rules (3804010, 3804013) are shared with other tools and are in [`behaviors/`](../../behaviors) |
 | [`zeek/`](zeek) | Zeek script with notices for the webshell manager and its OS probe and answer, implant check-ins over HTTP and TCP, the console user agent and certificate, and the Intel framework file generated from the CSV. Load the script with `@load /path/to/frameworks/cyberstrikeai/zeek/cyberstrikeai` |
 | [`tests/`](tests) | A sample capture and `run_zeek_tests.sh`, which runs the Zeek script against it |
 | [`yara/`](yara) | Rules for compiled implants, the console, the curl one-liner and persistence files |

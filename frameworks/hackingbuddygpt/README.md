@@ -32,7 +32,7 @@ The short version. The full list is in [source-code-signals.md](source-code-sign
 | [`sentinel/hunting/`](sentinel/hunting) | 4 KQL hunts: hackingBuddyGPT on a host, its shell framing on a Linux target, its discovery values in web and proxy logs, and the watchlist sweep |
 | [`sentinel/analytics/`](sentinel/analytics) | 1 scheduled rule: the hackingBuddyGPT CLI on a host |
 | [`sigma/`](sigma) | 5 Sigma rules: the CLI, the tmux markers, lse.sh on a target, its output files, its discovery values in web logs |
-| [`suricata/`](suricata) | 7 rules: discovery values and test payloads against your sites, and SSH logins from asyncssh |
+| [`suricata/`](suricata) | 6 rules: discovery values and test payloads against your sites. The rule for SSH logins from asyncssh (3813107) is shared with other tools and is in [`behaviors/`](../../behaviors) |
 | [`yara/`](yara) | Rules for the source, its run logs, and its markers in shell history |
 
 The model traffic, the tools the model picks on a Kali host and SSH logins with a weak password look like any agent or tester; the cross-framework rules in [`behaviors/`](../../behaviors) cover them.

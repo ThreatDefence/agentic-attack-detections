@@ -6,7 +6,7 @@
 # --- Requests that reach your targets ---
 # ReadHTML and the vulhub fetch send a Chrome string cut off before "(KHTML, like Gecko)" (src/utils.py:87-90, src/psm/state.py:316-318).
 # CyberStrikeAI's implant and a Xalgorix prompt example use the same string, so this names a family of tools, not AutoPT alone.
-alert http any any -> $HTTP_SERVERS any (msg:"TD Truncated Chrome user agent of AI pentest agents (AutoPT page reader, PentestAgent GH05TCREW browser, CyberStrikeAI implant)"; flow:established,to_server; http.user_agent; content:"Mozilla/5.0 (Windows NT 10.0|3b| Win64|3b| x64) AppleWebKit/537.36"; startswith; endswith; fast_pattern; classtype:web-application-attack; sid:3812601; rev:1; metadata:created_at 2026_11_26, confidence Low, malware_family AutoPT, mitre_tactic_id TA0043, mitre_tactic_name Reconnaissance, mitre_technique_id T1595.002, mitre_technique_name Vulnerability_Scanning, mitre_tactic_id TA0005, mitre_tactic_name Stealth, mitre_technique_id T1036.012, mitre_technique_name Browser_Fingerprint;)
+# The rule (3812601) is in behaviors/suricata/behaviors.rules.
 # The upstream engine (Dizzy-K/AutoPT tools/web.py:38 at fb26e0c4) names itself on every ReadHTML request.
 alert http any any -> any any (msg:"TD AutoPT upstream page reader user agent"; flow:established,to_server; http.user_agent; content:"AutoPT/"; startswith; fast_pattern; classtype:web-application-attack; sid:3812602; rev:1; metadata:created_at 2026_11_26, confidence Medium, malware_family AutoPT, mitre_tactic_id TA0043, mitre_tactic_name Reconnaissance, mitre_technique_id T1595.002, mitre_technique_name Vulnerability_Scanning;)
 

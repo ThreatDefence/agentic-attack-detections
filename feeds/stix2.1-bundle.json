@@ -1,6 +1,6 @@
 {
  "type": "bundle",
- "id": "bundle--6abb2d91-4641-550f-a2c5-eae5971e536a",
+ "id": "bundle--14e1c01c-c188-51c4-8d85-03457a141af7",
  "objects": [
   {
    "type": "identity",
@@ -2445,17 +2445,17 @@
    "modified": "2026-11-21T00:00:00.000Z",
    "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
    "name": "ARTEX user_agent: Mozilla/5.0 (compatible; ArtEx/1.0)",
-   "description": "Community-reported ARTEX variant user agent. Reported by MalwareMustDie MMD-072-2026.",
+   "description": "Community-reported ARTEX variant user agent. No second source found for this form. Reported by MalwareMustDie MMD-072-2026.",
    "indicator_types": [
-    "malicious-activity"
+    "anomalous-activity"
    ],
    "pattern": "[network-traffic:extensions.'http-request-ext'.request_header.'User-Agent' = 'Mozilla/5.0 (compatible; ArtEx/1.0)']",
    "pattern_type": "stix",
    "valid_from": "2026-11-17T00:00:00Z",
-   "confidence": 60,
+   "confidence": 30,
    "labels": [
     "artex",
-    "medium"
+    "low"
    ],
    "external_references": [
     {
@@ -2482,7 +2482,7 @@
    "modified": "2026-11-21T00:00:00.000Z",
    "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
    "name": "ARTEX user_agent: ArtEx/1.0",
-   "description": "Community-reported ARTEX variant user agent. Reported by MalwareMustDie MMD-072-2026.",
+   "description": "Community-reported ARTEX variant user agent. Second source: a Microsoft Defender network signature lists artex/1.0 among its ARTEX user agents (pl4nty/data at 2af55e29, microsoft-defender-signatures/as/!InfrastructureShared/dc41fd76b10f/1.lua). Reported by MalwareMustDie MMD-072-2026.",
    "indicator_types": [
     "malicious-activity"
    ],

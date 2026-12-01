@@ -1,5 +1,5 @@
 {
- "description": "20 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "19 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -22,9 +22,9 @@
  "showTacticsRow": true,
  "techniques": [
   {
-   "comment": "KQL hunt: hackingBuddyGPT driving a Linux target over SSH; Suricata: 3813107 TD SSH login from an asyncssh client (hackingBuddyGPT, Cochise and other asyncssh tools)",
+   "comment": "KQL hunt: hackingBuddyGPT driving a Linux target over SSH",
    "enabled": true,
-   "score": 2,
+   "score": 1,
    "showSubtechniques": true,
    "techniqueID": "T1021.004"
   },

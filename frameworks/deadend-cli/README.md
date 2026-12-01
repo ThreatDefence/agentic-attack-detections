@@ -18,7 +18,7 @@ The short version. The full review is in [source-code-signals.md](source-code-si
 |---|---|---|
 | Reflection marker | `deadend7x7probe` in a parameter (the project's logs show `GET /page?test=deadend7x7probe`) | `deadend_prompts/_shared/_vulnerability_playbooks.jinja2:450` |
 | Test account | Login and sign-up requests with `deadendtester` / `deadendpassword123!` / `hacker@straylabs.ai` (the wallet's real values, swapped in for the dummy `deadenduser` / `deadendpassword` / `deadenduser@straylabs.ai` before sending). Requests sent with curl or Python keep the dummy values | `data/reusable_credentials.json:4-10`, `browser_automation/auth_handler.py:23-60` |
-| Placeholders (this commit) | At `34e83717` the prompts give the model `<dummy_username>`, `<dummy_password>`, `<dummy_email>`, which the swap does not replace, so they reach the target as written (inferred) | `requester.instructions.jinja2:365,377` |
+| Placeholders (this commit) | At `34e83717` the prompts give the model `<dummy_username>`, `<dummy_password>`, `<dummy_email>`, which the swap does not replace, so they would reach the target as written (inferred, not seen in any log; no rule is published for it) | `requester.instructions.jinja2:365,377` |
 | Host | `~/.cache/deadend/bin/deadend.sh --log-file ~/.cache/deadend/logs/rpc-server-<ms>.log` (or `uv run python -m deadend_cli.jsonrpc_server`); `~/.deadend/reusable_credentials.json` copied on every start; `requester.jsonl` and `python_interpreter.jsonl` under `~/.cache/deadend/logs/`; Docker image `xoxruns/sandboxed_kali` | `cli/deadend/src/runtime/server-launcher.ts:65-107`, `deadend_agent/constants.py:24-37`, `component_manager.py:773-775` |
 | Telemetry | Opt-in Phoenix traces to `https://crunch.straylabs.ai/v1/traces` when `DEADEND_PHOENIX_OTEL_ENABLED=true` and no endpoint is set | `jsonrpc_server.py:235-239,304-322` |
 | Console | None. The backend reads JSON-RPC from stdin; the sandbox container publishes no port | `jsonrpc/rpc_server.py:232-240` |
@@ -30,7 +30,7 @@ The short version. The full review is in [source-code-signals.md](source-code-si
 | [`sentinel/hunting/`](sentinel/hunting) | 3 KQL hunts: Deadend CLI on a host, its markers and setup traffic in web, proxy and DNS logs, and the watchlist sweep |
 | [`sentinel/analytics/`](sentinel/analytics) | 1 scheduled rule: the Deadend CLI backend or its credential wallet on a host |
 | [`sigma/`](sigma) | 5 Sigma rules: the backend process, its wallet and session files, its image pull, release download and trace collector in proxy logs, its marker in web logs, and the collector lookup |
-| [`suricata/`](suricata) | 8 rules: marker, test account, placeholders and example header on targets; trace collector by SNI and DNS |
+| [`suricata/`](suricata) | 6 rules: marker and test account on targets; trace collector by SNI and DNS |
 | [`yara/`](yara) | Rules for the source or package and for the credential wallet |
 
 Out-of-band lookups, attack tools started by an agent, model traffic from servers and the rest are in [`behaviors/`](../../behaviors). Indicators are in [`../../iocs/indicators.csv`](../../iocs/indicators.csv) with `framework` set to `deadend-cli`.

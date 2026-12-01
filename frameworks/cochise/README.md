@@ -32,7 +32,7 @@ The short version. The full list is in [source-code-signals.md](source-code-sign
 | [`sentinel/hunting/`](sentinel/hunting) | 3 KQL hunts: Cochise on a host (launcher, run log, the Kali VM side), its network and SSH shape, and the watchlist sweep |
 | [`sentinel/analytics/`](sentinel/analytics) | 1 scheduled analytics rule: AD attack commands that read `/osint_users.txt` |
 | [`sigma/`](sigma) | 3 Sigma rules for process and file events |
-| [`suricata/`](suricata) | 1 rule for the asyncssh client banner |
+| [`suricata/`](suricata) | No rule of its own. The asyncssh client banner rule (3813107) is shared with other tools and is in [`behaviors/`](../../behaviors) |
 | [`yara/`](yara) | Rules for the source, the scenario prompt and the run log |
 
 What Cochise does to a lab looks like the stock tools it runs and like any agent, so the cross-framework rules in [`behaviors/`](../../behaviors) carry most of the network detection: model API calls from servers and AD attack tools in bursts.

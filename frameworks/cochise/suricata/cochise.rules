@@ -7,5 +7,5 @@
 # client sends the same banner: treat a hit as context, and look at what the session runs.
 
 # --- SSH client banner SSH-2.0-AsyncSSH_<version> to an internal SSH server ---
-# Covered by the shared asyncssh rule 3813107 in frameworks/hackingbuddygpt/suricata/hackingbuddygpt.rules (port 22),
-# which names both tools; Cochise has no rule of its own.
+# Covered by the shared asyncssh rule 3813107 in behaviors/suricata/behaviors.rules (port 22), which names both tools;
+# Cochise has no rule of its own.

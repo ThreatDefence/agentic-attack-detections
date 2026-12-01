@@ -8,7 +8,7 @@
 | Run log `logs/run-<YYYYmmdd-HHMMSS>.json` written by Python | EDR, disk | S | N | | | Y |
 | Run log contents (commands, outputs, credentials) | Disk | | | | | Y |
 | Clone of the repository and the scenario prompt | Disk | | N | | | Y |
-| asyncssh client banner `SSH-2.0-AsyncSSH_` to an internal SSH server | Network, sshd debug log | | N | S | | |
+| asyncssh client banner `SSH-2.0-AsyncSSH_` to an internal SSH server | Network, sshd debug log | | N | behaviors | | |
 | One Python process talking to OpenRouter and holding an SSH session | EDR network events | | N | | | |
 | Model traffic from the Cochise host | Proxy, TLS | behaviors | behaviors | | behaviors | |
 | `ntpdate` from the attack VM to a DC, then Kerberos attacks | Network, DC logs | | | | | |

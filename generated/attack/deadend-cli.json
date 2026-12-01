@@ -1,12 +1,12 @@
 {
- "description": "19 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "17 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
    "#ffe9e9",
    "#dc2626"
   ],
-  "maxValue": 9,
+  "maxValue": 7,
   "minValue": 0
  },
  "hideDisabled": false,
@@ -57,9 +57,9 @@
    "techniqueID": "T1595"
   },
   {
-   "comment": "KQL hunt: Deadend CLI testing you: its reflection marker in web logs, and its setup traffic in proxy and DNS logs; Sigma: Deadend CLI Reflection Probe Marker in Web Logs; Suricata: 3813421 TD Deadend CLI reflection probe marker in URI; Suricata: 3813422 TD Deadend CLI reflection probe marker in request body; Suricata: 3813423 TD Deadend CLI shipped test account password in request; Suricata: 3813424 TD Deadend CLI shipped test account e-mail in request; Suricata: 3813425 TD Deadend CLI unreplaced credential placeholder in request; Suricata: 3813426 TD Deadend CLI example header X-App deadend; YARA: DeadendCLI_Credential_Wallet",
+   "comment": "KQL hunt: Deadend CLI testing you: its reflection marker in web logs, and its setup traffic in proxy and DNS logs; Sigma: Deadend CLI Reflection Probe Marker in Web Logs; Suricata: 3813421 TD Deadend CLI reflection probe marker in URI; Suricata: 3813422 TD Deadend CLI reflection probe marker in request body; Suricata: 3813423 TD Deadend CLI shipped test account password in request; Suricata: 3813424 TD Deadend CLI shipped test account e-mail in request; YARA: DeadendCLI_Credential_Wallet",
    "enabled": true,
-   "score": 9,
+   "score": 7,
    "showSubtechniques": true,
    "techniqueID": "T1595.002"
   },

@@ -2,6 +2,9 @@
 // Agentic attack detections by ThreatDefence (AI agent behavior, first written for ARTEX). Source: https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting
 // ATT&CK: T1078.004 (Valid Accounts: Cloud Accounts), T1580 (Cloud Infrastructure Discovery), T1098.001 (Account Manipulation: Additional Cloud Credentials)
 // Example hunt for Microsoft Sentinel and Defender XDR advanced hunting. Test and baseline before alerting.
+// Reported by: Google Threat Intelligence Group (https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks)
+// and Datadog Security Labs (https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/), the DryRun and denied-call sweeps.
+// No public report is cited for the foothold query: it comes from the ThreatDefence article.
 // Check `GetCallerIdentity` from the same identity just before either result. It is the first call most stolen keys make.
 
 // Example: Sentinel AWSCloudTrail, bursts of DryRun calls from one identity

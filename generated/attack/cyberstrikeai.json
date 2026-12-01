@@ -1,12 +1,12 @@
 {
- "description": "49 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "47 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
    "#ffe9e9",
    "#dc2626"
   ],
-  "maxValue": 16,
+  "maxValue": 14,
   "minValue": 0
  },
  "hideDisabled": false,
@@ -29,9 +29,9 @@
    "techniqueID": "T1036.005"
   },
   {
-   "comment": "Suricata: 3804013 TD CyberStrikeAI implant default user agent (truncated Chrome string); Zeek notice: CyberStrikeAI::Implant_User_Agent",
+   "comment": "Zeek notice: CyberStrikeAI::Implant_User_Agent",
    "enabled": true,
-   "score": 2,
+   "score": 1,
    "showSubtechniques": true,
    "techniqueID": "T1036.012"
   },
@@ -71,9 +71,9 @@
    "techniqueID": "T1071"
   },
   {
-   "comment": "KQL hunt: A CyberStrikeAI console on a host you monitor, or behind your proxy; KQL hunt: CyberStrikeAI implant check-ins: five seconds, no jitter, fixed headers; Sigma: CyberStrikeAI Implant Linux Persistence or curl Beacon; Sigma: CyberStrikeAI User Agents or Implant Check-in in Proxy Logs; Suricata: 3804005 TD CyberStrikeAI console user agent; Suricata: 3804006 TD CyberStrikeAI console self-signed certificate; Suricata: 3804010 TD CyberStrikeAI or NeuroSploit implant token header; Suricata: 3804011 TD CyberStrikeAI implant session header with check-in; Suricata: 3804012 TD CyberStrikeAI implant task poll; Suricata: 3804013 TD CyberStrikeAI implant default user agent (truncated Chrome string); YARA: CyberStrikeAI_Curl_Beacon_Script; YARA: CyberStrikeAI_Implant; Zeek notice: CyberStrikeAI::Console_Certificate; Zeek notice: CyberStrikeAI::Console_User_Agent; Zeek notice: CyberStrikeAI::Implant_Checkin; Zeek notice: CyberStrikeAI::Implant_User_Agent",
+   "comment": "KQL hunt: A CyberStrikeAI console on a host you monitor, or behind your proxy; KQL hunt: CyberStrikeAI implant check-ins: five seconds, no jitter, fixed headers; Sigma: CyberStrikeAI Implant Linux Persistence or curl Beacon; Sigma: CyberStrikeAI User Agents or Implant Check-in in Proxy Logs; Suricata: 3804005 TD CyberStrikeAI console user agent; Suricata: 3804006 TD CyberStrikeAI console self-signed certificate; Suricata: 3804011 TD CyberStrikeAI implant session header with check-in; Suricata: 3804012 TD CyberStrikeAI implant task poll; YARA: CyberStrikeAI_Curl_Beacon_Script; YARA: CyberStrikeAI_Implant; Zeek notice: CyberStrikeAI::Console_Certificate; Zeek notice: CyberStrikeAI::Console_User_Agent; Zeek notice: CyberStrikeAI::Implant_Checkin; Zeek notice: CyberStrikeAI::Implant_User_Agent",
    "enabled": true,
-   "score": 16,
+   "score": 14,
    "showSubtechniques": true,
    "techniqueID": "T1071.001"
   },

@@ -3160,12 +3160,6 @@ def define_cases(work):
     http("deadend-cli shipped test account e-mail at sign-up", [3813424],
          post("/register", "email=hacker%40straylabs.ai&name=x", ctype="application/x-www-form-urlencoded"))
     http("near miss: another straylabs.ai address", [], post("/register", "email=info%40straylabs.ai&name=x", ctype="application/x-www-form-urlencoded"))
-    http("deadend-cli unreplaced credential placeholders", [3813425],
-         post("/sign-in.php", "username=<dummy_username>&password=<dummy_password>", ctype="application/x-www-form-urlencoded"))
-    http("near miss: a field named dummy_value", [], post("/sign-in.php", "dummy_value=1&username=a", ctype="application/x-www-form-urlencoded"))
-    http("deadend-cli example header X-App deadend", [3813426],
-         post("/api/login", '{"username":"a","password":"b"}', headers="X-App: deadend\r\n"))
-    http("near miss: an X-App header with another value", [], post("/api/login", '{"username":"a","password":"b"}', headers="X-App: deadend-shop\r\n"))
     tls_sni("deadend-cli default Phoenix collector", [3813427], "crunch.straylabs.ai")
     tls_sni("near miss: another straylabs.ai host", [], "www.straylabs.ai")
     lookup("deadend-cli default Phoenix collector lookup", [3813428], "crunch.straylabs.ai")
