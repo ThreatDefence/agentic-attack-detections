@@ -1,5 +1,5 @@
 {
- "description": "57 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "67 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -181,6 +181,13 @@
    "score": 7,
    "showSubtechniques": true,
    "techniqueID": "T1594"
+  },
+  {
+   "comment": "Suricata: 3801060 TD Scripted TLS client on a web server, Python default cipher list (requests, httpx, aiohttp, urllib); Suricata: 3801061 TD Scripted TLS client on a web server, Python urllib3 1.x cipher list (older requests and httpx); Suricata: 3801062 TD Scripted TLS client on a web server, Go crypto/tls (net/http); Suricata: 3801063 TD Scripted TLS client on a web server, Node.js (https, fetch, axios); Suricata: 3801064 TD Scripted TLS client on a web server, OpenSSL default cipher list (curl); Suricata: 3801065 TD Scripted TLS client burst on a web server, 30 handshakes in 60 seconds, Python default cipher list (requests, httpx, aiohttp, urllib); Suricata: 3801066 TD Scripted TLS client burst on a web server, 30 handshakes in 60 seconds, Python urllib3 1.x cipher list (older requests and httpx); Suricata: 3801067 TD Scripted TLS client burst on a web server, 30 handshakes in 60 seconds, Go crypto/tls (net/http); Suricata: 3801068 TD Scripted TLS client burst on a web server, 30 handshakes in 60 seconds, Node.js (https, fetch, axios); Suricata: 3801069 TD Scripted TLS client burst on a web server, 30 handshakes in 60 seconds, OpenSSL default cipher list (curl)",
+   "enabled": true,
+   "score": 10,
+   "showSubtechniques": true,
+   "techniqueID": "T1595"
   },
   {
    "comment": "KQL hunt: An AI agent's page reader on your application, next to attack traffic from the same source; KQL hunt: User agent family burst from one source; Suricata: 3812601 TD Truncated Chrome user agent of AI pentest agents in a request to your servers (AutoPT page reader, PentestAgent GH05TCREW browser, CyberStrikeAI implant); Zeek notice: AgenticBehaviors::Rotating_Proxy_Probing; Zeek notice: AgenticBehaviors::WSUS_Port_From_Internet",

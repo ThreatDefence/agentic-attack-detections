@@ -18,7 +18,7 @@ jobs:
           echo "deb https://download.opensuse.org/repositories/security:/zeek/xUbuntu_24.04/ /" | sudo tee /etc/apt/sources.list.d/zeek.list
           curl -fsSL https://download.opensuse.org/repositories/security:/zeek/xUbuntu_24.04/Release.key | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/zeek.gpg > /dev/null
           sudo apt-get update
-          sudo apt-get install -y suricata zeek-9.0-core
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y suricata zeek-9.0-core tshark
           echo /opt/zeek/bin >> "$GITHUB_PATH"
       - name: Test IOC confidence, expiry and SID policy
         run: python3 -m unittest discover -s tests/feeds -p 'test_*.py' -v
@@ -34,6 +34,10 @@ jobs:
         run: python tests/kql/run_tests.py --require --wait 180
       - name: Replay test flows through Suricata
         run: python tests/suricata/run_tests.py
+      - name: Check the recorded TLS fingerprints against Wireshark and Suricata
+        run: python lab/tls-fingerprints/verify.py
+      - name: Build the TLS fingerprint table and check it is committed
+        run: python tools/build_tls_table.py --check
       - name: Run the Zeek tests
         run: |
           zeek --version

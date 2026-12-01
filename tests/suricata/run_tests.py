@@ -6,9 +6,12 @@
 
 Every case below is one flow from its own client address. The request or response in it is written from the
 framework's source code or from the report that published the indicator; none of it is captured attack traffic.
+The TLS client cases are the exception: they replay ClientHello messages that lab/tls-fingerprints/capture.py
+recorded from the real client libraries, and a burst case repeats one flow from the same address.
 A case passes only when the set of SIDs that fire on its flow equals `expect`, so a case with `expect=[]` is a
 near miss that must stay silent. The run fails if any hand-written rule is not exercised by a case.
 """
+import json
 import re
 import shutil
 import struct
@@ -69,8 +72,8 @@ def make_cert(work, name, subject, issuer=None):
     return (Path(work) / f"{name}.der").read_bytes()
 
 
-def case(name, expect, client="ext", server="int", port=80, request=b"", response=b"", dns=None):
-    CASES.append(dict(name=name, expect=sorted(expect), client=client, server=server, port=port, request=request, response=response, dns=dns))
+def case(name, expect, client="ext", server="int", port=80, request=b"", response=b"", dns=None, repeat=1):
+    CASES.append(dict(name=name, expect=sorted(expect), client=client, server=server, port=port, request=request, response=response, dns=dns, repeat=repeat))
 
 
 def http(name, expect, request, response=None, **kw):
@@ -83,6 +86,21 @@ def lookup(name, expect, qname):
 
 def tls_sni(name, expect, sni):
     case(name, expect, client="int", server="ext", port=443, request=client_hello(sni), response=b"")
+
+
+def tls_stack(row):
+    """The TLS stack a recorded client belongs to, read from what the lab ran and not from the fingerprint it produced."""
+    label, info = row["label"], row["info"]
+    if label.startswith(("chromium", "python curl_cffi")):
+        return None                       # a browser, and a client that copies a browser's handshake: no rule may fire
+    for prefix, stack in (("curl", "openssl"), ("go ", "go"), ("node ", "node")):
+        if label.startswith(prefix):
+            return stack
+    version = lambda name: tuple(int(x) for x in info[name].split(".")[:2])  # noqa: E731
+    if ("urllib3" in info and version("urllib3") < (2, 0)) or ("httpx" in info and version("httpx") < (0, 28)):
+        return "python-urllib3-1"         # urllib3 1.x sets its own cipher list, and httpx copied it until 0.28
+    # Python 3.9 and the 3.12.3 standalone build leave OpenSSL's default cipher list in place, so they look like curl.
+    return "openssl" if info["python"].startswith("3.9.") or info["python"] == "3.12.3" else "python"
 
 
 def define_cases(work):
@@ -3199,6 +3217,24 @@ def define_cases(work):
          f"HEAD /certsrv/certfnsh.asp HTTP/1.1\r\nHost: 10.2.0.5\r\nUser-Agent: {BROWSER}\r\nAccept: */*\r\n\r\n".encode(),
          ok("", "401 Unauthorized", headers="WWW-Authenticate: NTLM\r\n"))
 
+    # ---- Scripted TLS clients on a web server (behaviors/suricata/tls-clients.rules). Every ClientHello the lab recorded is
+    # replayed from an outside address to an inside server: its stack's rule must fire, and nothing else.
+    seen = {"python": 3801060, "python-urllib3-1": 3801061, "go": 3801062, "node": 3801063, "openssl": 3801064}
+    sample = {}
+    for line in (ROOT / "lab" / "tls-fingerprints" / "captures.jsonl").read_text(encoding="utf-8").splitlines():
+        row = json.loads(line)
+        stack, hello = tls_stack(row), bytes.fromhex(row["hello"])
+        sample.setdefault(stack, hello)
+        case(f"tls client: {row['label']} ({row['ja4']})", [seen[stack]] if stack else [], port=443, request=hello)
+    if set(sample) != set(seen) | {None}:
+        sys.exit(f"the lab captures do not cover every TLS stack: {sorted(map(str, sample))}")
+    for stack, sid in seen.items():
+        case(f"tls client burst: 30 {stack} handshakes from one address", [sid, sid + 5], port=443, request=sample[stack], repeat=30)
+        case(f"near miss: 29 {stack} handshakes from one address", [sid], port=443, request=sample[stack], repeat=29)
+        case(f"near miss: {stack} tls client inside the network calling out", [], client="int", server="ext", port=443, request=sample[stack], repeat=30)
+        case(f"near miss: {stack} tls client inside the network calling an inside server", [], client="int", port=443, request=sample[stack], repeat=30)
+    case("near miss: 30 browser handshakes from one address", [], port=443, request=sample[None], repeat=30)
+
 
 def build_pcap(path):
     pkts, clock = [], [1795000000.0]
@@ -3215,21 +3251,25 @@ def build_pcap(path):
         if c["dns"]:
             add(out / IP(src=c["ip"], dst=RESOLVER) / UDP(sport=sport, dport=53) / DNS(id=n + 1, rd=1, qd=DNSQR(qname=c["dns"])))
             continue
-        tcp = lambda **kw: IP(src=c["ip"], dst=srv) / TCP(sport=sport, dport=c["port"], **kw)  # noqa: E731
-        rtcp = lambda **kw: IP(src=srv, dst=c["ip"]) / TCP(sport=c["port"], dport=sport, **kw)  # noqa: E731
-        cs, ss = 1000, 5000
-        add(out / tcp(flags="S", seq=cs))
-        add(back / rtcp(flags="SA", seq=ss, ack=cs + 1))
-        add(out / tcp(flags="A", seq=cs + 1, ack=ss + 1))
-        add(out / tcp(flags="PA", seq=cs + 1, ack=ss + 1) / c["request"])
-        cs2 = cs + 1 + len(c["request"])
-        ss2 = ss + 1
-        if c["response"]:
-            add(back / rtcp(flags="PA", seq=ss + 1, ack=cs2) / c["response"])
-            ss2 += len(c["response"])
-        add(out / tcp(flags="FA", seq=cs2, ack=ss2))
-        add(back / rtcp(flags="FA", seq=ss2, ack=cs2 + 1))
-        add(out / tcp(flags="A", seq=cs2 + 1, ack=ss2 + 1))
+        for k in range(c["repeat"]):
+            sport = 40000 + n if k == 0 else 1024 + k
+            tcp = lambda **kw: IP(src=c["ip"], dst=srv) / TCP(sport=sport, dport=c["port"], **kw)  # noqa: E731,B023
+            rtcp = lambda **kw: IP(src=srv, dst=c["ip"]) / TCP(sport=c["port"], dport=sport, **kw)  # noqa: E731,B023
+            cs, ss = 1000, 5000
+            add(out / tcp(flags="S", seq=cs))
+            add(back / rtcp(flags="SA", seq=ss, ack=cs + 1))
+            add(out / tcp(flags="A", seq=cs + 1, ack=ss + 1))
+            # A recorded ClientHello can be larger than one Ethernet frame carries, so send it the way a host would.
+            for at in range(0, max(len(c["request"]), 1), 1400):
+                add(out / tcp(flags="PA", seq=cs + 1 + at, ack=ss + 1) / c["request"][at:at + 1400])
+            cs2 = cs + 1 + len(c["request"])
+            ss2 = ss + 1
+            if c["response"]:
+                add(back / rtcp(flags="PA", seq=ss + 1, ack=cs2) / c["response"])
+                ss2 += len(c["response"])
+            add(out / tcp(flags="FA", seq=cs2, ack=ss2))
+            add(back / rtcp(flags="FA", seq=ss2, ack=cs2 + 1))
+            add(out / tcp(flags="A", seq=cs2 + 1, ack=ss2 + 1))
     wrpcap(str(path), pkts)
 
 

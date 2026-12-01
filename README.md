@@ -128,7 +128,7 @@ The capture is test traffic written from the framework source code and published
 | [Offensive prompt packs](frameworks/prompt-packs) |  |  | 4 |  | 8 | intel | 25 |
 | [AutoCVE](frameworks/autocve) | | | | 2 | | script | |
 | [LuaN1aoAgent](frameworks/luan1aoagent) | | | | 4 | | script | |
-| [AI agent behaviors](behaviors) | 9 | 3 | 10 | 18 | | package | |
+| [AI agent behaviors](behaviors) | 9 | 3 | 10 | 28 | | package | |
 | [General intrusion](general) | 16 | 3 | 16 | | | | |
 
 Every rule names its MITRE ATT&CK techniques. [docs/attack-coverage.md](docs/attack-coverage.md) lists them per framework with links to the rules, and [`generated/attack/`](generated/attack) has an ATT&CK Navigator layer per framework and one for everything.
@@ -294,6 +294,7 @@ The addresses, with the port and the fingerprint that found each one, are in [`e
 | Password spray at a fixed rhythm of about one attempt a second | KQL hunt, Sentinel analytics rule |
 | One application asking for tokens to many resources in minutes, and Azure validate sweeps across many resource types in seconds | KQL hunt, Sigma |
 | AWS credentials used at machine speed: several identities checked in the same second, DryRun bursts and denied sweeps across many APIs | KQL hunt, Sentinel analytics rule, Sigma |
+| A scripted TLS client reaching a web server from outside: the handshake of Python, Go, Node.js or curl, told apart by its cipher list, and a burst of 30 such handshakes in a minute. It names the TLS stack, never the framework. [Lab measurements, the JA3 and JA4 table and the limits](docs/tls-client-fingerprints.md) | Suricata |
 | Tools and libraries that several frameworks share, as leads only: the asyncssh client banner, a Chrome user agent cut off before `(KHTML, like Gecko)`, and the `X-Implant-Token` header of the CyberStrikeAI and NeuroSploit implants | Suricata |
 
 ## General intrusion rules
@@ -366,6 +367,7 @@ Up to 2.11.1 the first file held every rule. It now holds the high and medium co
 - **From source.** A signature string comes from the framework's code at a named commit, or from a report that published it. `source-code-signals.md` gives the file and line.
 - **From reports.** Every indicator names the report it came from, and each value was checked against that report.
 - **Tested.** Each Suricata rule has a test flow and a near miss. Sigma rules are run against test events, and hunts and analytics rules against sample rows in Microsoft's Kusto emulator, where cases have been written: [`tests/sigma/`](tests/sigma) and [`tests/kql/`](tests/kql) have the formats, and new cases are welcome. Every KQL query is parsed with Microsoft's parser and its columns checked. The Zeek packages run against test captures. CI runs the validator and the Suricata, Sigma and KQL tests on every push.
+- **Measured, for TLS fingerprints.** The TLS client rules come from handshakes recorded from the real client libraries in [`lab/tls-fingerprints/`](lab/tls-fingerprints), with every JA3 and JA4 checked against Wireshark and Suricata. The recordings are in the repository and the tests replay each one.
 - **Read from code, not run.** Most framework rules come from reading the framework's code at a named commit. The framework itself was not run, so those rules have not been seen to fire on its real traffic.
 - **Run on real data, once.** Version 2.7.0 was run over 30 days of production telemetry to remove rules that could not fire and to quiet rules that were noisy. That release had 280 Suricata rules, 64 Sigma rules and 69 hunts. Most of today's rules were added after it and have not been run on production data.
 
@@ -408,6 +410,7 @@ python3 tests/sigma/run_tests.py                       # Sigma rules against tes
 python3 tests/kql/run_tests.py                         # hunts and analytics against sample rows; needs the Kusto emulator
 lab/lab.sh up && lab/lab.sh test                       # Splunk and Elastic in Docker, every rule against test events: lab/README.md
 python3 tools/convert.py                               # regenerate generated/
+python3 tools/build_tls_table.py                       # regenerate the TLS fingerprint table and docs/tls-client-fingerprints.md
 python3 tools/build_waf.py                             # regenerate waf/
 python3 tests/waf/run_tests.py                         # offline checks of the WAF rules on every platform
 python3 tools/build_release.py                         # build the release downloads into dist/
