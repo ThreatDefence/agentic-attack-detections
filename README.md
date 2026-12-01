@@ -314,9 +314,9 @@ The addresses, with the port and the fingerprint that found each one, are in [`e
 | Servers calling webhook, callback and tunnel services, or downloading from a bare address | KQL hunt, Sigma |
 | Windows system binary names such as svchost.exe running from the wrong folder | Sigma |
 | Unsigned (alg none) tokens sent to a web application | Sigma |
-| An inside host scanning: 50 refused connections in 10 seconds, 30 new connections in a minute to ports ordinary clients do not use, or 60 in a minute to SSH, SMB, RDP and WinRM ports | Suricata |
-| DNS name guessing (100 NXDOMAIN answers to one host in a minute), lookups of long generated names (30 in a minute), and one host looking up 50 different names under one domain | Suricata, hunt over `eve.json` |
-| Web path guessing: 100 not-found answers from your web servers to one client in a minute, or 50 different paths with four in five answered 404, 401 or 403 | Suricata, hunt over `eve.json` |
+| An inside host scanning: 50 refused connections in 10 seconds, or 30 new connections in a minute to outside ports ordinary clients do not use | Suricata |
+| DNS name guessing: one host looking up 50 different names under one domain | Hunt over `eve.json` |
+| Web path guessing: 50 different paths with four in five answered 404, 401 or 403 | Hunt over `eve.json` |
 | Three different kinds of web attack (file read, SQL injection, request forgery, command injection, script injection, template injection, unsigned token) from one address in a minute | Suricata |
 | A web server that was attacked in the last two minutes downloading from a bare address with curl, wget, certutil or PowerShell | Suricata |
 | One host calling one outside server at a steady interval, hour after hour | KQL hunt, hunt over `eve.json` |

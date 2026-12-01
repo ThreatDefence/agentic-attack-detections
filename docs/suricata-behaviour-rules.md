@@ -5,7 +5,7 @@ strings, or works over HTTPS, passes them. What it cannot easily change is how i
 guesses names and paths from lists, tries one kind of attack after another, and makes a compromised server fetch a file or
 call back.
 
-[`behaviors/suricata/rates-and-sequences.rules`](../behaviors/suricata/rates-and-sequences.rules) holds 11 rules that alert
+[`behaviors/suricata/rates-and-sequences.rules`](../behaviors/suricata/rates-and-sequences.rules) holds 5 rules that alert
 and 16 that only remember something for them. They count events per address, or check that two events happen in order. They
 carry no framework name, because nothing in them is specific to one.
 
@@ -25,12 +25,6 @@ replays every recording against the rules. The same suite holds traffic that mus
 |---|---|---|
 | 3801080 | 50 connections are refused (RST and ACK in answer to a SYN) in 10 seconds | the inside host that tried them |
 | 3801081 | 30 new connections in a minute go to outside ports below 1024 that ordinary clients do not use | the inside host that opened them |
-| 3801082 | the same, to inside addresses | the inside host that opened them |
-| 3801089 | 60 new connections in a minute go to outside SSH, SMB, RDP or WinRM ports (22, 445, 3389, 5985, 5986) | the inside host that opened them |
-| 3801090 | the same, to inside addresses | the inside host that opened them |
-| 3801083 | 100 DNS answers in a minute say the name does not exist (NXDOMAIN) | the inside host that asked |
-| 3801084 | 30 DNS lookups in a minute have a first label of 25 or more letters and digits | the inside host that asked |
-| 3801085 | 100 answers of 404 leave your web servers in a minute | the outside client that receives them |
 | 3801134 | one outside address sends your web servers three different kinds of attack in a minute | the outside address |
 | 3801135 | a web server that received one of those attacks in the last two minutes downloads over HTTP from a bare IP address with curl, wget, certutil, PowerShell or a similar tool | the pair of addresses |
 | 3801088 | a web server opens a connection to an outside address that sent it an HTTP request or a TLS ClientHello in the last five minutes | the pair of addresses |
@@ -40,6 +34,24 @@ replays every recording against the rules. The same suite holds traffic that mus
 A counting rule alerts once when the count is reached and stays quiet for the rest of that window, so a long scan gives one
 alert per window and not one per packet. 3801135 and 3801088 alert once per pair of addresses per five minutes.
 
+### Rules tried and left out
+
+Six counting rules were written, tested against the recorded tools, and then removed after a review for false positives,
+because ordinary enterprise traffic crosses them every day. Their numbers are not reused.
+
+| SID | Counted | Why it was removed |
+|---|---|---|
+| 3801082 | 30 new connections a minute to inside ports below 1024 that clients do not use | Asset discovery, network access control profiling, monitoring port checks, telnet to network gear, ident and VMware SLP |
+| 3801089 | 60 new connections a minute to outside SSH, SMB, RDP or WinRM | Build servers cloning over git and SSH, Ansible and Terraform against cloud machines, jump hosts; retransmitted SYNs to blocked port 445 count too |
+| 3801090 | the same, to inside addresses | SCCM, backup servers, password rotation tools, credentialed vulnerability scans and logon storms on terminal servers cross it in normal work |
+| 3801083 | 100 NXDOMAIN answers a minute to one host | The inside resolver receives every NXDOMAIN for the network; mail servers checking block lists, endpoint protection and search suffixes add more |
+| 3801084 | 30 lookups a minute with a first label of 25 or more letters and digits | Endpoint protection and mail filters look up hashes in exactly this shape. The named out-of-band rules (3801050 to 3801059) catch interactsh and Burp Collaborator without the noise |
+| 3801085 | 100 answers of 404 a minute to one outside client | Search engines, SEO crawlers, background internet scanning and carrier NAT; behind a CDN the client is the CDN |
+
+Suricata cannot count different destinations, different names or different paths in one rule, and those are what separate
+a sweep from busy normal traffic. The `subdomains` and `probing` hunts [below](#what-a-rule-cannot-count) count different
+values over `eve.json`.
+
 ## Before you turn them on
 
 **The counts are measured against tools, not against your network.** They sit under what the recorded tools send and above
@@ -47,36 +59,31 @@ what the ordinary traffic in the tests sends. No number fits every network, so e
 first week.
 
 **The rules need to see inside addresses.** Each count is kept per address. On a firewall that does NAT, the outside
-interface shows one address for the whole network, and that address is usually not in `$HOME_NET`, so the scan and DNS rules
+interface shows one address for the whole network, and that address is usually not in `$HOME_NET`, so the scan rules
 stay silent there. Run them on the inside interface.
 
 **Set `$HOME_NET` and `$HTTP_SERVERS`.** The web rules read `$HTTP_SERVERS`, which Suricata sets to all of `$HOME_NET`
 unless you change it. With the default they still work, and 3801135 and 3801088 then cover every inside host that received a
 web request from outside.
 
-**Leave out the hosts that do this for a living.** A NAT gateway or proxy inside `$HOME_NET`, a DNS resolver, a mail server,
-a vulnerability scanner, a monitoring server and a configuration management server all cross these counts in normal work.
+**Leave out the hosts that do this for a living.** A NAT gateway or proxy inside `$HOME_NET`, a vulnerability scanner and
+a monitoring server can cross these counts in normal work.
 Take them out per rule in `threshold.config`:
 
 ```
 # the vulnerability scanner at 10.0.5.20 may scan
 suppress gen_id 1, sig_id 3801080, track by_dst, ip 10.0.5.20
-suppress gen_id 1, sig_id 3801082, track by_src, ip 10.0.5.20
-suppress gen_id 1, sig_id 3801090, track by_src, ip 10.0.5.20
-# the resolver at 10.0.0.53 receives every NXDOMAIN for the network
-suppress gen_id 1, sig_id 3801083, track by_dst, ip 10.0.0.53
-suppress gen_id 1, sig_id 3801084, track by_src, ip 10.0.0.53
+suppress gen_id 1, sig_id 3801081, track by_src, ip 10.0.5.20
 # the outside scanning service you pay for sends every kind of attack
 suppress gen_id 1, sig_id 3801134, track by_src, ip 198.51.100.0/24
-suppress gen_id 1, sig_id 3801085, track by_dst, ip 198.51.100.0/24
 ```
 
-Use `by_dst` for 3801080, 3801083 and 3801085, where the counted host receives the packets, and `by_src` for the others.
+Use `by_dst` for 3801080, where the counted host receives the packets, and `by_src` for the others.
 
 **Change a count in the same file**, without editing the rule. A threshold line for a SID replaces the one in the rule:
 
 ```
-threshold gen_id 1, sig_id 3801089, type both, track by_src, count 200, seconds 60
+threshold gen_id 1, sig_id 3801081, type both, track by_src, count 100, seconds 60
 ```
 
 Both forms were checked on Suricata 7.0.3: the suppress line silences only the named host, and the threshold line moves the
@@ -95,8 +102,8 @@ most hosts on the internet sit behind a firewall that answers nothing, and again
 
 A browser opening a few heavy pages opens connections at that rate too. So a rule that counts all new connections either never fires on
 the most common scan there is, or fires on browsers. The first version of this file had such a rule, and it is gone. What a
-scan does that a browser does not is try ports nothing ordinary uses, and try the remote administration port of many hosts.
-The rules count those.
+scan does that a browser does not is collect refusals from closed ports, and try ports nothing ordinary uses. The rules count
+those.
 
 ### 3801080: refused connections
 
@@ -108,11 +115,10 @@ that retries a dead server.
 Also set off by: your own scanner, a monitoring system checking many closed ports, a client retrying a dead service in a
 tight loop, peer-to-peer software working through a list of dead peers.
 
-### 3801081 and 3801082: ports ordinary clients do not use
+### 3801081: outside ports ordinary clients do not use
 
-Counts new connections from one inside host to ports below 1024, leaving out the ports ordinary software uses: web, mail,
-DNS, SSH, FTP, news, whois, rsync, and for inside destinations also directory, file sharing, printing, camera and plant
-control ports. The exact lists are in the rule. 30 in a minute alerts.
+Counts new connections from one inside host to outside ports below 1024, leaving out the ports ordinary software uses: web,
+mail, DNS, SSH, FTP, news, whois and rsync. The exact lists are in the rule. 30 in a minute alerts.
 
 A default nmap scan of one host that drops packets reaches 30 such connections in 13 to 19 seconds, and the scan stays
 visible however many ports the target has open. In the tests a host opening 300 connections to outside port 443 in 10
@@ -124,72 +130,11 @@ Not seen: a scan of high ports only, or of only the ports left out. 3801080 stil
 Also set off by: a vulnerability or asset scanner, a monitoring server that checks many services, and old software on a low
 port that is not in the list. Add the port to the rule or suppress the host.
 
-### 3801089 and 3801090: a sweep of remote administration ports
-
-Counts new connections from one inside host to SSH, SMB, RDP and WinRM ports: 60 in a minute. A recorded sweep of 256
-addresses for those four ports sent 600 SYNs a minute when the hosts dropped them and 1,024 in under a second when they
-refused. An agent that has found credentials and tries them on every host makes the same traffic.
-
-Suricata 7 and 8 cannot count different destinations in a rule, so 60 connections to one host count the same as one
-connection to each of 60 hosts. In the tests 40 SSH connections to one host in a minute stay quiet.
-
-Also set off by: configuration management and deployment servers (Ansible, a backup server, a patch server), a jump host,
-a file server's clients on a very busy minute, and git over SSH in a build system that clones many repositories at once.
-These are few and known, so suppress them by address.
-
-A sensor at the edge of the network sees little inside to inside traffic. 3801082 and 3801090 only work where traffic
-between inside segments passes Suricata.
-
-## DNS bursts from one host
-
-### 3801083: NXDOMAIN answers
-
-Tools that look for subdomains ask for thousands of names from a word list, and nearly every answer is NXDOMAIN. Recorded
-gobuster sent 9,102 lookups in under a second and 9,096 came back NXDOMAIN. The rule counts those answers arriving at one
-inside host: 100 in a minute. A desktop produces a handful, from mistyped names and search suffixes.
-
-The answer code is read from the DNS header in UDP port 53, because the `dns.rcode` keyword arrived in Suricata 8 and the
-rules here are tested on 7. DNS over TCP, DNS over
-TLS and DNS over HTTPS are not counted.
-
-Also set off by: a resolver that forwards for the whole network, since every answer arrives at it. A mail server checking
-block lists, where NXDOMAIN means "not listed". A log or security tool doing reverse lookups in bulk. A host with a broken
-search suffix list.
-
-### 3801084: long generated names
-
-DNS tunnels and out-of-band callback tools carry data in the name, so the first label is long and has no word in it. The rule
-counts lookups whose first label is 25 or more letters and digits with no hyphen: 30 in a minute from one host.
-
-Also set off by: endpoint protection that looks up file hashes over DNS, some content delivery and tracking host names, and
-the inside resolver when it forwards those lookups. A tunnel that keeps its labels short or adds hyphens is not counted.
-
-A rule cannot count *different* names under one parent domain. The `subdomains` hunt over `eve.json`
-[below](#what-a-rule-cannot-count) does.
-
 ## Probing a web server
 
-These three rules read the HTTP request and answer, so they see plain HTTP only, or traffic decrypted before Suricata. Over
-HTTPS they see nothing. The callback rule 3801088 further down does work for HTTPS servers, because it needs only the
+The kinds-of-attack and fetch rules read the HTTP request, so they see plain HTTP only, or traffic decrypted before Suricata.
+Over HTTPS they see nothing. The callback rule 3801088 further down does work for HTTPS servers, because it needs only the
 ClientHello.
-
-### 3801085: not-found answers
-
-A tool guessing paths from a list gets 404 for nearly all of them. The rule counts 404 answers from your web servers to one
-outside client: 100 in a minute.
-
-| Recorded tool | Requests | Most in a minute | Answered 404 |
-|---|---|---|---|
-| ffuf | 4,614 in 5 seconds | 4,614 | 99% |
-| gobuster | 4,615 in 20 seconds | 4,615 | 99% |
-| dirb | 4,656 in 205 seconds | 1,364 | 98% |
-| nikto | 2,755 in 121 seconds | 1,372 | 96% |
-
-The slowest of them is 13 times over the count, which leaves room for a slower network than the lab's loopback.
-
-Also set off by: a search engine crawling a site with many dead links, a page that refers to 100 missing files, a monitoring
-service, many people behind one outside address. A server that answers every unknown path with 200 or a redirect gives
-nothing to count. The share of failed answers over different paths is the `probing` hunt [below](#what-a-rule-cannot-count).
 
 ### 3801120 to 3801134: three kinds of attack from one address
 
@@ -250,6 +195,11 @@ certutil, PowerShell, Wget and python-requests, on ports 80, 8000 and 4444, up t
 quiet with no attack before, an ordinary request before, 130 seconds between the two, a download from a host name, and a
 download with a browser user agent.
 
+The cloud metadata address 169.254.169.254 and the Azure platform address 168.63.129.16 are left out of the destination:
+agents on cloud servers call them with Python and Go clients all the time, and an internet-facing server is marked as
+attacked by background scanning most of the day. The tests include both as near misses. The file read mark in the URL reads
+the raw URL, because Suricata's normalised URL has `../` segments removed from the path before any rule sees it.
+
 Also set off by: a server that calls an internal tool or health check by bare outside address on a timer, while background
 scanning from the internet keeps it marked as attacked. Suppress that pair of addresses.
 
@@ -271,7 +221,9 @@ Three details that were tested:
 - **The mark is set from the packet, not from the parsed request.** Suricata hands a parsed request to the rules only when
   more traffic follows in the same direction. A request that starts a shell is often never answered, and in a test a marker
   written as an `http` rule was not set in time for that case. The markers here read the bytes of the packet, and the tests
-  include a request and a ClientHello that get no answer.
+  include a request and a ClientHello that get no answer. The request marker needs a request line (`GET /path HTTP/1.1`)
+  at the start of the packet, so text that only contains ` HTTP/` somewhere, such as a log line sent to a collector or a
+  mail body, sets no mark.
 - **TLS counts as a visit.** The request inside TLS cannot be read, but the ClientHello can, so the rule works for HTTPS
   servers without decryption.
 - **Order matters.** A server that connects out first and is visited afterwards does not alert.
@@ -320,14 +272,14 @@ Two more for Microsoft Sentinel and Defender:
 Suricata 7.0.3:
 
 - **Recordings.** Every recorded nmap scan is replayed twice, once at outside targets and once at inside targets, and each
-  must raise exactly the rules it should. The same for the recorded ffuf, gobuster, dirb, nikto and sqlmap runs and the
-  recorded gobuster DNS run.
+  must raise exactly the rules it should. The same for the recorded ffuf, gobuster, dirb, nikto and sqlmap runs.
 - **At the count and one under.** Every counting rule is run at its count, where it must alert, and at one under, where it
   must not.
 - **Traffic that must stay quiet.** 300 connections to outside port 443 in 10 seconds, peer-to-peer traffic on high ports, a
   load balancer opening 500 connections inside, a domain workstation making 120 directory, file and print connections, a
-  mail server delivering, 40 SSH connections to one host, connection attempts that get no answer, lookups that resolve, long
-  host names with hyphens as content delivery networks use, 100 pages that exist, and the 36 ordinary requests above.
+  mail server delivering, 40 SSH connections to one host, a management server opening 240 SMB, WinRM, SSH and RDP
+  connections in a minute, a build server opening 90 git over SSH connections, a monitoring server checking telnet, ident
+  and SLP on 60 hosts, connection attempts that get no answer, and the 36 ordinary requests above.
 - **Near misses for the kinds of attack.** One kind sent many times, two kinds, three kinds 40 seconds apart, three kinds
   from an inside address, and one request carrying three kinds.
 - **Order.** The fetch rule and the callback rule are run with the two events in the right order, in the wrong order, too
