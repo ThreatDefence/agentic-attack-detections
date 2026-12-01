@@ -1,12 +1,12 @@
 {
- "description": "66 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "84 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
    "#ffe9e9",
    "#dc2626"
   ],
-  "maxValue": 20,
+  "maxValue": 36,
   "minValue": 0
  },
  "hideDisabled": false,
@@ -21,6 +21,13 @@
  "selectTechniquesAcrossTactics": true,
  "showTacticsRow": true,
  "techniques": [
+  {
+   "comment": "Suricata: 3801090 TD Sweep inside the network, 60 new connections in a minute to SSH, SMB, RDP or WinRM ports",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1021"
+  },
   {
    "comment": "Zeek notice: AgenticBehaviors::SMB_WinRM_Fan_Out",
    "enabled": true,
@@ -50,9 +57,9 @@
    "techniqueID": "T1036.012"
   },
   {
-   "comment": "KQL hunt: An AI agent driving attack tools; Sentinel analytics: AI agent CLI starts attack tools; Sigma: AI Agent CLI Starts an Attack Tool; Suricata: 3801080 TD Scan from an inside host, 50 refused connections in 10 seconds; Suricata: 3801082 TD Scan inside the network, 100 new connections from one host in 10 seconds",
+   "comment": "KQL hunt: An AI agent driving attack tools; Sentinel analytics: AI agent CLI starts attack tools; Sigma: AI Agent CLI Starts an Attack Tool; Suricata: 3801080 TD Scan from an inside host, 50 refused connections in 10 seconds; Suricata: 3801082 TD Scan inside the network, 30 new connections in a minute to ports ordinary clients do not use; Suricata: 3801090 TD Sweep inside the network, 60 new connections in a minute to SSH, SMB, RDP or WinRM ports",
    "enabled": true,
-   "score": 5,
+   "score": 6,
    "showSubtechniques": true,
    "techniqueID": "T1046"
   },
@@ -113,6 +120,13 @@
    "techniqueID": "T1098.001"
   },
   {
+   "comment": "Suricata: 3801135 TD Web server downloaded from a bare address with a command-line tool within two minutes of a web attack",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1105"
+  },
+  {
    "comment": "Sentinel analytics: AI agent CLI starts attack tools; Sentinel analytics: Password spray at a fixed one-second rhythm",
    "enabled": true,
    "score": 2,
@@ -127,9 +141,9 @@
    "techniqueID": "T1110.003"
   },
   {
-   "comment": "KQL hunt: An AI agent's page reader on your application, next to attack traffic from the same source; Sigma: Attack Agent Write Test on a Container Registry; Suricata: 3801040 TD WSUS admin or sync web service requested from external address; Suricata: 3801050 TD Out-of-band testing domain lookup (oast.fun); Suricata: 3801051 TD Out-of-band testing domain lookup (oast.pro); Suricata: 3801052 TD Out-of-band testing domain lookup (oast.live); Suricata: 3801053 TD Out-of-band testing domain lookup (oast.site); Suricata: 3801054 TD Out-of-band testing domain lookup (oast.online); Suricata: 3801055 TD Out-of-band testing domain lookup (oast.me); Suricata: 3801056 TD Out-of-band testing domain lookup (interact.sh); Suricata: 3801057 TD Out-of-band testing domain lookup (oastify.com); Suricata: 3801058 TD Out-of-band testing domain lookup (burpcollaborator.net); Suricata: 3801059 TD Out-of-band testing domain lookup (dnslog.cn); Suricata: 3801086 TD marker, an outside address sent an HTTP request (never alerts); Suricata: 3801087 TD marker, an outside address sent a TLS ClientHello (never alerts); Suricata: 3801088 TD Web server opened a connection to an address that sent it a request in the last five minutes; Zeek notice: AgenticBehaviors::AI_Agent_Attacking_Site; Zeek notice: AgenticBehaviors::Callback_To_Prober; Zeek notice: AgenticBehaviors::Out_Of_Band_Lookup; Zeek notice: AgenticBehaviors::WSUS_Admin_From_Internet",
+   "comment": "KQL hunt: An AI agent's page reader on your application, next to attack traffic from the same source; Sigma: Attack Agent Write Test on a Container Registry; Suricata: 3801040 TD WSUS admin or sync web service requested from external address; Suricata: 3801050 TD Out-of-band testing domain lookup (oast.fun); Suricata: 3801051 TD Out-of-band testing domain lookup (oast.pro); Suricata: 3801052 TD Out-of-band testing domain lookup (oast.live); Suricata: 3801053 TD Out-of-band testing domain lookup (oast.site); Suricata: 3801054 TD Out-of-band testing domain lookup (oast.online); Suricata: 3801055 TD Out-of-band testing domain lookup (oast.me); Suricata: 3801056 TD Out-of-band testing domain lookup (interact.sh); Suricata: 3801057 TD Out-of-band testing domain lookup (oastify.com); Suricata: 3801058 TD Out-of-band testing domain lookup (burpcollaborator.net); Suricata: 3801059 TD Out-of-band testing domain lookup (dnslog.cn); Suricata: 3801086 TD marker, an outside address sent an HTTP request (never alerts); Suricata: 3801087 TD marker, an outside address sent a TLS ClientHello (never alerts); Suricata: 3801088 TD Web server opened a connection to an address that sent it a request in the last five minutes; Suricata: 3801120 TD marker, file read or path traversal in a request URL (never alerts); Suricata: 3801121 TD marker, file read or path traversal in a request body (never alerts); Suricata: 3801122 TD marker, SQL injection in a request URL (never alerts); Suricata: 3801123 TD marker, SQL injection in a request body (never alerts); Suricata: 3801124 TD marker, server-side request forgery in a request URL (never alerts); Suricata: 3801125 TD marker, server-side request forgery in a request body (never alerts); Suricata: 3801126 TD marker, command injection in a request URL (never alerts); Suricata: 3801127 TD marker, command injection in a request body (never alerts); Suricata: 3801128 TD marker, cross-site scripting in a request URL (never alerts); Suricata: 3801129 TD marker, cross-site scripting in a request body (never alerts); Suricata: 3801130 TD marker, template injection in a request URL (never alerts); Suricata: 3801131 TD marker, template injection in a request body (never alerts); Suricata: 3801132 TD marker, unsigned token in a request URL (never alerts); Suricata: 3801133 TD marker, unsigned token in a request header (never alerts); Suricata: 3801134 TD Three kinds of web attack from one address in a minute; Suricata: 3801135 TD Web server downloaded from a bare address with a command-line tool within two minutes of a web attack; Zeek notice: AgenticBehaviors::AI_Agent_Attacking_Site; Zeek notice: AgenticBehaviors::Callback_To_Prober; Zeek notice: AgenticBehaviors::Out_Of_Band_Lookup; Zeek notice: AgenticBehaviors::WSUS_Admin_From_Internet",
    "enabled": true,
-   "score": 20,
+   "score": 36,
    "showSubtechniques": true,
    "techniqueID": "T1190"
   },
@@ -183,7 +197,7 @@
    "techniqueID": "T1588.007"
   },
   {
-   "comment": "Suricata: 3801083 TD DNS name guessing, 50 NXDOMAIN answers to one host in a minute",
+   "comment": "Suricata: 3801083 TD DNS name guessing, 100 NXDOMAIN answers to one host in a minute",
    "enabled": true,
    "score": 1,
    "showSubtechniques": true,
@@ -197,9 +211,9 @@
    "techniqueID": "T1594"
   },
   {
-   "comment": "Suricata: 3801081 TD Scan from an inside host, 200 new outbound connections in 10 seconds",
+   "comment": "Suricata: 3801081 TD Scan from an inside host, 30 new connections in a minute to outside ports ordinary clients do not use; Suricata: 3801089 TD Sweep from an inside host, 60 new connections in a minute to outside SSH, SMB, RDP or WinRM ports",
    "enabled": true,
-   "score": 1,
+   "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1595.001"
   },
@@ -211,7 +225,7 @@
    "techniqueID": "T1595.002"
   },
   {
-   "comment": "Suricata: 3801011 TD Kali ffuf v2.1.0-dev user agent; Suricata: 3801085 TD Web path guessing, 30 not-found answers to one client in a minute; Zeek notice: AgenticBehaviors::Backup_Path_Sweep",
+   "comment": "Suricata: 3801011 TD Kali ffuf v2.1.0-dev user agent; Suricata: 3801085 TD Web path guessing, 100 not-found answers to one client in a minute; Zeek notice: AgenticBehaviors::Backup_Path_Sweep",
    "enabled": true,
    "score": 3,
    "showSubtechniques": true,

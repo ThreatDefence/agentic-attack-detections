@@ -34,6 +34,8 @@ jobs:
         run: python tests/kql/run_tests.py --require --wait 180
       - name: Replay test flows through Suricata
         run: python tests/suricata/run_tests.py
+      - name: Test the hunts over eve.json
+        run: python tests/eve/run_tests.py
       - name: Check the recorded TLS fingerprints against Wireshark and Suricata
         run: python lab/tls-fingerprints/verify.py
       - name: Build the TLS fingerprint table and check it is committed

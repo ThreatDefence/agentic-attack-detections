@@ -37,3 +37,5 @@ Sentinel cannot run locally. Use a lab workspace with Sentinel on and deploy the
 ## TLS fingerprints
 
 [`lab/tls-fingerprints/`](tls-fingerprints) is a separate lab that needs no Docker: it records the TLS handshakes of real HTTP client libraries on `localhost` and computes their JA3 and JA4. See [its README](tls-fingerprints/README.md).
+
+[`lab/probing/`](probing) is another: it runs nmap, ffuf, gobuster, dirb, nikto and sqlmap against servers on `localhost` and records what they send, which is where the counts in the Suricata rate rules come from. See [its README](probing/README.md).

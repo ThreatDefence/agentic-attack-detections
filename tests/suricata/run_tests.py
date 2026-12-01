@@ -16,6 +16,7 @@ near miss that must stay silent. The run fails if any hand-written rule is not e
 """
 import csv
 import ipaddress
+import json
 import re
 import shutil
 import struct
@@ -82,15 +83,119 @@ def case(name, expect, client="ext", server="int", port=80, request=b"", respons
 
 
 # Packet writers for the rate and sequence cases. Each returns a function that build_pcap calls with the case's client
-# address and add(packet, from_client): from_client says which way the frame travels.
-def syn_scan(count, target, refused=False):
-    """`count` connection attempts from the client, each to target(k) -> (address, port); refused ones get a RST and ACK back."""
+# address and add(packet, from_client, wait): from_client says which way the frame travels, and wait is the time in seconds
+# since the packet before it (0.01 when left out).
+LAB = ROOT / "lab" / "probing"
+
+
+def recorded(name):
+    """The rows of one lab recording (lab/probing/README.md says how each was made)."""
+    return [json.loads(line) for line in (LAB / name).read_text(encoding="utf-8").splitlines()]
+
+
+def replay_scan(row, host):
+    """A recorded nmap scan from the client, with the recorded time of every SYN: host(i) gives the address of the i-th target."""
+    def write(ip, add):
+        last = 0
+        for k, (ms, target, port, refused) in enumerate(row["packets"]):
+            add(IP(src=ip, dst=host(target)) / TCP(sport=1024 + k % 60000, dport=port, flags="S", seq=1000), True, max((ms - last) / 1000, 0.00002))
+            last = ms
+            if refused:
+                add(IP(src=host(target), dst=ip) / TCP(sport=port, dport=1024 + k % 60000, flags="RA", seq=0, ack=1001), False, 0.00001)
+    return write
+
+
+def after(add, delay):
+    """add, but with `delay` seconds before the first packet it is given."""
+    first = [delay]
+    return lambda p, from_client, wait=0.01: add(p, from_client, first.pop() if first else wait)
+
+
+def exchange(add, client, server, sport, requests, port=80, gap=0.0005, close=True):
+    """One connection from client to server carrying each (request, response) in turn, as a keep-alive connection does."""
+    to_srv = lambda flags, seq, ack=None, data=b"", wait=gap: add(IP(src=client, dst=server) / TCP(sport=sport, dport=port, flags=flags, seq=seq, **({} if ack is None else {"ack": ack})) / data, True, wait)  # noqa: E731
+    to_cli = lambda flags, seq, ack, data=b"": add(IP(src=server, dst=client) / TCP(sport=port, dport=sport, flags=flags, seq=seq, ack=ack) / data, False, gap)  # noqa: E731
+    cs, ss = 1000, 5000
+    to_srv("S", cs)
+    to_cli("SA", ss, cs + 1)
+    to_srv("A", cs + 1, ss + 1)
+    cs, ss = cs + 1, ss + 1
+    for request, response in requests:
+        for at in range(0, len(request), 1400):
+            to_srv("PA", cs + at, ss, request[at:at + 1400])
+        cs += len(request)
+        to_cli("PA", ss, cs, response)
+        ss += len(response)
+        to_srv("A", cs, ss)
+    if close:
+        to_srv("FA", cs, ss)
+        to_cli("FA", ss, cs + 1)
+        to_srv("A", cs + 1, ss + 1)
+
+
+def web_requests(connections, gap=0.5, server=INT_SRV):
+    """Connections from the client to a web server, `gap` seconds apart: each is a list of requests sent on one connection."""
+    def write(ip, add):
+        for k, requests in enumerate(connections):
+            exchange(after(add, gap if k else 0.01), ip, server, 30000 + k, [(r, ok()) for r in requests])
+    return write
+
+
+def replay_web(row):
+    """The requests a tool was recorded sending, each on its own connection at its recorded time, with the recorded status."""
+    statuses = {200: "200 OK", 401: "401 Unauthorized", 404: "404 Not Found"}
+
+    def write(ip, add):
+        last = 0.0
+        for k, r in enumerate(row["first"]):
+            head = f"{r['method']} {r['target']} HTTP/1.1\r\nHost: shop.example.test\r\n"
+            for field, header in (("ua", "User-Agent"), ("auth", "Authorization"), ("cookie", "Cookie"), ("ctype", "Content-Type")):
+                if r.get(field):
+                    head += f"{header}: {r[field]}\r\n"
+            body = r.get("body", "").encode("latin-1")
+            if body:
+                head += f"Content-Length: {len(body)}\r\n"
+            exchange(after(add, max(r["t"] - last, 0.0002)), ip, INT_SRV, 1024 + k % 60000,
+                     [(head.encode("latin-1") + b"\r\n" + body, ok("x", statuses[r["status"]]))], gap=0.00002)
+            last = r["t"]
+    return write
+
+
+def replay_dns(row):
+    """The lookups a tool was recorded sending, each answered as the lab's DNS server answered it."""
+    def write(ip, add):
+        last = 0.0
+        for k, r in enumerate(row["first"]):
+            q = DNSQR(qname=r["name"], qtype=r["qtype"])
+            add(IP(src=ip, dst=RESOLVER) / UDP(sport=1024 + k % 60000, dport=53) / DNS(id=k + 1, rd=1, qd=q), True, max(r["t"] - last, 0.00005))
+            add(IP(src=RESOLVER, dst=ip) / UDP(sport=53, dport=1024 + k % 60000) / DNS(id=k + 1, qr=1, rd=1, ra=1, rcode=r["rcode"], qd=q), False, 0.00002)
+            last = r["t"]
+    return write
+
+
+def attack_then_fetch(attack, tool="curl/8.5.0", host=None, wait=10, server=None, port=80):
+    """An outside address sends `attack` to an inside web server, and `wait` seconds later that server downloads a file over
+    HTTP with `tool` as its user agent. The download goes to the case's own address, under `host` as the Host header (the
+    bare address when left out). Each case uses a web server of its own, so one case's attack does not arm another's."""
+    def write(ip, add):
+        a, b = ip.split(".")[2:]
+        srv, attacker = server or f"10.9.{a}.{b}", f"192.0.2.{int(b)}"
+        if attack:
+            exchange(add, attacker, srv, 41000, [(attack, ok())], gap=0.001)
+        name = host or (ip if port == 80 else f"{ip}:{port}")
+        exchange(after(add, wait), srv, ip, 42000, [(get("/x.sh", ua=tool, host=name), ok("#!/bin/sh"))], port=port, gap=0.001)
+    return write
+
+
+def syn_scan(count, target, refused=False, every=0.01):
+    """`count` connection attempts from the client, `every` seconds apart, each to target(k) -> (address, port); refused ones
+    get a RST and ACK back."""
     def write(ip, add):
         for k in range(count):
             dst, dport = target(k)
-            add(IP(src=ip, dst=dst) / TCP(sport=20000 + k, dport=dport, flags="S", seq=1000), True)
+            add(IP(src=ip, dst=dst) / TCP(sport=20000 + k, dport=dport, flags="S", seq=1000), True, every)
             if refused:
-                add(IP(src=dst, dst=ip) / TCP(sport=dport, dport=20000 + k, flags="RA", seq=0, ack=1001), False)
+                add(IP(src=dst, dst=ip) / TCP(sport=dport, dport=20000 + k, flags="RA", seq=0, ack=1001), False, 0.0001)
     return write
 
 
@@ -3290,29 +3395,143 @@ def define_cases(work):
     case("dataset: a reported host name in the HTTP Host header", [3801077], request=get("/", host=host.upper()), response=ok(), **ds)
     case("near miss: a reported domain in the path and not in the Host header", [], request=get("/?next=http://" + domain + "/"), response=ok(), **ds)
 
-    # ---- Speed and order (behaviors/suricata/rates-and-sequences.rules). Each count has a case at the threshold and one just under.
-    outside, inside = (lambda k: (f"203.0.113.{k % 250 + 1}", 443)), (lambda k: (f"10.3.{k // 250}.{k % 250 + 1}", 445))
+    # ---- Speed and order (behaviors/suricata/rates-and-sequences.rules). Each count has a case at the threshold and one just
+    # under, and the recorded scans and tools from lab/probing are replayed at their recorded times.
     ports = lambda k: ("203.0.113.9", 1 + k)  # noqa: E731
-    case("refused connections: 50 closed ports on one outside host", [3801080], client="int", packets=syn_scan(50, ports, refused=True))
-    case("near miss: 49 refused connections", [], client="int", packets=syn_scan(49, ports, refused=True))
-    case("near miss: 50 connection attempts that get no answer are not refusals", [], client="int", packets=syn_scan(50, ports))
-    case("outbound scan: 200 new connections to outside addresses", [3801081], client="int", packets=syn_scan(200, outside))
-    case("near miss: 199 new outbound connections", [], client="int", packets=syn_scan(199, outside))
-    case("inside scan: 100 new connections to inside addresses", [3801082], client="int", packets=syn_scan(100, inside))
-    case("near miss: 99 new connections to inside addresses", [], client="int", packets=syn_scan(99, inside))
-    case("near miss: 200 connections from an outside address to inside ones", [], packets=syn_scan(200, inside))
-    case("dns guessing: 50 NXDOMAIN answers", [3801083], client="int", packets=dns_answers(50, 3))
-    case("near miss: 49 NXDOMAIN answers", [], client="int", packets=dns_answers(49, 3))
-    case("near miss: 50 lookups that all resolve", [], client="int", packets=dns_answers(50, 0))
+    case("refused connections: 50 closed ports on one outside host", [3801080, 3801081], client="int", packets=syn_scan(50, ports, refused=True))
+    case("near miss: 49 refused connections on high ports", [], client="int", packets=syn_scan(49, lambda k: ("203.0.113.9", 20000 + k), refused=True))
+    case("near miss: 50 connection attempts to high ports that get no answer are not refusals", [], client="int", packets=syn_scan(50, lambda k: ("203.0.113.9", 20000 + k)))
+    odd_out, odd_in = (lambda k: (f"203.0.113.{k % 250 + 1}", (23, 111, 135, 139, 445, 513, 514, 1)[k % 8])), (lambda k: (f"10.3.0.{k % 250 + 1}", (23, 79, 113, 199, 256, 513, 1, 7)[k % 8]))
+    case("odd ports: 30 new connections in a minute to outside ports clients do not use", [3801081], client="int", packets=syn_scan(30, odd_out, every=1.5))
+    case("near miss: 29 new connections to odd outside ports", [], client="int", packets=syn_scan(29, odd_out, every=1.5))
+    case("near miss: 30 connections to odd outside ports spread over 75 seconds", [], client="int", packets=syn_scan(30, odd_out, every=2.6))
+    case("odd ports inside: 30 new connections in a minute", [3801082], client="int", packets=syn_scan(30, odd_in, every=1.5))
+    case("near miss: 29 new connections to odd inside ports", [], client="int", packets=syn_scan(29, odd_in, every=1.5))
+    admin_out, admin_in = (lambda k: (f"203.0.113.{k % 250 + 1}", (22, 3389, 5985, 5986)[k % 4])), (lambda k: (f"10.3.1.{k % 250 + 1}", (22, 445, 3389, 5985)[k % 4]))
+    case("admin ports: 60 new outside SSH, RDP and WinRM connections in a minute", [3801089], client="int", packets=syn_scan(60, admin_out, every=0.9))
+    case("near miss: 59 new outside connections to admin ports", [], client="int", packets=syn_scan(59, admin_out, every=0.9))
+    case("admin ports inside: 60 new SSH, SMB, RDP and WinRM connections in a minute", [3801090], client="int", packets=syn_scan(60, admin_in, every=0.9))
+    case("near miss: 59 new inside connections to admin ports", [], client="int", packets=syn_scan(59, admin_in, every=0.9))
+    # Ordinary traffic that an earlier draft of these rules, which counted every new connection, alerted on
+    case("benign: a browser opening 300 connections to outside web servers in 10 seconds", [], client="int", packets=syn_scan(300, lambda k: (f"203.0.113.{k % 250 + 1}", 443), every=0.03))
+    case("benign: a peer-to-peer client opening 300 connections to high ports", [], client="int", packets=syn_scan(300, lambda k: (f"203.0.113.{k % 250 + 1}", 20000 + 37 * k % 40000), every=0.03))
+    case("benign: a load balancer opening 500 connections to inside web servers", [], client="int", packets=syn_scan(500, lambda k: (f"10.3.2.{k % 8 + 1}", (8080, 443)[k % 2]), every=0.02))
+    case("benign: a domain workstation, 120 connections to directory, file and print ports in a minute", [], client="int",
+         packets=syn_scan(120, lambda k: (f"10.3.3.{k % 4 + 1}", (88, 389, 445, 135, 636, 139, 631, 53, 464, 445, 88, 389)[k % 12]), every=0.45))
+    case("benign: a mail server, 100 deliveries to outside mail servers in a minute", [], client="int", packets=syn_scan(100, lambda k: (f"203.0.113.{k % 250 + 1}", 25), every=0.5))
+    case("benign: 40 SSH connections to one outside host in a minute, as a script pulling repositories makes", [], client="int", packets=syn_scan(40, lambda k: ("203.0.113.20", 22), every=1.2))
+    case("near miss: 40 unanswered connection attempts to ports 28000 to 29999, which the PentAGI worker port rule must not count as connections", [], client="int",
+         packets=syn_scan(40, lambda k: (f"203.0.113.{k + 1}", 28000 + 50 * k), every=0.2))
+    case("near miss: a scan arriving from an outside address", [], packets=syn_scan(200, lambda k: (f"10.3.4.{k % 250 + 1}", (23, 445, 3389, 111)[k % 4])))
+    # The recorded nmap scans, from an inside host to outside addresses and to inside ones
+    expect_out = {"one host, closed ports, default scan": [3801080, 3801081], "one host, closed ports, connect scan": [3801080, 3801081],
+                  "one host, closed ports, polite timing, 100 ports": [3801081], "one host that drops, default scan": [3801081],
+                  "one host that drops, connect scan": [3801081], "one host that drops, aggressive timing": [3801081],
+                  "256 hosts that drop, SSH, SMB, RDP and WinRM ports": [3801081, 3801089],
+                  "256 hosts, closed ports, SSH, SMB, RDP and WinRM ports": [3801080, 3801081, 3801089]}
+    expect_in = {"one host, closed ports, default scan": [3801080, 3801082], "one host, closed ports, connect scan": [3801080, 3801082],
+                 "one host, closed ports, polite timing, 100 ports": [], "one host that drops, default scan": [3801082],
+                 "one host that drops, connect scan": [3801082], "one host that drops, aggressive timing": [3801082],
+                 "256 hosts that drop, SSH, SMB, RDP and WinRM ports": [3801090],
+                 "256 hosts, closed ports, SSH, SMB, RDP and WinRM ports": [3801080, 3801090]}
+    for row in recorded("scans.jsonl"):
+        case(f"recorded nmap, to outside addresses: {row['scan']}", expect_out[row["scan"]], client="int", packets=replay_scan(row, lambda i: f"203.0.113.{i % 250 + 1}"))
+        case(f"recorded nmap, to inside addresses: {row['scan']}", expect_in[row["scan"]], client="int", packets=replay_scan(row, lambda i: f"10.3.5.{i % 250 + 1}"))
+
+    case("dns guessing: 100 NXDOMAIN answers", [3801083], client="int", packets=dns_answers(100, 3))
+    case("near miss: 99 NXDOMAIN answers", [], client="int", packets=dns_answers(99, 3))
+    case("near miss: 100 lookups that all resolve", [], client="int", packets=dns_answers(100, 0))
+    for row in recorded("dns-lookups.jsonl"):
+        case(f"recorded {row['tool']}: subdomain guessing", [3801083], client="int", packets=replay_dns(row))
     generated = lambda k: f"{k:02d}k3j9x7q2m5v8b1n4c6z0w3e5r7t9.t.example.test"  # noqa: E731
     case("generated names: 30 lookups with a 30-character first label", [3801084], client="int", packets=dns_answers(30, 0, generated))
     case("near miss: 29 lookups of generated names", [], client="int", packets=dns_answers(29, 0, generated))
     case("near miss: 30 lookups whose first label is 24 characters", [], client="int", packets=dns_answers(30, 0, lambda k: f"{k:02d}k3j9x7q2m5v8b1n4c6z0w3.t.example.test"))
     case("near miss: 30 lookups of long names with hyphens, as CDNs use", [], client="int", packets=dns_answers(30, 0, lambda k: f"{k:02d}-static-assets-eu-west-1-prod.example.test"))
+
     not_found = ok("not found", "404 Not Found")
-    case("path guessing: 30 answers of 404 to one client", [3801085], request=get("/backup.zip"), response=not_found, repeat=30)
-    case("near miss: 29 answers of 404", [], request=get("/backup.zip"), response=not_found, repeat=29)
-    case("near miss: 30 pages that exist", [], request=get("/products"), response=ok(), repeat=30)
+    case("path guessing: 100 answers of 404 to one client", [3801085], request=get("/backup.zip"), response=not_found, repeat=100)
+    case("near miss: 99 answers of 404", [], request=get("/backup.zip"), response=not_found, repeat=99)
+    case("near miss: 100 pages that exist", [], request=get("/products"), response=ok(), repeat=100)
+    # The recorded tools. Each guesses paths, and nikto also sends several kinds of attack. sqlmap sends one kind only.
+    # 3801011 is the older rule for ffuf's own user agent
+    tools = {"ffuf": [3801011, 3801085], "gobuster": [3801085], "dirb": [3801085], "nikto": [3801085, 3801134], "sqlmap": []}
+    for row in recorded("web-requests.jsonl"):
+        case(f"recorded {row['tool']}: {row['run']}", tools[row["tool"]], packets=replay_web(row))
+
+    # Three kinds of web attack from one address in a minute
+    lfi, sqli, ssrf = get("/item?file=../../../../etc/passwd"), get("/item?id=1'+UNION+SELECT+1,2--"), get("/fetch?url=http://169.254.169.254/latest/meta-data/")
+    xss, ssti, cmdi = get("/s?q=%3Cscript%3Ealert(1)%3C/script%3E"), get("/hi?name={{7*7}}"), get("/ping?host=127.0.0.1;id")
+    token = get("/api/me?token=eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhZG1pbiJ9.")
+    plain = get("/products?page=2")
+    mixed = 3801134
+    case("three kinds of attack on three connections", [mixed], packets=web_requests([[lfi], [sqli], [ssrf]]))
+    case("three kinds of attack on one connection", [mixed], packets=web_requests([[lfi, sqli, ssrf]]))
+    case("three kinds: script, template and command injection", [mixed], packets=web_requests([[xss], [ssti], [cmdi]]))
+    case("three kinds: unsigned token in the URL, SQL injection, file read", [mixed, 3800023], packets=web_requests([[token], [sqli], [lfi]]))
+    case("three kinds: unsigned token in a header, SQL injection in a form, request forgery in JSON", [mixed, 3800031], packets=web_requests([
+        [get("/api/me", headers="Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.\r\n")],
+        [post("/login", "user=admin%27+OR+%271%27%3D%271&pass=x", ua=BROWSER, ctype="application/x-www-form-urlencoded")],
+        [post("/api/fetch", '{"url":"http://169.254.169.254/latest/meta-data/iam/"}', ua=BROWSER)]]))
+    case("three kinds: a command with plus signs for spaces, SQL injection, request forgery", [mixed],
+         packets=web_requests([[get("/ping?host=127.0.0.1;+cat+/var/www/html/config.php")], [sqli], [ssrf]]))
+    case("three kinds, each sent twice", [mixed], packets=web_requests([[lfi], [lfi], [sqli], [sqli], [ssrf]]))
+    case("three kinds 25 seconds apart", [mixed], packets=web_requests([[lfi], [sqli], [ssrf]], gap=25))
+    case("near miss: three kinds 40 seconds apart, so never three in one minute", [], packets=web_requests([[lfi], [sqli], [ssrf]], gap=40))
+    case("near miss: one kind sent three times", [], packets=web_requests([[lfi], [lfi], [lfi]]))
+    case("near miss: one kind sent five times on one connection between ordinary requests", [], packets=web_requests([[lfi, plain, lfi, plain, lfi, plain, lfi, lfi, plain]]))
+    case("near miss: two kinds and ordinary requests", [], packets=web_requests([[lfi, plain, sqli, plain, plain], [plain], [sqli], [lfi]]))
+    case("near miss: one request that carries three kinds, as sqlmap's firewall check does", [], packets=web_requests([[get(
+        "/item?id=1&x=1%20AND%201%3D1%20UNION%20ALL%20SELECT%201%2CNULL%2C%27%3Cscript%3Ealert%28%22XSS%22%29%3C%2Fscript%3E%27%2Ctable_name%20FROM%20"
+        "information_schema.tables%20WHERE%202%3E1--%2F%2A%2A%2F%3B%20EXEC%20xp_cmdshell%28%27cat%20..%2F..%2F..%2Fetc%2Fpasswd%27%29%23")]]))
+    case("near miss: three kinds of attack from an inside address", [], client="int", packets=web_requests([[lfi], [sqli], [ssrf]]))
+    # Ordinary requests that look a little like attacks. None may count as a kind: with two real kinds from the same address
+    # they must not make three.
+    signed = "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c\r\n"
+    form = lambda path, body: post(path, body, ua=BROWSER, ctype="application/x-www-form-urlencoded")  # noqa: E731
+    ordinary = [
+        get("/search?q=union+square+hotels"), get("/search?q=how+to+select+from+two+tables"), get("/docs/sql/select-union-all.html"),
+        get("/blog/2026/05/sleep-hygiene-tips"), get("/products?sort=price&order=asc&id=1042&page=3"),
+        get("/api/v1/items?filter=price+gt+10+and+stock+gt+0"), get("/search?q=2+and+2=4"), get("/login?next=/account/orders"),
+        get("/oauth/authorize?client_id=abc&redirect_uri=https://app.example.org/callback&state=xyz&scope=openid+profile"),
+        get("/redirect?url=https://www.example.org/pricing"), get("/api/proxy?url=http://docs.example.org/page"),
+        get("/webhook?callback=https://hooks.example.org/123"), get("/static/js/../css/site.css"), get("/download?file=report-2026.pdf"),
+        get("/files/etc/readme.txt"), get("/wiki/Passwd_(command)"), get("/articles?title=The+script+of+Hamlet"),
+        get("/search?q=%3Cdiv%3E+vs+%3Cspan%3E"), get("/cart?items=1;2;3"), get("/report?range=2026-01-01|2026-12-31"),
+        get("/calc?expr=7*7"), get("/template?name={{username}}"), get("/img?src=/images/logo.png&onerror=fallback"),
+        get("/users;id=42/profile"), get("/list?id=1&id=2&id=3"), get("/a?b=1&&c=2"), get("/notes?text=cat+/+dog"),
+        get("/api/users/me", headers=signed), get("/api/users/me?access_token=eyJhbGciOiJSUzI1NiIsImtpZCI6IjEifQ.eyJzdWIiOiIxIn0.c2ln"),
+        form("/login", "user=o%27brien&pass=correct+horse"), form("/search", "q=rock+and+roll+1+or+2"),
+        form("/comment", "text=I+tried+SELECT+*+FROM+users+and+it+worked"), form("/profile", "bio=I+work+on+the+windows+ini+parser+and+boot+loaders"),
+        post("/api/render", '{"template":"Hello {{ user.name }}, you have ${count} new messages","lang":"en"}', ua=BROWSER),
+        post("/api/links", '{"url":"https://www.example.org/a?b=../c","title":"relative link"}', ua=BROWSER),
+        post("/graphql", '{"query":"query { items(filter: {price_gt: 10}) { id name } }"}', ua=BROWSER),
+    ]
+    case("benign: 36 ordinary requests that look a little like attacks, in one minute", [], packets=web_requests([ordinary[:18], ordinary[18:]], gap=20))
+    # Three pairs, so that a request wrongly counted as any one kind makes three in at least one of them
+    for one, two, names in ((lfi, sqli, "file read and SQL injection"), (ssrf, cmdi, "request forgery and command injection"), (xss, ssti, "script and template injection")):
+        case(f"benign: the same requests with {names} still make only two kinds", [],
+             packets=web_requests([[one], ordinary[:18], ordinary[18:], [two]], gap=10))
+    for kind, request in (("a true comparison", get("/item?id=7+AND+5231=5231")), ("a quoted true comparison", get("/item?id=7'+or+'1'='1")),
+                          ("a true comparison in a form", form("/login", "user=admin%27+OR+1%3D1--+&pass=x"))):
+        case(f"three kinds: {kind}, request forgery and command injection", [mixed], packets=web_requests([[request], [ssrf], [cmdi]]))
+
+    # An attacked web server fetches a file
+    fetch = 3801135
+    case("attack then fetch: file read attempt, then curl from a bare address", [fetch], packets=attack_then_fetch(lfi))
+    case("attack then fetch: SQL injection in a form, then certutil", [fetch], packets=attack_then_fetch(form("/login", "user=admin%27+OR+%271%27%3D%271"), tool="CertUtil URL Agent"))
+    case("attack then fetch: command injection, then PowerShell", [fetch],
+         packets=attack_then_fetch(cmdi, tool="Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.19041.4648"))
+    case("attack then fetch: Wget, 110 seconds after the attack", [fetch], packets=attack_then_fetch(ssrf, tool="Wget/1.21.4", wait=110))
+    case("attack then fetch: curl from a bare address on port 8000", [fetch], packets=attack_then_fetch(lfi, port=8000))
+    case("attack then fetch: python-requests from a bare address on port 4444", [fetch],
+         packets=attack_then_fetch(sqli, tool="python-requests/2.32.3", port=4444))
+    case("near miss: curl from a bare address with no attack before it", [], packets=attack_then_fetch(None))
+    case("near miss: an ordinary request, then curl from a bare address", [], packets=attack_then_fetch(plain))
+    case("near miss: the fetch comes 130 seconds after the attack", [], packets=attack_then_fetch(lfi, wait=130))
+    case("near miss: after an attack, curl fetches from a host name", [], packets=attack_then_fetch(lfi, host="updates.example.org"))
+    case("near miss: after an attack, a browser user agent fetches from a bare address", [], packets=attack_then_fetch(lfi, tool=BROWSER))
+
     case("callback: a web server connects to the address that just sent it a request", [3801088], packets=visit_then_callback())
     case("callback: the request is never answered, as when it starts a shell", [3801088], packets=visit_then_callback(answered=False))
     case("callback: after a TLS ClientHello, where the request cannot be read", [3801088], packets=visit_then_callback(visit="tls"))
@@ -3325,12 +3544,11 @@ def define_cases(work):
     case("near miss: the server connects back on port 25, as a mail server does", [], packets=visit_then_callback(callback_port=25))
     case("near miss: an inside client visits and the server connects back to it", [], client="int", packets=visit_then_callback())
 
-
 def build_pcap(path):
     pkts, clock = [], [1795000000.0]
 
-    def add(p):
-        clock[0] += 0.01
+    def add(p, wait=0.01):
+        clock[0] += wait
         p.time = clock[0]
         pkts.append(p)
 
@@ -3339,7 +3557,7 @@ def build_pcap(path):
         srv, sport = c["server_ip"] or (INT_SRV if c["server"] == "int" else EXT_SRV), 40000 + n
         out, back = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02"), Ether(src="02:00:00:00:00:02", dst="02:00:00:00:00:01")
         if c["packets"]:
-            c["packets"](c["ip"], lambda p, from_client: add((out if from_client else back) / p))
+            c["packets"](c["ip"], lambda p, from_client, wait=0.01: add((out if from_client else back) / p, wait))
             continue
         if c["dns"]:
             add(out / IP(src=c["ip"], dst=RESOLVER) / UDP(sport=sport, dport=53) / DNS(id=n + 1, rd=1, qd=DNSQR(qname=c["dns"])))

@@ -128,7 +128,7 @@ The capture is test traffic written from the framework source code and published
 | [Offensive prompt packs](frameworks/prompt-packs) |  |  | 4 |  | 8 | intel | 25 |
 | [AutoCVE](frameworks/autocve) | | | | 2 | | script | |
 | [LuaN1aoAgent](frameworks/luan1aoagent) | | | | 4 | | script | |
-| [AI agent behaviors](behaviors) | 9 | 3 | 10 | 32 | | package | |
+| [AI agent behaviors](behaviors) | 9 | 3 | 10 | 50 | | package | |
 | [General intrusion](general) | 18 | 3 | 16 | | | | |
 
 Every rule names its MITRE ATT&CK techniques. [docs/attack-coverage.md](docs/attack-coverage.md) lists them per framework with links to the rules, and [`generated/attack/`](generated/attack) has an ATT&CK Navigator layer per framework and one for everything.
@@ -314,12 +314,15 @@ The addresses, with the port and the fingerprint that found each one, are in [`e
 | Servers calling webhook, callback and tunnel services, or downloading from a bare address | KQL hunt, Sigma |
 | Windows system binary names such as svchost.exe running from the wrong folder | Sigma |
 | Unsigned (alg none) tokens sent to a web application | Sigma |
-| An inside host scanning: 50 refused connections, 200 new outbound connections or 100 new inside connections in 10 seconds | Suricata |
-| DNS name guessing (50 NXDOMAIN answers to one host in a minute) and lookups of long generated names (30 in a minute) | Suricata |
-| Web path guessing: 30 not-found answers from your web servers to one client in a minute | Suricata |
-| One host calling one outside server at a steady interval, hour after hour, and a host sending far more data out than on its own busiest day of the last two weeks | KQL hunt |
+| An inside host scanning: 50 refused connections in 10 seconds, 30 new connections in a minute to ports ordinary clients do not use, or 60 in a minute to SSH, SMB, RDP and WinRM ports | Suricata |
+| DNS name guessing (100 NXDOMAIN answers to one host in a minute), lookups of long generated names (30 in a minute), and one host looking up 50 different names under one domain | Suricata, hunt over `eve.json` |
+| Web path guessing: 100 not-found answers from your web servers to one client in a minute, or 50 different paths with four in five answered 404, 401 or 403 | Suricata, hunt over `eve.json` |
+| Three different kinds of web attack (file read, SQL injection, request forgery, command injection, script injection, template injection, unsigned token) from one address in a minute | Suricata |
+| A web server that was attacked in the last two minutes downloading from a bare address with curl, wget, certutil or PowerShell | Suricata |
+| One host calling one outside server at a steady interval, hour after hour | KQL hunt, hunt over `eve.json` |
+| A host sending far more data out than on its own busiest day of the last two weeks, or 50 MB to an address it never used before, within an hour of an alert | KQL hunt, hunt over `eve.json` |
 
-The Suricata rules that count or check order are in [`behaviors/suricata/rates-and-sequences.rules`](behaviors/suricata/rates-and-sequences.rules), with the Suricata rules for the other shared behaviors. They are alert only and low confidence, and every count is a starting point: [what each rule counts, what else sets it off and how to tune it](docs/suricata-behaviour-rules.md).
+The Suricata rules that count or check order are in [`behaviors/suricata/rates-and-sequences.rules`](behaviors/suricata/rates-and-sequences.rules), with the Suricata rules for the other shared behaviors. They are alert only and low confidence. Every count is set from recordings of nmap, ffuf, gobuster, dirb, nikto and sqlmap in [`lab/probing/`](lab/probing), and the tests replay each recording: [what each rule counts, what else sets it off and how to tune it](docs/suricata-behaviour-rules.md). The hunts over `eve.json` are one Python script in [`general/suricata-eve/`](general/suricata-eve) for what a rule cannot count.
 
 Many of these were first written for ARTEX ([where each one went](frameworks/artex/README.md#moved-out-of-the-artex-folder)). The Suricata rules and the Zeek package for both groups stay in [`behaviors/`](behaviors), so `zkg install` keeps working.
 
@@ -391,6 +394,7 @@ suricata-update
 - **From reports.** Every indicator names the report it came from, and each value was checked against that report.
 - **Tested.** Each Suricata rule has a test flow and a near miss. Sigma rules are run against test events, and hunts and analytics rules against sample rows in Microsoft's Kusto emulator, where cases have been written: [`tests/sigma/`](tests/sigma) and [`tests/kql/`](tests/kql) have the formats, and new cases are welcome. Every KQL query is parsed with Microsoft's parser and its columns checked. The Zeek packages run against test captures. CI runs the validator and the Suricata, Sigma and KQL tests on every push.
 - **Measured, and not turned into rules: TLS fingerprints.** The JA3 and JA4 of the HTTP client libraries the frameworks are built on were recorded in [`lab/tls-fingerprints/`](lab/tls-fingerprints) and checked against Wireshark and Suricata. They name the TLS library and not the framework, so no rule is built from them: [the table and the reasoning](docs/tls-client-fingerprints.md).
+- **Measured, for scan and probe counts.** The counts in the Suricata rate rules come from scanning tools recorded in [`lab/probing/`](lab/probing). The tests replay each recording, and also replay ordinary traffic that must stay quiet.
 - **Read from code, not run.** Most framework rules come from reading the framework's code at a named commit. The framework itself was not run, so those rules have not been seen to fire on its real traffic.
 - **Run on real data, once.** Version 2.7.0 was run over 30 days of production telemetry to remove rules that could not fire and to quiet rules that were noisy. That release had 280 Suricata rules, 64 Sigma rules and 69 hunts. Most of today's rules were added after it and have not been run on production data.
 
@@ -437,7 +441,8 @@ python3 tools/build_tls_table.py                       # regenerate the TLS fing
 python3 tools/build_waf.py                             # regenerate waf/
 python3 tests/waf/run_tests.py                         # offline checks of the WAF rules on every platform
 python3 tools/build_release.py                         # build the release downloads into dist/
-python3 tests/suricata/run_tests.py                    # one flow per Suricata rule; needs suricata and openssl
+python3 tests/suricata/run_tests.py                    # flows for every Suricata rule and the lab recordings; needs suricata and openssl
+python3 tests/eve/run_tests.py                         # the hunts over eve.json, end to end through Suricata
 bash frameworks/artex/tests/run_network_tests.sh       # needs zeek and suricata on the PATH
 bash behaviors/zeek/tests/run_tests.sh                 # needs zeek on the PATH
 bash frameworks/cyberstrikeai/tests/run_zeek_tests.sh  # needs zeek on the PATH
