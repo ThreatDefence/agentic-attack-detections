@@ -440,9 +440,6 @@ resource policy 'Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolic
               '185.38.142.63'
               '186.240.202.69'
               '186.240.202.78'
-              '187.15.88.186'
-              '187.15.89.186'
-              '187.15.90.217'
               '190.211.124.187'
               '192.121.47.20'
               '192.163.172.90'
@@ -481,6 +478,9 @@ resource policy 'Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolic
               '31.59.92.155'
               '31.77.229.35'
               '36.50.135.20'
+              '38.244.50.120'
+              '38.54.56.121'
+              '38.76.169.207'
             ]
             transforms: []
           }
@@ -501,9 +501,6 @@ resource policy 'Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolic
             ]
             operator: 'IPMatch'
             matchValues: [
-              '38.244.50.120'
-              '38.54.56.121'
-              '38.76.169.207'
               '38.76.182.7'
               '43.240.29.11'
               '43.240.29.28'
