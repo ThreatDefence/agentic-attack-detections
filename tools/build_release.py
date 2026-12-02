@@ -20,6 +20,7 @@ Writes:
     agentic-attack-detections-sentinel.json      the Microsoft Sentinel ARM template with everything (deploy/sentinel/)
     agentic-attack-detections-sentinel.zip       every Microsoft Sentinel template: everything, and one per framework
     agentic-attack-detections-splunk.tgz         the Splunk app (deploy/splunk/TA-agentic-attack-detections), installable as is
+    <file>.md5                                   for each Suricata download above: its MD5, and nothing else, for pfSense
     SHA256SUMS.txt                               SHA-256 of each file above
 
 The names carry no version, so https://github.com/<owner>/<repo>/releases/latest/download/<name> always points at
@@ -213,7 +214,14 @@ def main():
     n = write_splunk_tgz(out / f"{NAME}-splunk.tgz", splunk_app_files(version))
     print(f"{NAME}-splunk.tgz: {n} files from deploy/splunk/{SPLUNK_APP}")
 
-    built = sorted(p for p in out.glob(f"{NAME}*") if p.is_file())
+    # The Suricata package of pfSense fetches <url>.md5 when its MD5 option is on, and compares the text in it with the
+    # MD5 it computes itself, so the file holds the hash alone, with no file name after it.
+    suricata = sorted(p for p in out.glob(f"{NAME}*") if p.name.endswith((".rules", "-datasets.tar.gz")))
+    for p in suricata:
+        (out / f"{p.name}.md5").write_text(hashlib.md5(p.read_bytes(), usedforsecurity=False).hexdigest() + "\n", encoding="ascii")
+    print(f"{len(suricata)} .md5 files, one for each Suricata download")
+
+    built = sorted(p for p in out.glob(f"{NAME}*") if p.is_file() and p.suffix != ".md5")
     sums = "".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in built)
     (out / "SHA256SUMS.txt").write_text(sums, encoding="utf-8")
     print(f"SHA256SUMS.txt: {len(built)} files")

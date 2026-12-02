@@ -349,6 +349,7 @@ Each [release](https://github.com/ThreatDefence/agentic-attack-detections/releas
 | [`agentic-attack-detections-indicators.zip`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-indicators.zip) | `iocs/indicators.csv` and every feed |
 | [`agentic-attack-detections-waf.zip`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-waf.zip) | The WAF rules for Cloudflare, AWS WAF and Azure WAF |
 | [`SHA256SUMS.txt`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/SHA256SUMS.txt) | SHA-256 of each file |
+| `<file>.md5` | For each Suricata file above, a file of the same name with `.md5` added, holding the MD5 hash and nothing else |
 
 To keep the Suricata rules current with `suricata-update`:
 
@@ -359,6 +360,8 @@ suricata-update add-source agentic-attack-hunting https://github.com/ThreatDefen
 suricata-update add-source agentic-attack-addresses https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-addresses.rules
 suricata-update
 ```
+
+In the Suricata package of pfSense, add the same URLs as extra rules. Its "MD5 check" option fetches the URL with `.md5` added, which each release carries, and only downloads the rules again when that hash changes.
 
 Up to 2.11.1 the first file held every rule. It now holds the high and medium confidence rules only, so add the other two sources if you want the low-confidence and address rules back. [Running inline (IPS)](#running-inline-ips) says which file is safe to drop from.
 
