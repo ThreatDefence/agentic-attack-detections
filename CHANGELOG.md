@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.13.0, December 2, 2026
+
+Suricata gets rules that look at behaviour instead of strings, reported addresses and domains as datasets, and an `.md5` beside each download for pfSense. JA3 and JA4 were measured in a lab and published as reference data only, with no rules. Tests now also run on Suricata 8.0.8. ARTEX was checked against real lab traffic, which added the `norma/0.4` rule and a rule for renamed consoles that keep the Chinese page description, and the indicator sweep no longer matches real browsers on browser-shaped user agents. The default Suricata file has 669 rules, the hunting file 116, the address file 102, and the file with everything 887.
 
 - **ARTEX: renamed consoles that keep the Chinese page description.** Builds that change the whole title still ship the stock description `LLM 驱动的自主渗透测试系统控制台` (`web/src/i18n/locales/zh-CN.json:575`). 37 consoles in [`exposure/consoles.csv`](exposure/consoles.csv) carry it. A new Suricata rule, 3800088 (Medium), matches it on a page with the Next.js build and skips the stock ARTEX and ScopeWeaver titles, which 3800040 and 3800041 already alert on. Zeek's `ARTEX::Console_Page` also matches it. The English description and the Traditional Chinese title ending were left out: one console uses the first, the wording is generic enough to match vendor pages, and no console was seen with the second. New tests cover a match, a page without the Next.js build, and a stock page that must fire only 3800040.
 - **Suricata 8.0.8 in the tests** (from the feedback in [#43](https://github.com/ThreatDefence/agentic-attack-detections/issues/43)). The reporter runs Suricata 8, and until now the tests ran on 7.0.3 only.
