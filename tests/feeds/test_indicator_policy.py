@@ -7,6 +7,7 @@ Run:
 import importlib.util
 import re
 import tempfile
+import base64
 import unittest
 from pathlib import Path
 
@@ -52,6 +53,38 @@ class ActiveIndicatorTests(unittest.TestCase):
             body = self.output(path)
             self.assertIn(good["value"], body, path)
             self.assertNotIn(expired["value"], body, path)
+
+    def test_suricata_datasets_hold_only_active_medium_and_high_rows(self):
+        rows = [
+            record("192.0.2.101"), record("192.0.2.102", review_by="2026-08-29"), record("192.0.2.103", confidence="low"),
+            record("198.51.100.0/30"),
+            record("Example-C2.com", kind="domain"), record("cdn.example-c2.net", kind="domain"), record("lookup-service.example", kind="domain", confidence="low"),
+            record("update.pentagi.com", kind="domain"),
+        ]
+        counts = feeds.suricata_datasets(rows)
+        decode = lambda path: [base64.b64decode(line).decode() for line in self.output(path).splitlines()]  # noqa: E731
+        self.assertEqual(self.output("feeds/suricata/td-ipv4.lst").split(), ["192.0.2.101", "198.51.100.0", "198.51.100.1", "198.51.100.2", "198.51.100.3"])
+        self.assertEqual(decode("feeds/suricata/td-domains.lst"), ["example-c2.com"])          # two labels: the name and everything under it
+        self.assertEqual(decode("feeds/suricata/td-hosts.lst"), ["cdn.example-c2.net"])        # longer names are matched as written
+        self.assertEqual(decode("feeds/suricata/td-services.lst"), ["update.pentagi.com"])    # a vendor service, kept apart
+        self.assertEqual(counts, (5, 1, 1, 1))
+        rules = self.output("feeds/suricata/agentic-datasets.rules")
+        alerts = [line for line in rules.splitlines() if line.startswith("alert ")]
+        self.assertEqual(len(alerts), 10)
+        for line in alerts:
+            if "td-services.lst" in line:
+                self.assertIn("confidence Low", line)
+                self.assertIn("classtype:policy-violation", line)
+        inbound = next(line for line in alerts if "sid:3801071;" in line)
+        self.assertIn("track by_src", inbound, "a sweep from one reported address must give one alert, not one per inside address")
+        for value in ("192.0.2", "example", "pentagi"):
+            self.assertNotIn(value, rules, "the rules must name the lists, never a value")
+
+    def test_suricata_datasets_refuse_what_a_dataset_cannot_hold(self):
+        with self.assertRaises(SystemExit):
+            feeds.suricata_datasets([record("203.0.113.0/16")])
+        with self.assertRaises(SystemExit):
+            feeds.suricata_datasets([record("*.example-c2.com", kind="domain")])
 
     def test_deadline_inclusive_and_empty_deadline_allowed(self):
         self.assertTrue(feeds.active_ip(record("192.0.2.201", review_by=feeds.ACTIVE_AS_OF)))

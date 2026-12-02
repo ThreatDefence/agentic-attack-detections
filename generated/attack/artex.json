@@ -1,5 +1,5 @@
 {
- "description": "126 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "129 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -197,9 +197,9 @@
    "techniqueID": "T1592"
   },
   {
-   "comment": "KQL hunt: ARTEX page reads (norma/0.4) and the enrichment probe that follows; KQL hunt: Application reconnaissance in web logs",
+   "comment": "KQL hunt: ARTEX page reads (norma/0.4) and the enrichment probe that follows; KQL hunt: Application reconnaissance in web logs; Sigma: ARTEX Norma WebFetch Code-Default User Agent in Proxy Logs; Sigma: ARTEX Norma WebFetch Code-Default User Agent in Web Logs; Suricata: 3800087 TD ARTEX Norma WebFetch code-default user agent norma/0.4",
    "enabled": true,
-   "score": 2,
+   "score": 5,
    "showSubtechniques": true,
    "techniqueID": "T1594"
   },

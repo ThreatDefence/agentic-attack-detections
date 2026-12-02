@@ -128,8 +128,8 @@ The capture is test traffic written from the framework source code and published
 | [Offensive prompt packs](frameworks/prompt-packs) |  |  | 4 |  | 8 | intel | 25 |
 | [AutoCVE](frameworks/autocve) | | | | 2 | | script | |
 | [LuaN1aoAgent](frameworks/luan1aoagent) | | | | 4 | | script | |
-| [AI agent behaviors](behaviors) | 9 | 3 | 10 | 18 | | package | |
-| [General intrusion](general) | 16 | 3 | 16 | | | | |
+| [AI agent behaviors](behaviors) | 9 | 3 | 10 | 44 | | package | |
+| [General intrusion](general) | 18 | 3 | 16 | | | | |
 
 Every rule names its MITRE ATT&CK techniques. [docs/attack-coverage.md](docs/attack-coverage.md) lists them per framework with links to the rules, and [`generated/attack/`](generated/attack) has an ATT&CK Navigator layer per framework and one for everything.
 
@@ -305,7 +305,7 @@ The addresses, with the port and the fingerprint that found each one, are in [`e
 | One site probed through hundreds of rotating proxy addresses | KQL hunt, Zeek |
 | Configuration and backup file theft, and probes of WSUS administration services | KQL hunt, Sentinel analytics rule, Sigma, Suricata, Zeek |
 | Kerberos user enumeration, Kerberoasting, DCSync, and SMB, WinRM or remote tasklist fan-out | KQL hunt, Sigma, Zeek |
-| A server calling back to the address that was probing it | KQL hunt, Suricata (PentAGI worker ports), Zeek |
+| A server calling back to the address that was probing it, or opening a connection to an address that sent it a web request in the last five minutes | KQL hunt, Suricata, Zeek |
 | Servers looking up out-of-band testing domains (interactsh, Burp Collaborator, dnslog.cn), which means a blind payload ran on them | KQL hunt, Sigma, Suricata, Zeek |
 | Password spray from one address, and a spray that ends in a successful sign-in | KQL hunt, Sigma |
 | Applications that guess secrets, change their own access or call Microsoft Graph in scripted bursts | KQL hunt, Sentinel analytics rule, Sigma |
@@ -314,6 +314,15 @@ The addresses, with the port and the fingerprint that found each one, are in [`e
 | Servers calling webhook, callback and tunnel services, or downloading from a bare address | KQL hunt, Sigma |
 | Windows system binary names such as svchost.exe running from the wrong folder | Sigma |
 | Unsigned (alg none) tokens sent to a web application | Sigma |
+| An inside host scanning: 50 refused connections in 10 seconds, or 30 new connections in a minute to outside ports ordinary clients do not use | Suricata |
+| DNS name guessing: one host looking up 50 different names under one domain | Hunt over `eve.json` |
+| Web path guessing: 50 different paths with four in five answered 404, 401 or 403 | Hunt over `eve.json` |
+| Three different kinds of web attack (file read, SQL injection, request forgery, command injection, script injection, template injection, unsigned token) from one address in a minute | Suricata |
+| A web server that was attacked in the last two minutes downloading from a bare address with curl, wget, certutil or PowerShell | Suricata |
+| One host calling one outside server at a steady interval, hour after hour | KQL hunt, hunt over `eve.json` |
+| A host sending far more data out than on its own busiest day of the last two weeks, or 50 MB to an address it never used before, within an hour of an alert | KQL hunt, hunt over `eve.json` |
+
+The Suricata rules that count or check order are in [`behaviors/suricata/rates-and-sequences.rules`](behaviors/suricata/rates-and-sequences.rules), with the Suricata rules for the other shared behaviors. They are alert only and low confidence. Every count is set from recordings of nmap, ffuf, gobuster, dirb, nikto and sqlmap in [`lab/probing/`](lab/probing), and the tests replay each recording: [what each rule counts, what else sets it off and how to tune it](docs/suricata-behaviour-rules.md). The hunts over `eve.json` are one Python script in [`general/suricata-eve/`](general/suricata-eve) for what a rule cannot count.
 
 Many of these were first written for ARTEX ([where each one went](frameworks/artex/README.md#moved-out-of-the-artex-folder)). The Suricata rules and the Zeek package for both groups stay in [`behaviors/`](behaviors), so `zkg install` keeps working.
 
@@ -323,13 +332,13 @@ Many of these were first written for ARTEX ([where each one went](frameworks/art
 |---|---|
 | [`iocs/indicators.csv`](iocs/indicators.csv) | More than 1,800 indicators. Each row has its source, confidence, a review date for addresses and the framework it belongs to. This file is the single source for every feed |
 | [`iocs/sentinel/hunting/indicator-sweep.kql`](iocs/sentinel/hunting/indicator-sweep.kql) | One Microsoft Sentinel hunt that sweeps for every framework's addresses, user agents, domains and file hashes with the watchlist, at medium and high confidence. It is the sweep in the Sentinel template with everything. Each framework's own sweep, in its folder and its template, also looks for that framework's strings, file names and paths |
-| [`feeds/`](feeds) | Generated from the CSV: a STIX 2.1 bundle, a Sentinel watchlist, and plain lists of addresses, domains, URLs, user agents and hashes. The plain lists carry medium and high confidence rows only. Low confidence rows, which include legitimate services such as AI model APIs, need their context, so they stay in the CSV, the watchlist and the STIX bundle. [`feeds/by-framework/`](feeds/by-framework) has the lists per framework |
+| [`feeds/`](feeds) | Generated from the CSV: a STIX 2.1 bundle, a Sentinel watchlist, plain lists of addresses, domains, URLs, user agents and hashes, and the addresses and domains as [Suricata datasets](#suricata-datasets). The plain lists carry medium and high confidence rows only. Low confidence rows, which include legitimate services such as AI model APIs, need their context, so they stay in the CSV, the watchlist and the STIX bundle. [`feeds/by-framework/`](feeds/by-framework) has the lists per framework |
 | [`docs/attack-coverage.md`](docs/attack-coverage.md) | Which rules cover which ATT&CK technique, per framework, with the [Navigator layers](generated/attack) beside it. `tools/build_attack.py` rebuilds both |
 | [`generated/`](generated) | Every Sigma rule converted to Splunk SPL, Sentinel and Defender XDR KQL, and Elastic ES\|QL and Lucene, plus [`elastic_ndjson/`](generated/elastic_ndjson) where all of them are one Kibana import. [`SUMMARY.md`](generated/SUMMARY.md) shows which rule converted to which backend |
 | [`waf/`](waf) | Cloudflare, AWS WAF and Azure WAF rules built from [`waf/signatures.yaml`](waf/signatures.yaml) and the CSV. The [README](waf/README.md) covers when a WAF helps and how to deploy |
 | [`exposure/`](exposure) | Addresses where one of these consoles answers on the internet, with the fingerprint that found each one. A record of what is exposed, kept out of the feeds above. `tools/exposure_snapshot.py` rebuilds it |
 | [`tools/`](tools) | Feed builder, WAF builder, release file builder, Sigma converter and validator |
-| [`docs/`](docs) | [Adding a framework](docs/adding-a-framework.md) |
+| [`docs/`](docs) | [Adding a framework](docs/adding-a-framework.md), and [TLS fingerprints of the HTTP clients the frameworks use](docs/tls-client-fingerprints.md), which is reference data with no rules |
 
 Each framework folder also has a Zeek intel file and Suricata address rules, generated from the same CSV.
 
@@ -343,6 +352,7 @@ Each [release](https://github.com/ThreatDefence/agentic-attack-detections/releas
 | [`agentic-attack-detections-hunting.rules`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-hunting.rules) | The hand-written Suricata rules at low confidence. Alert only |
 | [`agentic-attack-detections-addresses.rules`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-addresses.rules) | The Suricata address rules built from the indicators. Alert only |
 | [`agentic-attack-detections-all.rules`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-all.rules) | Every Suricata rule in one file: the three above together, which is what `agentic-attack-detections.rules` held up to 2.11.1 |
+| [`agentic-attack-detections-datasets.tar.gz`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-datasets.tar.gz) | The reported addresses and domains as [Suricata datasets](#suricata-datasets): three list files and the eight rules that read them. An alternative to the address file. Alert only |
 | [`agentic-attack-detections-yara.zip`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-yara.zip) | The YARA rules, one file per framework |
 | [`agentic-attack-detections-stix2.1.json`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-stix2.1.json) | The STIX 2.1 bundle |
 | [`agentic-attack-detections-indicators.zip`](https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-indicators.zip) | `iocs/indicators.csv` and every feed |
@@ -364,11 +374,32 @@ In the Suricata package of pfSense, add the same URLs as extra rules. Its "MD5 c
 
 Up to 2.11.1 the first file held every rule. It now holds the high and medium confidence rules only, so add the other two sources if you want the low-confidence and address rules back. [Running inline (IPS)](#running-inline-ips) says which file is safe to drop from.
 
+### Suricata datasets
+
+The address file has one pair of rules per report, 102 rules today, and each reported domain has rules of its own in its framework's file. [`feeds/suricata/`](feeds/suricata) carries the same addresses and domains as [Suricata datasets](https://docs.suricata.io/en/latest/rules/datasets.html): four list files, and ten rules that test a value against a list with `dataset:isset`. The lists are rebuilt from `iocs/indicators.csv` with every release, so new indicators arrive without new rules.
+
+```bash
+suricata-update add-source agentic-attack-datasets https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections-datasets.tar.gz
+suricata-update
+```
+
+`suricata-update` copies the list files next to its rules and points each rule at them (checked with suricata-update 1.3.0). Without it, unpack the archive and keep the `.lst` files in the same directory as `agentic-datasets.rules`.
+
+- **Use the datasets or the address file, not both.** They hold the same addresses, so both together alert twice.
+- **An alert does not say which framework.** A dataset rule says a value is on the list. Look the value up in [`iocs/indicators.csv`](iocs/indicators.csv) for the framework, the report and the confidence. The address file's rules name them in the alert, which is why it stays.
+- **What is on the lists.** High and medium confidence rows, with addresses past their review date dropped, as in the other feeds. An address range is written out as single addresses.
+- **Domains.** A reported name of two labels, such as `example.com`, matches itself and every name under it in DNS lookups, TLS SNI and the HTTP Host header. A longer reported name, such as `cdn.example.com`, matches only as written.
+- **Vendor and service host names are kept apart.** The update, telemetry, licence, package and model gateway hosts of the frameworks themselves (such as `update.pentagi.com` or `api.aliasrobotics.com`) are in `td-services.lst`, matched in DNS and TLS SNI by two Low `policy-violation` rules. A hit there says someone runs the tool, often your own security team, not that an attacker's server was reached. The list is `SERVICE_HOSTS` in `tools/build_feeds.py`.
+- **Inbound address alerts are counted per reported address.** One alert per reported address per hour, however many inside addresses it touches, so a sweep of your network is one alert. Outbound alerts stay one per pair of addresses per hour.
+- **Requirements.** Suricata 7.0 or later. Alert only: keep these rules out of a drop policy, like the address file.
+
 ## How the rules are built and checked
 
 - **From source.** A signature string comes from the framework's code at a named commit, or from a report that published it. `source-code-signals.md` gives the file and line.
 - **From reports.** Every indicator names the report it came from, and each value was checked against that report.
-- **Tested.** Each Suricata rule has a test flow and a near miss. Sigma rules are run against test events, and hunts and analytics rules against sample rows in Microsoft's Kusto emulator, where cases have been written: [`tests/sigma/`](tests/sigma) and [`tests/kql/`](tests/kql) have the formats, and new cases are welcome. Every KQL query is parsed with Microsoft's parser and its columns checked. The Zeek packages run against test captures. CI runs the validator and the Suricata, Sigma and KQL tests on every push.
+- **Tested.** Each Suricata rule has a test flow and a near miss. Sigma rules are run against test events, and hunts and analytics rules against sample rows in Microsoft's Kusto emulator, where cases have been written: [`tests/sigma/`](tests/sigma) and [`tests/kql/`](tests/kql) have the formats, and new cases are welcome. Every KQL query is parsed with Microsoft's parser and its columns checked. The Zeek packages run against test captures. CI runs the validator and the Suricata, Sigma and KQL tests on every push, and the Suricata tests on two versions: 7.0.3 and 8.0.8.
+- **Measured, and not turned into rules: TLS fingerprints.** The JA3 and JA4 of the HTTP client libraries the frameworks are built on were recorded in [`lab/tls-fingerprints/`](lab/tls-fingerprints) and checked against Wireshark and Suricata 7 and 8. They name the TLS library and not the framework, so no rule is built from them: [the table and the reasoning](docs/tls-client-fingerprints.md).
+- **Measured, for scan and probe counts.** The counts in the Suricata rate rules come from scanning tools recorded in [`lab/probing/`](lab/probing). The tests replay each recording, and also replay ordinary traffic that must stay quiet.
 - **Read from code, not run.** Most framework rules come from reading the framework's code at a named commit. The framework itself was not run, so those rules have not been seen to fire on its real traffic.
 - **Run on real data, once.** Version 2.7.0 was run over 30 days of production telemetry to remove rules that could not fire and to quiet rules that were noisy. That release had 280 Suricata rules, 64 Sigma rules and 69 hunts. Most of today's rules were added after it and have not been run on production data.
 
@@ -390,7 +421,7 @@ The rules are written to alert, and most have not run on production traffic, so 
 
 - Drop only from `agentic-attack-detections.rules`, and start with the rules marked `confidence High` in their metadata. Move a Medium rule to drop after it has alerted on your traffic without a false positive.
 - Keep `agentic-attack-detections-hunting.rules` on alert. Its rules match things normal software also does: a lookup of `webhook.site`, an AI coding agent fetching a page, a Basic auth realm that starts with ARTEX, which is also a company name.
-- Keep `agentic-attack-detections-addresses.rules` on alert. It lists hosting addresses, and those get reassigned.
+- Keep `agentic-attack-detections-addresses.rules` on alert. It lists hosting addresses, and those get reassigned. The same goes for the dataset rules, which list the same addresses.
 - `agentic-attack-detections-all.rules` is the three files in one, so do not set it to drop as a whole.
 
 With `suricata-update`, this line in `drop.conf` turns only the High rules of this project into drop rules:
@@ -411,10 +442,12 @@ python3 tests/sigma/run_tests.py                       # Sigma rules against tes
 python3 tests/kql/run_tests.py                         # hunts and analytics against sample rows; needs the Kusto emulator
 lab/lab.sh up && lab/lab.sh test                       # Splunk and Elastic in Docker, every rule against test events: lab/README.md
 python3 tools/convert.py                               # regenerate generated/
+python3 tools/build_tls_table.py                       # regenerate the TLS fingerprint table and docs/tls-client-fingerprints.md
 python3 tools/build_waf.py                             # regenerate waf/
 python3 tests/waf/run_tests.py                         # offline checks of the WAF rules on every platform
 python3 tools/build_release.py                         # build the release downloads into dist/
-python3 tests/suricata/run_tests.py                    # one flow per Suricata rule; needs suricata and openssl
+python3 tests/suricata/run_tests.py                    # flows for every Suricata rule and the lab recordings; needs suricata and openssl
+python3 tests/eve/run_tests.py                         # the hunts over eve.json, end to end through Suricata
 bash frameworks/artex/tests/run_network_tests.sh       # needs zeek and suricata on the PATH
 bash behaviors/zeek/tests/run_tests.sh                 # needs zeek on the PATH
 bash frameworks/cyberstrikeai/tests/run_zeek_tests.sh  # needs zeek on the PATH

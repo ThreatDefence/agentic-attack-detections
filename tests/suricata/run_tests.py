@@ -6,9 +6,17 @@
 
 Every case below is one flow from its own client address. The request or response in it is written from the
 framework's source code or from the report that published the indicator; none of it is captured attack traffic.
+A case can repeat its flow from the same address, for the rules that count.
+The dataset rules in feeds/suricata/ are loaded in a second Suricata run of their own, next to their list files, so
+they do not add to the alerts the other cases expect; a case with rules="datasets" is checked against that run.
+The rate and sequence cases write their own packets (many connections, DNS answers, a second connection in the other
+direction), and a rule marked noalert is exercised through the rule that reads the bit it sets.
 A case passes only when the set of SIDs that fire on its flow equals `expect`, so a case with `expect=[]` is a
 near miss that must stay silent. The run fails if any hand-written rule is not exercised by a case.
 """
+import csv
+import ipaddress
+import json
 import re
 import shutil
 import struct
@@ -69,8 +77,146 @@ def make_cert(work, name, subject, issuer=None):
     return (Path(work) / f"{name}.der").read_bytes()
 
 
-def case(name, expect, client="ext", server="int", port=80, request=b"", response=b"", dns=None):
-    CASES.append(dict(name=name, expect=sorted(expect), client=client, server=server, port=port, request=request, response=response, dns=dns))
+def case(name, expect, client="ext", server="int", port=80, request=b"", response=b"", dns=None, repeat=1, rules="main", client_ip=None, server_ip=None, packets=None):
+    CASES.append(dict(name=name, expect=sorted(expect), client=client, server=server, port=port, request=request, response=response, dns=dns, repeat=repeat,
+                      rules=rules, client_ip=client_ip, server_ip=server_ip, packets=packets))
+
+
+# Packet writers for the rate and sequence cases. Each returns a function that build_pcap calls with the case's client
+# address and add(packet, from_client, wait): from_client says which way the frame travels, and wait is the time in seconds
+# since the packet before it (0.01 when left out).
+LAB = ROOT / "lab" / "probing"
+
+
+def recorded(name):
+    """The rows of one lab recording (lab/probing/README.md says how each was made)."""
+    return [json.loads(line) for line in (LAB / name).read_text(encoding="utf-8").splitlines()]
+
+
+def replay_scan(row, host):
+    """A recorded nmap scan from the client, with the recorded time of every SYN: host(i) gives the address of the i-th target."""
+    def write(ip, add):
+        last = 0
+        for k, (ms, target, port, refused) in enumerate(row["packets"]):
+            add(IP(src=ip, dst=host(target)) / TCP(sport=1024 + k % 60000, dport=port, flags="S", seq=1000), True, max((ms - last) / 1000, 0.00002))
+            last = ms
+            if refused:
+                add(IP(src=host(target), dst=ip) / TCP(sport=port, dport=1024 + k % 60000, flags="RA", seq=0, ack=1001), False, 0.00001)
+    return write
+
+
+def after(add, delay):
+    """add, but with `delay` seconds before the first packet it is given."""
+    first = [delay]
+    return lambda p, from_client, wait=0.01: add(p, from_client, first.pop() if first else wait)
+
+
+def exchange(add, client, server, sport, requests, port=80, gap=0.0005, close=True):
+    """One connection from client to server carrying each (request, response) in turn, as a keep-alive connection does."""
+    to_srv = lambda flags, seq, ack=None, data=b"", wait=gap: add(IP(src=client, dst=server) / TCP(sport=sport, dport=port, flags=flags, seq=seq, **({} if ack is None else {"ack": ack})) / data, True, wait)  # noqa: E731
+    to_cli = lambda flags, seq, ack, data=b"": add(IP(src=server, dst=client) / TCP(sport=port, dport=sport, flags=flags, seq=seq, ack=ack) / data, False, gap)  # noqa: E731
+    cs, ss = 1000, 5000
+    to_srv("S", cs)
+    to_cli("SA", ss, cs + 1)
+    to_srv("A", cs + 1, ss + 1)
+    cs, ss = cs + 1, ss + 1
+    for request, response in requests:
+        for at in range(0, len(request), 1400):
+            to_srv("PA", cs + at, ss, request[at:at + 1400])
+        cs += len(request)
+        to_cli("PA", ss, cs, response)
+        ss += len(response)
+        to_srv("A", cs, ss)
+    if close:
+        to_srv("FA", cs, ss)
+        to_cli("FA", ss, cs + 1)
+        to_srv("A", cs + 1, ss + 1)
+
+
+def web_requests(connections, gap=0.5, server=INT_SRV):
+    """Connections from the client to a web server, `gap` seconds apart: each is a list of requests sent on one connection."""
+    def write(ip, add):
+        for k, requests in enumerate(connections):
+            exchange(after(add, gap if k else 0.01), ip, server, 30000 + k, [(r, ok()) for r in requests])
+    return write
+
+
+def replay_web(row):
+    """The requests a tool was recorded sending, each on its own connection at its recorded time, with the recorded status."""
+    statuses = {200: "200 OK", 401: "401 Unauthorized", 404: "404 Not Found"}
+
+    def write(ip, add):
+        last = 0.0
+        for k, r in enumerate(row["first"]):
+            head = f"{r['method']} {r['target']} HTTP/1.1\r\nHost: shop.example.test\r\n"
+            for field, header in (("ua", "User-Agent"), ("auth", "Authorization"), ("cookie", "Cookie"), ("ctype", "Content-Type")):
+                if r.get(field):
+                    head += f"{header}: {r[field]}\r\n"
+            body = r.get("body", "").encode("latin-1")
+            if body:
+                head += f"Content-Length: {len(body)}\r\n"
+            exchange(after(add, max(r["t"] - last, 0.0002)), ip, INT_SRV, 1024 + k % 60000,
+                     [(head.encode("latin-1") + b"\r\n" + body, ok("x", statuses[r["status"]]))], gap=0.00002)
+            last = r["t"]
+    return write
+
+
+
+def attack_then_fetch(attack, tool="curl/8.5.0", host=None, wait=10, server=None, port=80, to=None):
+    """An outside address sends `attack` to an inside web server, and `wait` seconds later that server downloads a file over
+    HTTP with `tool` as its user agent. The download goes to the case's own address, under `host` as the Host header (the
+    bare address when left out). Each case uses a web server of its own, so one case's attack does not arm another's."""
+    def write(ip, add):
+        a, b = ip.split(".")[2:]
+        srv, attacker = server or f"10.9.{a}.{b}", f"192.0.2.{int(b)}"
+        if attack:
+            exchange(add, attacker, srv, 41000, [(attack, ok())], gap=0.001)
+        dst = to or ip
+        name = host or (dst if port == 80 else f"{dst}:{port}")
+        exchange(after(add, wait), srv, dst, 42000, [(get("/x.sh", ua=tool, host=name), ok("#!/bin/sh"))], port=port, gap=0.001)
+    return write
+
+
+def syn_scan(count, target, refused=False, every=0.01):
+    """`count` connection attempts from the client, `every` seconds apart, each to target(k) -> (address, port); refused ones
+    get a RST and ACK back."""
+    def write(ip, add):
+        for k in range(count):
+            dst, dport = target(k)
+            add(IP(src=ip, dst=dst) / TCP(sport=20000 + k, dport=dport, flags="S", seq=1000), True, every)
+            if refused:
+                add(IP(src=dst, dst=ip) / TCP(sport=dport, dport=20000 + k, flags="RA", seq=0, ack=1001), False, 0.0001)
+    return write
+
+
+
+def visit_then_callback(order=("visit", "callback"), callback_to=None, callback_port=4444, visit="http", answered=True):
+    """A visit from the client to the inside server, and a new connection from that server to `callback_to` (the client by
+    default). visit is "http" (a request), "tls" (a ClientHello), "ssh" (a banner, so not a web visit) or "connect" (a
+    handshake and no data). With answered=False the server acknowledges the bytes and sends nothing back, as a request
+    that started a shell looks."""
+    def write(ip, add):
+        port = {"http": 80, "tls": 443, "ssh": 22, "connect": 80, "text": 8514}[visit]
+        sent = {"http": get("/search?q=test"), "tls": client_hello("www.example.test"), "ssh": b"SSH-2.0-OpenSSH_9.6\r\n", "connect": b"",
+                "text": b'<134>Dec  1 09:14:16 web1 nginx: 192.0.2.7 "GET /index.html HTTP/1.1" 200 512\n'}[visit]
+        reply = {"http": ok(), "tls": bytes.fromhex("15030300020228"), "ssh": b"SSH-2.0-OpenSSH_9.6\r\n", "connect": b"", "text": b""}[visit]
+        to_srv = lambda flags, seq, ack=None, data=b"": add(IP(src=ip, dst=INT_SRV) / TCP(sport=41000, dport=port, flags=flags, seq=seq, **({} if ack is None else {"ack": ack})) / data, True)  # noqa: E731
+        to_cli = lambda flags, seq, ack, data=b"": add(IP(src=INT_SRV, dst=ip) / TCP(sport=port, dport=41000, flags=flags, seq=seq, ack=ack) / data, False)  # noqa: E731
+        for step in order:
+            if step == "callback":
+                add(IP(src=INT_SRV, dst=callback_to or ip) / TCP(sport=51000 + int(ip.split(".")[-1]), dport=callback_port, flags="S", seq=7000), False)
+                continue
+            to_srv("S", 1000)
+            to_cli("SA", 5000, 1001)
+            to_srv("A", 1001, 5001)
+            if not sent:
+                continue
+            to_srv("PA", 1001, 5001, sent)
+            to_cli("A", 5001, 1001 + len(sent))
+            if answered:
+                to_cli("PA", 5001, 1001 + len(sent), reply)
+                to_srv("A", 1001 + len(sent), 5001 + len(reply))
+    return write
 
 
 def http(name, expect, request, response=None, **kw):
@@ -95,6 +241,10 @@ def define_cases(work):
     http("artex agent user agent (Dragos)", [3800009], get("/", ua="artex-agent"))
     http("artex judge user agent (Dragos)", [3800009], get("/", ua="artex-judge-r121"))
     http("near miss: another product ending in artex-agent", [], get("/", ua="smartex-agent/2.0"))
+    http("artex norma WebFetch code-default user agent (lab-captured)", [3800087], get("/", ua="norma/0.4"))
+    http("near miss: a Norma product that is not the WebFetch default", [], get("/", ua="NormaCorp/0.4"))
+    http("near miss: a user agent that starts with norma/0.4", [], get("/", ua="norma/0.4.2 (android 14)"))
+    http("near miss: a user agent that contains norma/0.4", [], get("/", ua="enorma/0.4"))
     http("artex Mozilla/5.0 (ARTEX)", [3800005], get("/", ua="Mozilla/5.0 (ARTEX)"))
     http("artex ArtExVerify", [3800006], get("/", ua="Mozilla/5.0 (compatible; ArtExVerify/1.0)"))
     http("artex scopeweaver", [3800007], get("/", ua="scopeweaver"))
@@ -234,7 +384,6 @@ def define_cases(work):
          client="int", server="ext")
     http("pentagi reflector prompt", [3802021], post("/v1/chat/completions", '{"messages":[{"role":"system","content":"# TOOL CALL WORKFLOW ENFORCER"}]}'),
          client="int", server="ext")
-    case("callback to a pentagi worker port", [3802030], client="int", server="ext", port=28500, request=b"id\n", response=b"uid=0\n")
     case("near miss: other certificate", [], client="int", server="int", port=8443, request=client_hello("app.example.test"),
          response=server_cert(make_cert(work, "plain", "/O=Example/CN=app.example.test")))
 
@@ -3199,37 +3348,228 @@ def define_cases(work):
          f"HEAD /certsrv/certfnsh.asp HTTP/1.1\r\nHost: 10.2.0.5\r\nUser-Agent: {BROWSER}\r\nAccept: */*\r\n\r\n".encode(),
          ok("", "401 Unauthorized", headers="WWW-Authenticate: NTLM\r\n"))
 
+    # ---- Reported addresses and domains through Suricata datasets (feeds/suricata/agentic-datasets.rules). The values are
+    # read from iocs/indicators.csv here, not from the dataset files, so a value missing from a list fails its case.
+    with open(ROOT / "iocs" / "indicators.csv", encoding="utf-8", newline="") as f:
+        iocs = list(csv.DictReader(f))
+    listed = lambda kind, pick=lambda v: True: sorted(r["value"] for r in iocs if r["type"] == kind and r["confidence"] != "low" and pick(r["value"]))  # noqa: E731
+    quiet = lambda kind: sorted(r["value"] for r in iocs if r["type"] == kind and r["confidence"] == "low")  # noqa: E731
+    every = {a for v in listed("ipv4") for a in ipaddress.ip_network(v, strict=False)}
+    address, caller = listed("ipv4", lambda v: "/" not in v)[:2]     # two, so the alerts of the two directions stay apart
+    in_range = str(ipaddress.ip_network(listed("ipv4", lambda v: "/" in v)[0])[77])
+    neighbour = next(str(a + 1) for a in sorted(every) if a + 1 not in every)
+    low_address = next(v for v in quiet("ipv4") if ipaddress.ip_address(v) not in every)
+    services = feeds_module().SERVICE_HOSTS
+    domain, host = listed("domain", lambda v: v.count(".") == 1)[0], listed("domain", lambda v: v.count(".") > 1 and v not in services)[0]
+    service = listed("domain", lambda v: v in services)[0]
+    low_domain = next(v for v in quiet("domain") if v.count(".") == 1)
+    ds = dict(rules="datasets", client="int", server="ext")
+    case(f"dataset: inside host connects to a reported address ({address})", [3801070], port=443, request=b"hello", server_ip=address, **ds)
+    case(f"dataset: a reported address connects to an inside server ({caller})", [3801071], port=443, request=b"hello", client_ip=caller, rules="datasets")
+    case(f"dataset: inside host connects to an address inside a reported range ({in_range})", [3801070], port=443, request=b"hello", server_ip=in_range, **ds)
+    case(f"near miss: the address next to a reported one ({neighbour})", [], port=443, request=b"hello", server_ip=neighbour, **ds)
+    case(f"near miss: a low-confidence address is not in the dataset ({low_address})", [], port=443, request=b"hello", server_ip=low_address, **ds)
+    for name, expect, qname in ((f"lookup of a reported domain ({domain})", [3801072], domain), ("lookup of a name under a reported domain", [3801072], "cdn.eu." + domain),
+                                ("lookup of a reported domain in capitals", [3801072], "WWW." + domain.upper()), (f"lookup of a reported host name ({host})", [3801073], host),
+                                ("near miss: a name under a reported host name", [], "a." + host), ("near miss: a look-alike domain", [], "not" + domain),
+                                ("near miss: a reported domain used as a prefix", [], domain + ".example.test"),
+                                (f"near miss: a low-confidence domain is not in the dataset ({low_domain})", [], low_domain)):
+        case(("" if name.startswith("near miss") else "dataset: ") + name, expect, dns=qname, **ds)
+    case("dataset: a name under a reported domain in TLS SNI", [3801074], port=443, request=client_hello("static." + domain), **ds)
+    case("dataset: a reported host name in TLS SNI", [3801075], port=443, request=client_hello(host), **ds)
+    case("near miss: a look-alike domain in TLS SNI", [], port=443, request=client_hello("not" + domain), **ds)
+    case("dataset: a reported domain in the HTTP Host header, with a port", [3801076], request=get("/", host=domain + ":8080"), response=ok(), **ds)
+    case("dataset: a reported host name in the HTTP Host header", [3801077], request=get("/", host=host.upper()), response=ok(), **ds)
+    case("near miss: a reported domain in the path and not in the Host header", [], request=get("/?next=http://" + domain + "/"), response=ok(), **ds)
+    case(f"dataset: lookup of a framework vendor or service host name ({service})", [3801078], dns=service, **ds)
+    case("dataset: a framework vendor or service host name in TLS SNI", [3801079], port=443, request=client_hello(service.upper()), **ds)
+    case("near miss: a name under a vendor or service host name", [], dns="a." + service, **ds)
+
+    # ---- Speed and order (behaviors/suricata/rates-and-sequences.rules). Each count has a case at the threshold and one just
+    # under, and the recorded scans and tools from lab/probing are replayed at their recorded times.
+    ports = lambda k: ("203.0.113.9", 1 + k)  # noqa: E731
+    case("refused connections: 50 closed ports on one outside host", [3801080, 3801081], client="int", packets=syn_scan(50, ports, refused=True))
+    case("near miss: 49 refused connections on high ports", [], client="int", packets=syn_scan(49, lambda k: ("203.0.113.9", 20000 + k), refused=True))
+    case("near miss: 50 connection attempts to high ports that get no answer are not refusals", [], client="int", packets=syn_scan(50, lambda k: ("203.0.113.9", 20000 + k)))
+    odd_out = lambda k: (f"203.0.113.{k % 250 + 1}", (23, 111, 135, 139, 445, 513, 514, 1)[k % 8])  # noqa: E731
+    case("odd ports: 30 new connections in a minute to outside ports clients do not use", [3801081], client="int", packets=syn_scan(30, odd_out, every=1.5))
+    case("near miss: 29 new connections to odd outside ports", [], client="int", packets=syn_scan(29, odd_out, every=1.5))
+    case("near miss: 30 connections to odd outside ports spread over 75 seconds", [], client="int", packets=syn_scan(30, odd_out, every=2.6))
+    # Ordinary enterprise traffic that the removed rules for inside odd ports and remote administration sweeps alerted on
+    case("benign: a management server (SCCM, backup, password rotation) opening 240 SMB, WinRM, SSH and RDP connections in a minute", [], client="int",
+         packets=syn_scan(240, lambda k: (f"10.3.1.{k % 250 + 1}", (445, 5985, 22, 3389)[k % 4]), every=0.25))
+    case("benign: a CI runner opening 90 git over SSH connections to outside hosts in a minute", [], client="int",
+         packets=syn_scan(90, lambda k: (f"203.0.113.{k % 3 + 20}", 22), every=0.6))
+    case("benign: a monitoring server checking telnet, ident and SLP on 60 inside hosts in a minute", [], client="int",
+         packets=syn_scan(60, lambda k: (f"10.3.6.{k + 1}", (23, 113, 427)[k % 3]), every=0.9))
+    # Ordinary traffic that an earlier draft of these rules, which counted every new connection, alerted on
+    case("benign: a browser opening 300 connections to outside web servers in 10 seconds", [], client="int", packets=syn_scan(300, lambda k: (f"203.0.113.{k % 250 + 1}", 443), every=0.03))
+    case("benign: a peer-to-peer client opening 300 connections to high ports", [], client="int", packets=syn_scan(300, lambda k: (f"203.0.113.{k % 250 + 1}", 20000 + 37 * k % 40000), every=0.03))
+    case("benign: a load balancer opening 500 connections to inside web servers", [], client="int", packets=syn_scan(500, lambda k: (f"10.3.2.{k % 8 + 1}", (8080, 443)[k % 2]), every=0.02))
+    case("benign: a domain workstation, 120 connections to directory, file and print ports in a minute", [], client="int",
+         packets=syn_scan(120, lambda k: (f"10.3.3.{k % 4 + 1}", (88, 389, 445, 135, 636, 139, 631, 53, 464, 445, 88, 389)[k % 12]), every=0.45))
+    case("benign: a mail server, 100 deliveries to outside mail servers in a minute", [], client="int", packets=syn_scan(100, lambda k: (f"203.0.113.{k % 250 + 1}", 25), every=0.5))
+    case("benign: 40 SSH connections to one outside host in a minute, as a script pulling repositories makes", [], client="int", packets=syn_scan(40, lambda k: ("203.0.113.20", 22), every=1.2))
+    case("near miss: a scan arriving from an outside address", [], packets=syn_scan(200, lambda k: (f"10.3.4.{k % 250 + 1}", (23, 445, 3389, 111)[k % 4])))
+    # The recorded nmap scans, from an inside host to outside addresses and to inside ones
+    expect_out = {"one host, closed ports, default scan": [3801080, 3801081], "one host, closed ports, connect scan": [3801080, 3801081],
+                  "one host, closed ports, polite timing, 100 ports": [3801081], "one host that drops, default scan": [3801081],
+                  "one host that drops, connect scan": [3801081], "one host that drops, aggressive timing": [3801081],
+                  "256 hosts that drop, SSH, SMB, RDP and WinRM ports": [3801081],
+                  "256 hosts, closed ports, SSH, SMB, RDP and WinRM ports": [3801080, 3801081]}
+    expect_in = {"one host, closed ports, default scan": [3801080], "one host, closed ports, connect scan": [3801080],
+                 "one host, closed ports, polite timing, 100 ports": [], "one host that drops, default scan": [],
+                 "one host that drops, connect scan": [], "one host that drops, aggressive timing": [],
+                 "256 hosts that drop, SSH, SMB, RDP and WinRM ports": [],
+                 "256 hosts, closed ports, SSH, SMB, RDP and WinRM ports": [3801080]}
+    for row in recorded("scans.jsonl"):
+        case(f"recorded nmap, to outside addresses: {row['scan']}", expect_out[row["scan"]], client="int", packets=replay_scan(row, lambda i: f"203.0.113.{i % 250 + 1}"))
+        case(f"recorded nmap, to inside addresses: {row['scan']}", expect_in[row["scan"]], client="int", packets=replay_scan(row, lambda i: f"10.3.5.{i % 250 + 1}"))
+
+    # The recorded tools. Each guesses paths, and nikto also sends several kinds of attack. sqlmap sends one kind only.
+    # 3801011 is the older rule for ffuf's own user agent
+    tools = {"ffuf": [3801011], "gobuster": [], "dirb": [], "nikto": [3801134], "sqlmap": []}
+    for row in recorded("web-requests.jsonl"):
+        case(f"recorded {row['tool']}: {row['run']}", tools[row["tool"]], packets=replay_web(row))
+
+    # Three kinds of web attack from one address in a minute
+    lfi, sqli, ssrf = get("/item?file=../../../../etc/passwd"), get("/item?id=1'+UNION+SELECT+1,2--"), get("/fetch?url=http://169.254.169.254/latest/meta-data/")
+    xss, ssti, cmdi = get("/s?q=%3Cscript%3Ealert(1)%3C/script%3E"), get("/hi?name={{7*7}}"), get("/ping?host=127.0.0.1;id")
+    token = get("/api/me?token=eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhZG1pbiJ9.")
+    plain = get("/products?page=2")
+    mixed = 3801134
+    case("three kinds of attack on three connections", [mixed], packets=web_requests([[lfi], [sqli], [ssrf]]))
+    case("three kinds of attack on one connection", [mixed], packets=web_requests([[lfi, sqli, ssrf]]))
+    case("three kinds: script, template and command injection", [mixed], packets=web_requests([[xss], [ssti], [cmdi]]))
+    case("three kinds: unsigned token in the URL, SQL injection, file read", [mixed, 3800023], packets=web_requests([[token], [sqli], [lfi]]))
+    case("three kinds: unsigned token in a header, SQL injection in a form, request forgery in JSON", [mixed, 3800031], packets=web_requests([
+        [get("/api/me", headers="Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.\r\n")],
+        [post("/login", "user=admin%27+OR+%271%27%3D%271&pass=x", ua=BROWSER, ctype="application/x-www-form-urlencoded")],
+        [post("/api/fetch", '{"url":"http://169.254.169.254/latest/meta-data/iam/"}', ua=BROWSER)]]))
+    case("three kinds: a command with plus signs for spaces, SQL injection, request forgery", [mixed],
+         packets=web_requests([[get("/ping?host=127.0.0.1;+cat+/var/www/html/config.php")], [sqli], [ssrf]]))
+    case("three kinds, each sent twice", [mixed], packets=web_requests([[lfi], [lfi], [sqli], [sqli], [ssrf]]))
+    case("three kinds 25 seconds apart", [mixed], packets=web_requests([[lfi], [sqli], [ssrf]], gap=25))
+    case("near miss: three kinds 40 seconds apart, so never three in one minute", [], packets=web_requests([[lfi], [sqli], [ssrf]], gap=40))
+    case("near miss: one kind sent three times", [], packets=web_requests([[lfi], [lfi], [lfi]]))
+    case("near miss: one kind sent five times on one connection between ordinary requests", [], packets=web_requests([[lfi, plain, lfi, plain, lfi, plain, lfi, lfi, plain]]))
+    case("near miss: two kinds and ordinary requests", [], packets=web_requests([[lfi, plain, sqli, plain, plain], [plain], [sqli], [lfi]]))
+    case("near miss: one request that carries three kinds, as sqlmap's firewall check does", [], packets=web_requests([[get(
+        "/item?id=1&x=1%20AND%201%3D1%20UNION%20ALL%20SELECT%201%2CNULL%2C%27%3Cscript%3Ealert%28%22XSS%22%29%3C%2Fscript%3E%27%2Ctable_name%20FROM%20"
+        "information_schema.tables%20WHERE%202%3E1--%2F%2A%2A%2F%3B%20EXEC%20xp_cmdshell%28%27cat%20..%2F..%2F..%2Fetc%2Fpasswd%27%29%23")]]))
+    case("near miss: three kinds of attack from an inside address", [], client="int", packets=web_requests([[lfi], [sqli], [ssrf]]))
+    # Ordinary requests that look a little like attacks. None may count as a kind: with two real kinds from the same address
+    # they must not make three.
+    signed = "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c\r\n"
+    form = lambda path, body: post(path, body, ua=BROWSER, ctype="application/x-www-form-urlencoded")  # noqa: E731
+    ordinary = [
+        get("/search?q=union+square+hotels"), get("/search?q=how+to+select+from+two+tables"), get("/docs/sql/select-union-all.html"),
+        get("/blog/2026/05/sleep-hygiene-tips"), get("/products?sort=price&order=asc&id=1042&page=3"),
+        get("/api/v1/items?filter=price+gt+10+and+stock+gt+0"), get("/search?q=2+and+2=4"), get("/login?next=/account/orders"),
+        get("/oauth/authorize?client_id=abc&redirect_uri=https://app.example.org/callback&state=xyz&scope=openid+profile"),
+        get("/redirect?url=https://www.example.org/pricing"), get("/api/proxy?url=http://docs.example.org/page"),
+        get("/webhook?callback=https://hooks.example.org/123"), get("/static/js/../css/site.css"), get("/download?file=report-2026.pdf"),
+        get("/files/etc/readme.txt"), get("/wiki/Passwd_(command)"), get("/articles?title=The+script+of+Hamlet"),
+        get("/search?q=%3Cdiv%3E+vs+%3Cspan%3E"), get("/cart?items=1;2;3"), get("/report?range=2026-01-01|2026-12-31"),
+        get("/calc?expr=7*7"), get("/template?name={{username}}"), get("/img?src=/images/logo.png&onerror=fallback"),
+        get("/users;id=42/profile"), get("/list?id=1&id=2&id=3"), get("/a?b=1&&c=2"), get("/notes?text=cat+/+dog"),
+        get("/api/users/me", headers=signed), get("/api/users/me?access_token=eyJhbGciOiJSUzI1NiIsImtpZCI6IjEifQ.eyJzdWIiOiIxIn0.c2ln"),
+        form("/login", "user=o%27brien&pass=correct+horse"), form("/search", "q=rock+and+roll+1+or+2"),
+        form("/comment", "text=I+tried+SELECT+*+FROM+users+and+it+worked"), form("/profile", "bio=I+work+on+the+windows+ini+parser+and+boot+loaders"),
+        post("/api/render", '{"template":"Hello {{ user.name }}, you have ${count} new messages","lang":"en"}', ua=BROWSER),
+        post("/api/links", '{"url":"https://www.example.org/a?b=../c","title":"relative link"}', ua=BROWSER),
+        post("/graphql", '{"query":"query { items(filter: {price_gt: 10}) { id name } }"}', ua=BROWSER),
+    ]
+    case("benign: 36 ordinary requests that look a little like attacks, in one minute", [], packets=web_requests([ordinary[:18], ordinary[18:]], gap=20))
+    # Three pairs, so that a request wrongly counted as any one kind makes three in at least one of them
+    for one, two, names in ((lfi, sqli, "file read and SQL injection"), (ssrf, cmdi, "request forgery and command injection"), (xss, ssti, "script and template injection")):
+        case(f"benign: the same requests with {names} still make only two kinds", [],
+             packets=web_requests([[one], ordinary[:18], ordinary[18:], [two]], gap=10))
+    for kind, request in (("a true comparison", get("/item?id=7+AND+5231=5231")), ("a quoted true comparison", get("/item?id=7'+or+'1'='1")),
+                          ("a true comparison in a form", form("/login", "user=admin%27+OR+1%3D1--+&pass=x"))):
+        case(f"three kinds: {kind}, request forgery and command injection", [mixed], packets=web_requests([[request], [ssrf], [cmdi]]))
+
+    # An attacked web server fetches a file
+    fetch = 3801135
+    case("attack then fetch: file read attempt, then curl from a bare address", [fetch], packets=attack_then_fetch(lfi))
+    case("attack then fetch: SQL injection in a form, then certutil", [fetch], packets=attack_then_fetch(form("/login", "user=admin%27+OR+%271%27%3D%271"), tool="CertUtil URL Agent"))
+    case("attack then fetch: command injection, then PowerShell", [fetch],
+         packets=attack_then_fetch(cmdi, tool="Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.19041.4648"))
+    case("attack then fetch: Wget, 110 seconds after the attack", [fetch], packets=attack_then_fetch(ssrf, tool="Wget/1.21.4", wait=110))
+    case("attack then fetch: curl from a bare address on port 8000", [fetch], packets=attack_then_fetch(lfi, port=8000))
+    case("attack then fetch: python-requests from a bare address on port 4444", [fetch],
+         packets=attack_then_fetch(sqli, tool="python-requests/2.32.3", port=4444))
+    case("near miss: curl from a bare address with no attack before it", [], packets=attack_then_fetch(None))
+    case("near miss: an ordinary request, then curl from a bare address", [], packets=attack_then_fetch(plain))
+    case("near miss: the fetch comes 130 seconds after the attack", [], packets=attack_then_fetch(lfi, wait=130))
+    case("near miss: after an attack, curl fetches from a host name", [], packets=attack_then_fetch(lfi, host="updates.example.org"))
+    case("near miss: after an attack, a browser user agent fetches from a bare address", [], packets=attack_then_fetch(lfi, tool=BROWSER))
+    case("near miss: after an attack, a cloud agent calls the metadata address with python-requests", [],
+         packets=attack_then_fetch(lfi, tool="python-requests/2.32.3", to="169.254.169.254"))
+    case("near miss: after an attack, the Azure agent calls the platform address with Python-urllib", [],
+         packets=attack_then_fetch(sqli, tool="Python-urllib/3.12", to="168.63.129.16"))
+    case("three kinds: path traversal in the path, SQL injection, request forgery", [mixed],
+         packets=web_requests([[get("/static/../../../../app/config.yml")], [sqli], [ssrf]]))
+
+    case("callback: a web server connects to the address that just sent it a request", [3801088], packets=visit_then_callback())
+    case("callback: the request is never answered, as when it starts a shell", [3801088], packets=visit_then_callback(answered=False))
+    case("callback: after a TLS ClientHello, where the request cannot be read", [3801088], packets=visit_then_callback(visit="tls"))
+    case("callback: after a TLS ClientHello that is never answered", [3801088], packets=visit_then_callback(visit="tls", answered=False))
+    case("near miss: the server connects out before that address sent anything", [], packets=visit_then_callback(order=("callback", "visit")))
+    case("near miss: the server connects out before the TLS ClientHello", [], packets=visit_then_callback(order=("callback", "visit"), visit="tls"))
+    case("near miss: the server connects to another outside address after a visit", [], packets=visit_then_callback(callback_to="203.0.113.77"))
+    case("near miss: the address only opened a connection and sent nothing", [], packets=visit_then_callback(visit="connect"))
+    case("near miss: the address spoke SSH to the server, not HTTP or TLS", [], packets=visit_then_callback(visit="ssh"))
+    case("near miss: the server connects back on port 25, as a mail server does", [], packets=visit_then_callback(callback_port=25))
+    case("near miss: the address sent text containing HTTP/ that is not a request line", [], packets=visit_then_callback(visit="text"))
+    case("near miss: an inside client visits and the server connects back to it", [], client="int", packets=visit_then_callback())
+
+def feeds_module():
+    """tools/build_feeds.py, for the list of vendor and service host names the datasets keep apart."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_feeds", ROOT / "tools" / "build_feeds.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
 
 def build_pcap(path):
     pkts, clock = [], [1795000000.0]
 
-    def add(p):
-        clock[0] += 0.01
+    def add(p, wait=0.01):
+        clock[0] += wait
         p.time = clock[0]
         pkts.append(p)
 
     for n, c in enumerate(CASES):
-        c["ip"] = f"{'10.1' if c['client'] == 'int' else '198.18'}.{n // 250}.{n % 250 + 1}"
-        srv, sport = (INT_SRV if c["server"] == "int" else EXT_SRV), 40000 + n
+        c["ip"] = c["client_ip"] or f"{'10.1' if c['client'] == 'int' else '198.18'}.{n // 250}.{n % 250 + 1}"
+        srv, sport = c["server_ip"] or (INT_SRV if c["server"] == "int" else EXT_SRV), 40000 + n
         out, back = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02"), Ether(src="02:00:00:00:00:02", dst="02:00:00:00:00:01")
+        if c["packets"]:
+            c["packets"](c["ip"], lambda p, from_client, wait=0.01: add((out if from_client else back) / p, wait))
+            continue
         if c["dns"]:
             add(out / IP(src=c["ip"], dst=RESOLVER) / UDP(sport=sport, dport=53) / DNS(id=n + 1, rd=1, qd=DNSQR(qname=c["dns"])))
             continue
-        tcp = lambda **kw: IP(src=c["ip"], dst=srv) / TCP(sport=sport, dport=c["port"], **kw)  # noqa: E731
-        rtcp = lambda **kw: IP(src=srv, dst=c["ip"]) / TCP(sport=c["port"], dport=sport, **kw)  # noqa: E731
-        cs, ss = 1000, 5000
-        add(out / tcp(flags="S", seq=cs))
-        add(back / rtcp(flags="SA", seq=ss, ack=cs + 1))
-        add(out / tcp(flags="A", seq=cs + 1, ack=ss + 1))
-        add(out / tcp(flags="PA", seq=cs + 1, ack=ss + 1) / c["request"])
-        cs2 = cs + 1 + len(c["request"])
-        ss2 = ss + 1
-        if c["response"]:
-            add(back / rtcp(flags="PA", seq=ss + 1, ack=cs2) / c["response"])
-            ss2 += len(c["response"])
-        add(out / tcp(flags="FA", seq=cs2, ack=ss2))
-        add(back / rtcp(flags="FA", seq=ss2, ack=cs2 + 1))
-        add(out / tcp(flags="A", seq=cs2 + 1, ack=ss2 + 1))
+        for k in range(c["repeat"]):
+            sport = 40000 + n if k == 0 else 1024 + k
+            tcp = lambda **kw: IP(src=c["ip"], dst=srv) / TCP(sport=sport, dport=c["port"], **kw)  # noqa: E731,B023
+            rtcp = lambda **kw: IP(src=srv, dst=c["ip"]) / TCP(sport=c["port"], dport=sport, **kw)  # noqa: E731,B023
+            cs, ss = 1000, 5000
+            add(out / tcp(flags="S", seq=cs))
+            add(back / rtcp(flags="SA", seq=ss, ack=cs + 1))
+            add(out / tcp(flags="A", seq=cs + 1, ack=ss + 1))
+            # A recorded ClientHello can be larger than one Ethernet frame carries, so send it the way a host would.
+            for at in range(0, max(len(c["request"]), 1), 1400):
+                add(out / tcp(flags="PA", seq=cs + 1 + at, ack=ss + 1) / c["request"][at:at + 1400])
+            cs2 = cs + 1 + len(c["request"])
+            ss2 = ss + 1
+            if c["response"]:
+                add(back / rtcp(flags="PA", seq=ss + 1, ack=cs2) / c["response"])
+                ss2 += len(c["response"])
+            add(out / tcp(flags="FA", seq=cs2, ack=ss2))
+            add(back / rtcp(flags="FA", seq=ss2, ack=cs2 + 1))
+            add(out / tcp(flags="A", seq=cs2 + 1, ack=ss2 + 1))
     wrpcap(str(path), pkts)
 
 
@@ -3237,27 +3577,39 @@ def main():
     for tool in ("suricata", "openssl"):
         if not shutil.which(tool):
             sys.exit(f"{tool} is not on the PATH")
+    version = subprocess.run(["suricata", "-V"], capture_output=True, text=True).stdout.strip().replace("This is ", "")
     work = Path(tempfile.mkdtemp(prefix="td-suricata-"))
     define_cases(work)
     build_pcap(work / "cases.pcap")
-    files = sorted(ROOT.glob("*/**/suricata/*.rules"))
-    (work / "all.rules").write_text("\n".join(p.read_text(encoding="utf-8") for p in files), encoding="utf-8")
-    written = {int(s) for p in files if not p.name.endswith("-ip.rules") for s in re.findall(r"\bsid:(\d+);", p.read_text(encoding="utf-8"))}
-    r = subprocess.run(["suricata", "-r", str(work / "cases.pcap"), "-S", str(work / "all.rules"), "-l", str(work), "-k", "none",
-                        "--init-errors-fatal", "--set", "vars.address-groups.HOME_NET=[10.0.0.0/8]",
-                        # A packaged Suricata service may already hold the command socket; a pcap run does not need one.
-                        "--set", "unix-command.enabled=no"], capture_output=True, text=True)
-    if r.returncode:
-        sys.exit("suricata failed to load the rules or read the pcap:\n" + r.stdout[-3000:] + r.stderr[-3000:])
+    datasets = ROOT / "feeds" / "suricata"
+    files = [p for p in sorted(ROOT.glob("*/**/suricata/*.rules")) if p.parent != datasets]
+    (work / "main").mkdir()
+    (work / "main" / "all.rules").write_text("\n".join(p.read_text(encoding="utf-8") for p in files), encoding="utf-8")
+    shutil.copytree(datasets, work / "datasets")          # the dataset rules load their lists from their own directory
+    rule_files = {"main": work / "main" / "all.rules", "datasets": work / "datasets" / "agentic-datasets.rules"}
+    # A noalert rule only sets a bit for another rule to read, so it has no alert of its own to wait for.
+    written = {int(m.group(1)) for p in files + [rule_files["datasets"]] if not p.name.endswith("-ip.rules")
+               for line in p.read_text(encoding="utf-8").splitlines() if "noalert;" not in line for m in [re.search(r"\bsid:(\d+);", line)] if m}
     fired = {}
-    for line in (work / "fast.log").read_text().splitlines():
-        m = re.search(r"\[1:(\d+):\d+\].*\} ([\d.]+):\d+ -> ([\d.]+):\d+", line)
-        if m:
-            for ip in m.group(2, 3):
-                fired.setdefault(ip, set()).add(int(m.group(1)))
+    for name, rules in rule_files.items():
+        r = subprocess.run(["suricata", "-r", str(work / "cases.pcap"), "-S", str(rules), "-l", str(rules.parent), "-k", "none",
+                            "--init-errors-fatal", "--set", "vars.address-groups.HOME_NET=[10.0.0.0/8]",
+                            # One thread, so packets are inspected in the order they were written. With several, two flows of
+                            # one case can be inspected out of order, and the sequence cases depend on which came first.
+                            "--runmode", "single",
+                            # A packaged Suricata service may already hold the command socket; a pcap run does not need one.
+                            "--set", "unix-command.enabled=no"], capture_output=True, text=True)
+        if r.returncode:
+            sys.exit(f"suricata failed to load the {name} rules or read the pcap:\n" + r.stdout[-3000:] + r.stderr[-3000:])
+        fired[name] = {}
+        for line in (rules.parent / "fast.log").read_text().splitlines():
+            m = re.search(r"\[1:(\d+):\d+\].*\} ([\d.]+):\d+ -> ([\d.]+):\d+", line)
+            if m:
+                for ip in m.group(2, 3):
+                    fired[name].setdefault(ip, set()).add(int(m.group(1)))
     failed, seen = 0, set()
     for c in CASES:
-        got = sorted(fired.get(c["ip"], set()))
+        got = sorted(fired[c["rules"]].get(c["ip"], set()))
         seen.update(got)
         if got != c["expect"]:
             failed += 1
@@ -3265,7 +3617,7 @@ def main():
     untested = sorted(written - seen)
     if untested:
         print(f"FAIL rules with no case: {untested}")
-    print(f"{len(CASES)} cases, {len(written)} hand-written rules, {len(seen & written)} fired, {failed} failed")
+    print(f"{len(CASES)} cases, {len(written)} hand-written rules, {len(seen & written)} fired, {failed} failed, on {version}")
     shutil.rmtree(work, ignore_errors=True)
     if failed or untested:
         sys.exit(1)
