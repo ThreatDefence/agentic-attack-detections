@@ -65,9 +65,11 @@ export {
     const console_titles: pattern =
         /<title>(ARTEX|ScopeWeaver|LUCK)[ :\-<]/ &redef;
 
-    ## Text that renamed builds keep: the Japanese title ending, and the description of the Pojun derivative
+    ## Text that renamed builds keep: the Japanese title ending, the stock Chinese page description
+    ## (web/src/i18n/locales/zh-CN.json:575), and the description of the Pojun derivative
     ## (chu0119/Pojun, web/src/config/app-config.ts:13), whose title is only "Console".
     const console_text: pattern =
+        /LLM \xe9\xa9\xb1\xe5\x8a\xa8\xe7\x9a\x84\xe8\x87\xaa\xe4\xb8\xbb\xe6\xb8\x97\xe9\x80\x8f\xe6\xb5\x8b\xe8\xaf\x95\xe7\xb3\xbb\xe7\xbb\x9f\xe6\x8e\xa7\xe5\x88\xb6\xe5\x8f\xb0/ |
         /\xe8\x87\xaa\xe5\xbe\x8b\xe5\x9e\x8b\xe3\x83\x9a\xe3\x83\x8d\xe3\x83\x88\xe3\x83\xac\xe3\x83\xbc\xe3\x82\xb7\xe3\x83\xa7\xe3\x83\xb3\xe3\x83\x86\xe3\x82\xb9\xe3\x83\x88\xe3\x82\xb3\xe3\x83\xb3\xe3\x82\xbd\xe3\x83\xbc\xe3\x83\xab/ |
         /content=\x22Authorized operations console\x22/ &redef;
 
