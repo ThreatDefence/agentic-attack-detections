@@ -9,6 +9,7 @@
   - A rule can still be added for one framework, in its own folder, if a run of the real framework shows a handshake that is its own. The frameworks themselves were not run for this table.
   - CI checks the recordings against Wireshark and Suricata on every run, and that the table and the page are built from them (`tools/build_tls_table.py --check`).
   - Not measured: OpenSSL 3.1 to 3.4 and 3.6 or later, Go on processors without AES hardware, other curl versions, Rust and Java clients.
+- **An `.md5` file next to each Suricata download.** The Suricata package of pfSense has an "MD5 check" option for extra rules that fetches the rules URL with `.md5` added, and it failed with a 404 because releases carried no such file. Each release now has one for every `.rules` file, holding the MD5 hash and nothing else, which is what that package compares. `SHA256SUMS.txt` is unchanged and stays the file to verify a download with. Reported on the Suricata forum.
 
 ## 2.12.0, December 1, 2026
 
