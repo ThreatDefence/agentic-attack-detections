@@ -10,6 +10,7 @@ Validated ARTEX detections by running the real framework in an isolated lab and 
   - Sigma rules `web_artex_norma_user_agent.yml` and `proxy_artex_norma_user_agent.yml`, Medium, matching the whole user agent and not a substring (Sigma's `contains` ignores case, so `Norma/0.4.2 (Android 14)` would have matched), with the backends regenerated into `generated/`. All three map to T1594 (Search Victim-Owned Websites): WebFetch reads pages, it does not guess paths from a list.
   - Medium (not High): other agents built on Norma send the same user agent, so a match is a lead, not proof of ARTEX. This matches the existing Sentinel `norma`/update-check analytics treatment.
 - **Real capture added as a test.** `frameworks/artex/tests/artex-norma-lab-sample.pcap` is real lab-captured `norma/0.4` traffic; `run_network_tests.sh` now replays it and asserts 3800087 fires. New Suricata and Sigma unit cases cover the rule and a near miss.
+- **An `.md5` file next to each Suricata download.** The Suricata package of pfSense has an "MD5 check" option for extra rules that fetches the rules URL with `.md5` added, and it failed with a 404 because releases carried no such file. Each release now has one for every `.rules` file, holding the MD5 hash and nothing else, which is what that package compares. `SHA256SUMS.txt` is unchanged and stays the file to verify a download with. Reported on the Suricata forum.
 
 ## 2.12.0, December 1, 2026
 
