@@ -478,7 +478,7 @@ Provided as is, without warranty. A match is a lead, not a verdict. Absence of a
 
 ## Credits
 
-Started and maintained by [ThreatDefence](https://threatdefence.com), with fixes from [@jack51706](https://github.com/jack51706), [@tridev-tej](https://github.com/tridev-tej), [@Bropdrop](https://github.com/Bropdrop), [@blitzcrieg1](https://github.com/blitzcrieg1) and [@nerdyhacks](https://github.com/nerdyhacks). Background on ARTEX: the [advisory](https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting) and the [source code signals article](https://threatdefence.com/article/artex-source-code-signals-deep-hunting).
+Started and maintained by [ThreatDefence](https://threatdefence.com), with fixes from [@jack51706](https://github.com/jack51706), [@tridev-tej](https://github.com/tridev-tej), [@Bropdrop](https://github.com/Bropdrop), [@blitzcrieg1](https://github.com/blitzcrieg1) and [@nerdyhacks](https://github.com/nerdyhacks). [@juergen2025sys](https://github.com/juergen2025sys) tested the rules inline on Suricata 8 and proposed the guidance for inline use, the datasets, the TLS fingerprint measurements and the rules that count and check order ([#43](https://github.com/ThreatDefence/agentic-attack-detections/issues/43)). Background on ARTEX: the [advisory](https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting) and the [source code signals article](https://threatdefence.com/article/artex-source-code-signals-deep-hunting).
 
 ## History
 
