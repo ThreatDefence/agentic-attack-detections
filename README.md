@@ -372,6 +372,8 @@ suricata-update
 
 In the Suricata package of pfSense, add the same URLs as extra rules. Its "MD5 check" option fetches the URL with `.md5` added, which each release carries, and only downloads the rules again when that hash changes.
 
+On OPNsense the rules URL can be added as a custom rule source, which needs a small metadata XML file because the rule set is not in the `suricata-update` index yet ([#52](https://github.com/ThreatDefence/agentic-attack-detections/issues/52)). This is the setup [@juergen2025sys](https://github.com/juergen2025sys) reported in [#43](https://github.com/ThreatDefence/agentic-attack-detections/issues/43): OPNsense 26.7.10 with Suricata 8.0.8 inline, where the 288 rules of the release at the time loaded with no SID collision against ET Open, Snort and abuse.ch. It has not been tested here.
+
 Up to 2.11.1 the first file held every rule. It now holds the high and medium confidence rules only, so add the other two sources if you want the low-confidence and address rules back. [Running inline (IPS)](#running-inline-ips) says which file is safe to drop from.
 
 ### Suricata datasets
