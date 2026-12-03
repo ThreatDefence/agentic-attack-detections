@@ -129,7 +129,7 @@ The capture is test traffic written from the framework source code and published
 | [AutoCVE](frameworks/autocve) | | | | 2 | | script | |
 | [LuaN1aoAgent](frameworks/luan1aoagent) | | | | 4 | | script | |
 | [AI agent behaviors](behaviors) | 9 | 3 | 10 | 44 | | package | |
-| [General intrusion](general) | 18 | 3 | 16 | | | | |
+| [General intrusion](general) | 18 | 6 | 22 | | | | |
 
 Every rule names its MITRE ATT&CK techniques. [docs/attack-coverage.md](docs/attack-coverage.md) lists them per framework with links to the rules, and [`generated/attack/`](generated/attack) has an ATT&CK Navigator layer per framework and one for everything.
 
@@ -314,6 +314,9 @@ The addresses, with the port and the fingerprint that found each one, are in [`e
 | Servers calling webhook, callback and tunnel services, or downloading from a bare address | KQL hunt, Sigma |
 | Windows system binary names such as svchost.exe running from the wrong folder | Sigma |
 | Unsigned (alg none) tokens sent to a web application | Sigma |
+| Attack tools found on the same hosts as ARTEX and Hermes consoles: the AdaptixC2 beacon's default user agent, its Updater Run key and msimg32.dll in the Templates folder | Sentinel analytics rule, Sigma |
+| The SNOWLIGHT stager fetching VShell, and a Linux process run from memory or named like a kernel worker | Sentinel analytics rule, Sigma |
+| FRP and NPS reverse tunnel clients, by name, configuration file or the arguments a renamed client keeps | Sentinel analytics rule, Sigma |
 | An inside host scanning: 50 refused connections in 10 seconds, or 30 new connections in a minute to outside ports ordinary clients do not use | Suricata |
 | DNS name guessing: one host looking up 50 different names under one domain | Hunt over `eve.json` |
 | Web path guessing: 50 different paths with four in five answered 404, 401 or 403 | Hunt over `eve.json` |

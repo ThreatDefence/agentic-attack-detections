@@ -1,5 +1,5 @@
 {
- "description": "37 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "46 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -43,6 +43,13 @@
    "techniqueID": "T1021.006"
   },
   {
+   "comment": "Sentinel analytics: VShell SNOWLIGHT stager request, or a Linux process run from memory as a kernel worker; Sigma: Process Started From Memory or Posing as a Kernel Worker on Linux",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1036.004"
+  },
+  {
    "comment": "Sigma: Svchost Running Outside the Windows System Folder; Sigma: Windows System Binary Name Running From the Wrong Folder",
    "enabled": true,
    "score": 2,
@@ -78,9 +85,9 @@
    "techniqueID": "T1059"
   },
   {
-   "comment": "Sigma: Web or Database Service Spawns a Shell or Download Tool on Windows",
+   "comment": "Sigma: Run Key Named Updater That Starts PowerShell; Sigma: Web or Database Service Spawns a Shell or Download Tool on Windows",
    "enabled": true,
-   "score": 1,
+   "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1059.001"
   },
@@ -113,6 +120,13 @@
    "techniqueID": "T1071"
   },
   {
+   "comment": "Sentinel analytics: AdaptixC2 default beacon user agent or persistence on a host; Sigma: AdaptixC2 Beacon With the Default HTTP Profile User Agent",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1071.001"
+  },
+  {
    "comment": "KQL hunt: Servers resolving out-of-band testing domains: blind bugs being confirmed against you",
    "enabled": true,
    "score": 1,
@@ -141,9 +155,9 @@
    "techniqueID": "T1087.004"
   },
   {
-   "comment": "KQL hunt: One site probed through hundreds of rotating proxy addresses",
+   "comment": "KQL hunt: One site probed through hundreds of rotating proxy addresses; Sentinel analytics: FRP or NPS reverse tunnel client started on a host; Sigma: FRP or NPS Reverse Tunnel Client Started",
    "enabled": true,
-   "score": 1,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1090.002"
   },
@@ -176,9 +190,9 @@
    "techniqueID": "T1102"
   },
   {
-   "comment": "KQL hunt: Servers calling webhook and tunnel services, or downloading from a bare address",
+   "comment": "KQL hunt: Servers calling webhook and tunnel services, or downloading from a bare address; Sentinel analytics: VShell SNOWLIGHT stager request, or a Linux process run from memory as a kernel worker; Sigma: SNOWLIGHT Stager Fetching a VShell Payload",
    "enabled": true,
-   "score": 1,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1105"
   },
@@ -246,6 +260,13 @@
    "techniqueID": "T1530"
   },
   {
+   "comment": "Sentinel analytics: AdaptixC2 default beacon user agent or persistence on a host; Sigma: Run Key Named Updater That Starts PowerShell",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1547.001"
+  },
+  {
    "comment": "Sentinel analytics: CloudWatch logs searched for secrets; Sigma: CloudWatch Logs Searched for Secrets",
    "enabled": true,
    "score": 2,
@@ -288,9 +309,9 @@
    "techniqueID": "T1567.004"
   },
   {
-   "comment": "KQL hunt: Servers calling webhook and tunnel services, or downloading from a bare address",
+   "comment": "KQL hunt: Servers calling webhook and tunnel services, or downloading from a bare address; Sentinel analytics: FRP or NPS reverse tunnel client started on a host; Sigma: FRP or NPS Reverse Tunnel Client Started",
    "enabled": true,
-   "score": 1,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1572"
   },
@@ -302,9 +323,9 @@
    "techniqueID": "T1573"
   },
   {
-   "comment": "Sigma: Svchost Running Outside the Windows System Folder",
+   "comment": "Sentinel analytics: AdaptixC2 default beacon user agent or persistence on a host; Sigma: Svchost Running Outside the Windows System Folder; Sigma: msimg32.dll Written to the User Templates Folder",
    "enabled": true,
-   "score": 1,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1574.001"
   },
@@ -335,6 +356,13 @@
    "score": 1,
    "showSubtechniques": true,
    "techniqueID": "T1606.001"
+  },
+  {
+   "comment": "Sentinel analytics: VShell SNOWLIGHT stager request, or a Linux process run from memory as a kernel worker; Sigma: Process Started From Memory or Posing as a Kernel Worker on Linux",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1620"
   }
  ],
  "versions": {
