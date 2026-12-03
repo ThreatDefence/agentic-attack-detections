@@ -31,11 +31,11 @@ query: |
           | project TimeGenerated, Signal="default beacon user agent", Host=SourceIP, Detail=strcat(RequestMethod, " ", RequestURL, " to ", DestinationHostName)),
       (DeviceRegistryEvents
           | where ActionType == "RegistryValueSet"
-          | where RegistryKey endswith @"\Software\Microsoft\Windows\CurrentVersion\Run" and RegistryValueName =~ "Updater"
+          | where (RegistryKey endswith @"\Software\Microsoft\Windows\CurrentVersion\Run" or RegistryKey endswith @"\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run") and RegistryValueName =~ "Updater"
           | where RegistryValueData has_any ("powershell", "pwsh")
           | project TimeGenerated, Signal="Run key Updater starting PowerShell", Host=DeviceName, Detail=RegistryValueData),
       (DeviceFileEvents
-          | where ActionType == "FileCreated" and FileName =~ "msimg32.dll"
+          | where ActionType in ("FileCreated", "FileRenamed") and FileName =~ "msimg32.dll"
           | where FolderPath has @"\AppData\Roaming\Microsoft\Windows\Templates\"
           | project TimeGenerated, Signal="msimg32.dll in the Templates folder", Host=DeviceName, Detail=strcat(FolderPath, " written by ", InitiatingProcessFileName))
   | summarize Events=count(), FirstSeen=min(TimeGenerated), Signals=make_set(Signal), Details=make_set(Detail, 10) by Host

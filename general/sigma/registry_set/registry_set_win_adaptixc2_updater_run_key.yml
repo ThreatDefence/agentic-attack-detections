@@ -21,7 +21,9 @@ logsource:
     product: windows
 detection:
     selection_key:
-        TargetObject|endswith: '\Software\Microsoft\Windows\CurrentVersion\Run\Updater'
+        TargetObject|endswith:
+            - '\Software\Microsoft\Windows\CurrentVersion\Run\Updater'
+            - '\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run\Updater'
     selection_ps:
         Details|contains:
             - 'powershell'

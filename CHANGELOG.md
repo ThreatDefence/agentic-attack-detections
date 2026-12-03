@@ -8,6 +8,7 @@
   - **FRP and NPS** ([frp](https://github.com/fatedier/frp), [nps](https://github.com/ehang-io/nps), [CISA AA24-038A](https://www.cisa.gov/news-events/cybersecurity-advisories/aa24-038a)): `frpc` by name or by its configuration file (`frpc.toml`, `.ini`, `.yaml`, `.json`) on the command line, and `npc` or a renamed binary by its `-server=` and `-vkey=` arguments. Medium, since both are also used legitimately. Sentinel: `frp-or-nps-tunnel-client`.
   - Every value can be changed by the operator, so these are leads and a quiet result proves nothing. Each Sigma rule has matches and near misses in `tests/sigma/fixtures/`, and each analytics rule has cases in `tests/kql/fixtures/general/analytics/`.
   - `tools/build_sentinel.py` knows T1090, T1105, T1572, T1574 and T1620 for the tactic check.
+  - Follow-up: the SNOWLIGHT Sigma rule now checks the parameter order and a numeric port with the same regex as the Sentinel rule, so the Splunk and Elastic outputs match no more than Sentinel does. The Updater Run key rules also cover `WOW6432Node`, and the msimg32.dll analytics rule also catches a file renamed into Templates.
 
 ## 2.13.0, December 2, 2026
 

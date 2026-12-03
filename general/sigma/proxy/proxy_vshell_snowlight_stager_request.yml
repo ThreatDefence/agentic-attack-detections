@@ -25,7 +25,9 @@ detection:
             - '&h='
             - '&t='
             - '&p='
-    condition: selection
+    selection_order:
+        c-uri|re: '/\?a=[A-Za-z0-9_]+&h=[^&]+&t=[A-Za-z0-9_]+&p=\d+'
+    condition: all of selection*
 falsepositives:
     - Web applications that happen to use the parameters a, h, t and p in this order. Check the response is a binary
 level: high
