@@ -36,6 +36,7 @@ REPO = "https://github.com/ThreatDefence/agentic-attack-detections"
 KINDS = {"sigma": "Sigma", "sentinel": "Sentinel analytics", "hunt": "KQL hunt", "suricata": "Suricata",
          "yara": "YARA", "zeek": "Zeek notice"}
 TECHNIQUE = attack.TECHNIQUE
+GENERATED_ZEEK = ROOT / "behaviors" / "zeek" / "agentic-behaviors" / "frameworks"
 
 
 def folders():
@@ -102,6 +103,8 @@ def from_yara(fw, base):
 
 def from_zeek(fw, base):
     for path in sorted(base.glob("zeek/**/*.zeek")):
+        if GENERATED_ZEEK in path.parents:
+            continue  # copies of the framework scripts, counted under each framework
         text = path.read_text(encoding="utf-8")
         module = re.search(r"^module (\w+);", text, re.M)
         for block in re.findall(r"redef enum Notice::Type \+= \{(.*?)\}", text, re.S):

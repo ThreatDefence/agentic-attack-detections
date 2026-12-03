@@ -51,6 +51,8 @@ jobs:
           bash frameworks/luan1aoagent/tests/run_zeek_tests.sh
           bash frameworks/cairn/tests/run_zeek_tests.sh
           bash frameworks/hermes/tests/run_zeek_tests.sh
+      - name: Check the framework Zeek scripts in the Zeek package are up to date
+        run: python tools/build_zeek_package.py --check
       - name: Run the nuclei console templates against local test pages
         run: python tests/nuclei/run_tests.py
       - name: Convert Sigma to Splunk, Sentinel and Elastic

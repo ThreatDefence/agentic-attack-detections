@@ -64,4 +64,22 @@ done
 [ "$(count Rotating_Proxy_Probing)" = 2 ] || { echo "MISSING: checks that need no server_nets, with server_nets empty"; fail=1; }
 [ "$(grep -c 'server_nets is empty' "$work/unset/stderr.txt")" = 1 ] || { echo "MISSING: one warning that server_nets is empty"; fail=1; }
 
+# The package loads every framework script too: each framework's sample capture must raise that framework's notices
+# through the package, and loading only behaviors.zeek must leave them out.
+pkg="$PWD/../agentic-behaviors"
+for dir in "$pkg"/frameworks/*/; do
+    name=$(basename "$dir")
+    module=$(sed -n 's/^module \([A-Za-z0-9_]*\);.*/\1/p' "$dir/main.zeek")
+    pcap="$PWD/../../../frameworks/$name/tests/$name-sample.pcap"
+    if [ ! -f "$pcap" ]; then echo "MISSING: a sample capture for $name"; fail=1; continue; fi
+    mkdir "$work/fw-$name" "$work/only-$name"
+    (cd "$work/fw-$name" && zeek -C -r "$pcap" "$pkg" -e "$site" >/dev/null 2>stderr.txt)
+    if [ -s "$work/fw-$name/stderr.txt" ] && grep -v 'server_nets is empty' "$work/fw-$name/stderr.txt" >/dev/null; then
+        echo "UNEXPECTED: zeek wrote to stderr with the whole package on the $name capture"; cat "$work/fw-$name/stderr.txt"; fail=1
+    fi
+    if grep -q "$module::" "$work/fw-$name/notice.log" 2>/dev/null; then echo "package loads: $name"; else echo "MISSING: $module notices through the package"; fail=1; fi
+    (cd "$work/only-$name" && zeek -C -r "$pcap" "$pkg/behaviors.zeek" -e "$site" >/dev/null 2>&1)
+    if grep -q "$module::" "$work/only-$name/notice.log" 2>/dev/null; then echo "UNEXPECTED: behaviors.zeek loaded $name"; fail=1; fi
+done
+
 [ $fail -eq 0 ] && echo PASS || { echo FAIL; exit 1; }

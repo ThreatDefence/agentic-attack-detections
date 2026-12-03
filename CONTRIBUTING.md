@@ -30,6 +30,7 @@ Run these and commit everything they regenerate:
 python3 tools/build_feeds.py           # rebuild feeds/ and the per-framework lists from iocs/indicators.csv
 python3 tools/convert.py               # rebuild generated/ from the Sigma rules
 python3 tools/build_attack.py          # rebuild the ATT&CK coverage page and Navigator layers
+python3 tools/build_zeek_package.py    # copy the framework Zeek scripts into the Zeek package
 python3 tools/validate.py              # Sigma, KQL, Elastic, Splunk, Suricata, YARA, Zeek, feeds
 python3 tests/suricata/run_tests.py    # one flow per Suricata rule
 python3 tests/sigma/run_tests.py       # Sigma rules against test events in tests/sigma/fixtures
