@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Splunk searches work in Enterprise Security** ([#74](https://github.com/ThreatDefence/agentic-attack-detections/issues/74), thanks to joshsolman932). The searches carried ATT&CK annotations but were not correlation searches, raised no notables or risk, and were private to the app, so ES did not list them. Every search now has `action.correlationsearch.enabled` and a label, a notable action (severity from the rule level, security domain from the data source, suppressed per `aad_entity`) and a risk action on `aad_entity`, and the app shares its saved searches to all apps. The Splunk test checks that each search keeps these settings as Splunk stores them. See [Splunk Enterprise Security](deploy/splunk/README.md#splunk-enterprise-security).
+
 - **The Zeek package loads the framework scripts.** `zkg install` used to give only the behavior checks, and the ARTEX, Cairn, CyberStrikeAI, HexStrike, Hermes Agent, AutoCVE and LuaN1aoAgent scripts had to be loaded one by one from their own folders (thanks to Christian on the Zeek forum for asking). The package now loads them all. `@load agentic-attack-detections/behaviors` or `.../frameworks/<framework>` loads only some ([setup](behaviors/zeek/README.md#load-only-some-scripts)). zkg installs only the package folder, so `tools/build_zeek_package.py` copies the scripts into `behaviors/zeek/agentic-behaviors/frameworks/`, and CI fails when the copies are out of date. The package test runs each framework's sample capture through the whole package.
 
 - **Console fingerprints that survive a rename** ([#22](https://github.com/ThreatDefence/agentic-attack-detections/issues/22)).

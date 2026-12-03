@@ -353,6 +353,10 @@ def main():
             techniques = json.loads(entry.get("action.correlationsearch.annotations") or "{}").get("mitre_attack", [])
         except ValueError:
             techniques = None
+        missing = [k for k in ("action.correlationsearch.enabled", "action.correlationsearch.label", "action.notable", "action.risk")
+                   if str(entry.get(k, "")).strip() in ("", "0", "false")]
+        if missing:
+            fail(f"{name}: Enterprise Security needs {missing}")
         if not techniques:
             fail(f"{name}: no ATT&CK techniques in action.correlationsearch.annotations")
         elif attack.problems(techniques):

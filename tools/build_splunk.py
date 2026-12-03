@@ -13,7 +13,9 @@ Reads:
 
 Every search ships disabled and scheduled, carries its ATT&CK techniques in
 action.correlationsearch.annotations, adds aad_framework and aad_entity to its results, and writes what it finds
-to the summary index, which the Agentic Attack Activity dashboard reads. Data sources are chosen in macros.conf:
+to the summary index, which the Agentic Attack Activity dashboard reads. Every search is also a Splunk Enterprise
+Security correlation search (action.correlationsearch.enabled and label) that raises a notable and a risk event on
+aad_entity, and the searches are shared to all apps so ES can see them. Data sources are chosen in macros.conf:
 aad_indexes plus one macro per data source.
 
 Output is deterministic: the same commit gives the same bytes. Needs pySigma and the Splunk backend
@@ -498,7 +500,48 @@ def saved_search_settings(name, s, artex=False):
         out["action.summary_index"] = "1"
         out["action.summary_index._name"] = "summary"
     out["action.correlationsearch.annotations"] = annotations(s["_techniques"])
+    out.update(es_settings(name, out))
     return out
+
+
+# Splunk Enterprise Security lists a saved search as a correlation search only when it carries
+# action.correlationsearch.enabled and a label, and raises a notable and risk for it only through these two actions.
+ES_URGENCY = {2: "informational", 3: "low", 4: "medium", 5: "high", 6: "critical"}
+ES_RISK_SCORE = {"informational": 10, "low": 25, "medium": 50, "high": 75, "critical": 100}
+ES_DOMAIN = {"aad_process": "endpoint", "aad_file": "endpoint", "aad_registry": "endpoint", "aad_hashes": "endpoint",
+             "aad_dns": "network", "aad_proxy": "network", "aad_web": "network", "aad_domains": "network",
+             "aad_network": "network", "aad_azure_signin": "access", "aad_okta": "access", "aad_aws_cloudtrail": "access",
+             "aad_azure_audit": "identity", "aad_azure_activity": "access", "aad_user_agents": "threat"}
+
+
+def es_domain(search):
+    m = re.match(r"\s*`([a-z_]+)`", search)
+    if m and m.group(1) in ES_DOMAIN:
+        return ES_DOMAIN[m.group(1)]
+    return "threat"
+
+
+def es_settings(name, out):
+    severity = ES_URGENCY.get(int(str(out.get("alert.severity", "4")).strip()), "medium")
+    risk = [{"risk_object_field": "aad_entity", "risk_object_type": "system", "risk_score": ES_RISK_SCORE[severity]}]
+    return {
+        "action.correlationsearch.enabled": "1",
+        "action.correlationsearch.label": name,
+        "action.notable": "1",
+        "action.notable.param.rule_title": f"{name} on $aad_entity$",
+        # ES fills $field$ tokens in the notable's description; the full text stays in description.
+        "action.notable.param.rule_description": out["description"].replace("$", ""),
+        "action.notable.param.security_domain": es_domain(out["search"]),
+        "action.notable.param.severity": severity,
+        "action.notable.param.nes_fields": "aad_entity",
+        "action.notable.param.drilldown_name": "Events from $aad_entity$",
+        "action.notable.param.drilldown_search": "`aad_indexes` \"$aad_entity$\"",
+        "action.risk": "1",
+        "action.risk.param._risk": json.dumps(risk, separators=(", ", ": ")),
+        "action.risk.param._risk_message": f"{name} on $aad_entity$",
+        "action.risk.param._risk_score": str(ES_RISK_SCORE[severity]),
+        "action.risk.param.verbose": "0",
+    }
 
 
 def savedsearches():
@@ -521,7 +564,8 @@ def savedsearches():
     text = HEADER.format(repo=REPO) + (
         "# Every search ships disabled. Point the macros in macros.conf at your data, run a search over 30 days to baseline it,\n"
         "# then enable it. Results go to the summary index for the Agentic Attack Activity dashboard and to Triggered Alerts.\n"
-        "# ATT&CK techniques are in action.correlationsearch.annotations, which Splunk Enterprise Security reads.\n\n")
+        "# ATT&CK techniques are in action.correlationsearch.annotations. In Splunk Enterprise Security every search is a\n"
+        "# correlation search that raises a notable and a risk event on aad_entity once it is enabled.\n\n")
     text += "\n".join(stanza(name, s) for _, _, name, s in rows)
     per_fw = {}
     for fw, _, _ in sig + art:
@@ -595,7 +639,7 @@ export = system
 export = none
 
 [savedsearches]
-export = none
+export = system
 """
 
 

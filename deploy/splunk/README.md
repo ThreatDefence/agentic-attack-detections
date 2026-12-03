@@ -29,7 +29,11 @@ Download `agentic-attack-detections-splunk.tgz` from the [latest release](https:
 - Eight hand-written searches from the ARTEX folder that no Sigma rule can express: the ARTEX user agent in any sourcetype, the fixed-rhythm spray, the spray that ends in a sign-in, the user agent family burst, the Cognito sign-up burst, a service principal assigning a role to itself, bulk Key Vault secret reads and the ARTEX indicator sweep over 30 days.
 - Indicator searches for reported addresses, domains (and their subdomains), file hashes and user agents, matched against lookups built from `iocs/indicators.csv`. Indicators past their review date are skipped.
 
-Each search has its ATT&CK techniques in `action.correlationsearch.annotations`, which Splunk Enterprise Security shows. Each one adds `aad_framework` and `aad_entity` (the source address for web, sign-in and cloud events, the machine for endpoint events) to its results.
+Each search has its ATT&CK techniques in `action.correlationsearch.annotations`, which Splunk Enterprise Security shows.
+
+## Splunk Enterprise Security
+
+Every search is a correlation search: it carries `action.correlationsearch.enabled` and `action.correlationsearch.label`, and the app shares its saved searches to all apps (`export = system` in `metadata/default.meta`), so they appear under **Configure > Content > Content Management** in ES. Once enabled, each one raises a notable event (title `<search> on <entity>`, severity from the rule level, security domain from its data source, suppressed per `aad_entity`) and a risk event on `aad_entity` as a `system` object, scored 10, 25, 50, 75 or 100 for informational to critical. Without ES, results still go to the summary index and Triggered Alerts, but Splunk logs `Alert action "notable" not found` and the same for `risk` in `_internal` each time an enabled search fires. To keep the log clean on a Splunk without ES, clear the two actions in a `local/savedsearches.conf` (`action.notable = 0`, `action.risk = 0` under `[default]`). Each one adds `aad_framework` and `aad_entity` (the source address for web, sign-in and cloud events, the machine for endpoint events) to its results.
 
 ## Dashboard
 
