@@ -367,6 +367,32 @@ def define_cases(work):
     http("near miss: /projects on an ordinary site", [], get("/projects", host="10.2.0.5:8000"), port=8000,
          response=ok('[{"id":1,"title":"Website","status":"active"}]', ctype="application/json"))
 
+    # The head of cairn/src/cairn/server/static/index.html at 8e7e0ea, with the title changed as renamed builds do.
+    cairn_head = ('<html lang="en"><head><meta charset="UTF-8"><title>{title}</title>'
+                  '<script src="/static/vendor/cytoscape.min.js"></script><script src="/static/vendor/cytoscape-elk.js"></script>'
+                  '<script defer src="/static/vendor/alpine.min.js"></script>{style}</head><body></body></html>')
+    beacon = '<style>.reason-beacon::after { animation: reasonBeaconPulse 1.8s ease-out infinite; }</style>'
+    uvicorn = "server: uvicorn\r\n"
+    http("cairn console page under its own title", [3801005, 3801006], get("/", host="10.2.0.5:8000"), client="int", port=8000,
+         response=ok(cairn_head.format(title="Cairn", style=beacon), headers=uvicorn))
+    http("renamed cairn console page (titled Zero)", [3801005, 3801006], get("/", host="10.2.0.5:8000"), client="int", port=8000,
+         response=ok(cairn_head.format(title="Zero", style=beacon), headers=uvicorn))
+    http("renamed cairn console behind nginx, beacon animation only", [3801005], get("/"), client="int", port=443,
+         response=ok(cairn_head.format(title="Zero", style=beacon), headers="Server: nginx\r\n"))
+    http("renamed cairn console without the animation, scripts and uvicorn", [3801006], get("/"), client="int", port=8000,
+         response=ok(cairn_head.format(title="Workbench", style=""), headers=uvicorn))
+    http("cairn console under its Chinese name", [3801007], get("/"), client="int", port=443,
+         response=ok("<html><head><title>\u884d\u8ff9 \u00b7 \u81ea\u4e3b\u63a2\u7d22\u5de5\u4f5c\u53f0</title></head></html>"))
+    http("near miss: another cytoscape app with alpine on uvicorn", [], get("/"), client="int", port=8000,
+         response=ok('<html><head><title>Graph</title><script src="/assets/cytoscape-elk.js"></script>'
+                     '<script src="/assets/alpine.min.js"></script></head></html>', headers=uvicorn))
+    http("near miss: the vendored scripts behind another server", [], get("/"), client="int", port=8000,
+         response=ok(cairn_head.format(title="Graph", style=""), headers="Server: nginx\r\n"))
+    http("near miss: a page that names the animation without the graph", [], get("/blog"), client="int",
+         response=ok("<html><body>The reasonBeaconPulse keyframes are a nice touch.</body></html>"))
+    http("near miss: 衍迹 in a page body, not the title", [], get("/news"), client="int",
+         response=ok("<html><head><title>News</title></head><body>\u884d\u8ff9</body></html>"))
+
     case("cairn console auto-generated certificate", [3801004], client="int", server="ext", port=443, request=client_hello("203.0.113.9"),
          response=server_cert(make_cert(work, "cairn", "/CN=Cairn auto-generated TLS certificate")))
     case("near miss: another auto-generated certificate", [], client="int", server="ext", port=443, request=client_hello("203.0.113.9"),

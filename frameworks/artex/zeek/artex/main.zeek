@@ -65,6 +65,13 @@ export {
     const console_titles: pattern =
         /<title>(ARTEX|ScopeWeaver|LUCK)[ :\-<]/ &redef;
 
+    ## Title endings that renamed builds keep when they change the name, in English, Chinese and Korean
+    ## (source-code-signals.md:45,47; Suricata 3800081-3800083). Matched at the end of the title only.
+    const console_title_endings: pattern =
+        /(?i:Autonomous Penetration Testing Console)<\/title>/ |
+        /\xe8\x87\xaa\xe4\xb8\xbb\xe6\xb8\x97\xe9\x80\x8f\xe6\xb5\x8b\xe8\xaf\x95\xe6\x8e\xa7\xe5\x88\xb6\xe5\x8f\xb0<\/title>/ |
+        /\xec\x9e\x90\xec\x9c\xa8 \xec\xb9\xa8\xed\x88\xac \xed\x85\x8c\xec\x8a\xa4\xed\x8a\xb8 \xec\xbd\x98\xec\x86\x94<\/title>/ &redef;
+
     ## Text that renamed builds keep: the Japanese title ending, the stock Chinese page description
     ## (web/src/i18n/locales/zh-CN.json:575), and the description of the Pojun derivative
     ## (chu0119/Pojun, web/src/config/app-config.ts:13), whose title is only "Console".
@@ -138,7 +145,7 @@ event http_entity_data(c: connection, is_orig: bool, length: count, data: string
     if ( is_orig )
         return;
 
-    if ( console_titles in data || console_text in data )
+    if ( console_titles in data || console_title_endings in data || console_text in data )
         raise(c, Console_Page, fmt("ARTEX console page served by %s:%s", c$id$resp_h, c$id$resp_p),
               cat(c$id$resp_h, ":", c$id$resp_p));
     }

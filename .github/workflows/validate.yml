@@ -49,6 +49,10 @@ jobs:
           bash frameworks/hexstrike/tests/run_zeek_tests.sh
           bash frameworks/autocve/tests/run_zeek_tests.sh
           bash frameworks/luan1aoagent/tests/run_zeek_tests.sh
+          bash frameworks/cairn/tests/run_zeek_tests.sh
+          bash frameworks/hermes/tests/run_zeek_tests.sh
+      - name: Run the nuclei console templates against local test pages
+        run: python tests/nuclei/run_tests.py
       - name: Convert Sigma to Splunk, Sentinel and Elastic
         run: python tools/convert.py
       - name: Check generated conversions are committed
