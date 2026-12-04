@@ -3,7 +3,7 @@
   "contentVersion": "1.0.0.0",
   "metadata": {
     "title": "Agentic attack detections for Microsoft Sentinel: everything",
-    "description": "77 analytics rules, 198 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
+    "description": "78 analytics rules, 198 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
   },
   "parameters": {
     "workspace": {
@@ -146,6 +146,72 @@
             "groupByCustomDetails": []
           }
         }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "670523e2-5877-540e-8aab-51774815e7ab",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Three ATT&CK tactics on one host, account or address in 15 minutes",
+        "description": "Alerts from three or more different rules, covering three or more ATT&CK tactics, name the same host, account or IP address, and all their activity fits in one 15-minute window. A person working by hand rarely moves from the first probe to credentials and on to the next system this fast. An agent does, and Microsoft calls that speed the most durable signal of its ARTEX cases. The rule reads SecurityAlert, so it counts the alerts of every rule and product in the workspace and needs no framework name. It only counts an alert whose own activity (StartTime to EndTime) is 15 minutes or shorter, so alerts from rules that summarize an hour of events without keeping TimeGenerated are left out.\nAgentic attack detections by ThreatDefence (AI agent behavior): https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let Window = 15m;\nlet Step = 5m;\nlet MinTactics = 3;\nlet MinRules = 3;\nSecurityAlert\n| where AlertName != \"Three ATT&CK tactics on one host, account or address in 15 minutes\"\n| where isnotempty(Tactics) and isnotempty(Entities)\n| summarize arg_max(TimeGenerated, *) by SystemAlertId\n| extend FirstActivity = coalesce(StartTime, TimeGenerated)\n| extend LastActivity = coalesce(EndTime, FirstActivity)\n| where LastActivity - FirstActivity <= Window\n| mv-expand Entity = todynamic(Entities)\n| extend EntityType = tolower(tostring(Entity.Type))\n| extend EntityName = case(\n    EntityType == \"host\", tolower(tostring(Entity.HostName)),\n    EntityType == \"account\", tolower(strcat(tostring(Entity.Name), iff(isnotempty(tostring(Entity.UPNSuffix)), strcat(\"@\", tostring(Entity.UPNSuffix)), \"\"))),\n    EntityType == \"ip\", tostring(Entity.Address),\n    \"\")\n| where isnotempty(EntityName) and EntityName != \"@\"\n| mv-expand Tactic = split(replace_string(Tactics, \" \", \"\"), \",\") to typeof(string)\n| where isnotempty(Tactic) and Tactic != \"Unknown\"\n// Windows start every five minutes. An alert counts for each window that holds all of its activity.\n| mv-expand WindowStart = range(bin(FirstActivity, Step) - (Window - Step), bin(FirstActivity, Step), Step) to typeof(datetime)\n| where LastActivity < WindowStart + Window\n| summarize TacticsSeen = make_set(Tactic), Rules = dcount(AlertName), Alerts = make_set(AlertName, 20), Products = make_set(ProductName, 10),\n            FirstActivity = min(FirstActivity), LastActivity = max(LastActivity), NewestAlert = max(TimeGenerated)\n    by EntityType, EntityName, WindowStart\n| extend TacticCount = array_length(TacticsSeen)\n| where TacticCount >= MinTactics and Rules >= MinRules\n// Report a chain once: only when one of its alerts arrived since the last run (15 minutes, plus the five minutes Sentinel waits).\n| where NewestAlert > ago(20m)\n| summarize arg_max(TacticCount, *) by EntityType, EntityName\n| extend HostName = iff(EntityType == \"host\", EntityName, \"\"), AccountName = iff(EntityType == \"account\", EntityName, \"\"), IPAddress = iff(EntityType == \"ip\", EntityName, \"\")\n| project EntityType, EntityName, TacticCount, TacticsSeen, Rules, Alerts, Products, FirstActivity, LastActivity, NewestAlert, HostName, AccountName, IPAddress",
+        "queryFrequency": "PT15M",
+        "queryPeriod": "PT4H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [],
+        "techniques": [],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        },
+        "entityMappings": [
+          {
+            "entityType": "Host",
+            "fieldMappings": [
+              {
+                "identifier": "HostName",
+                "columnName": "HostName"
+              }
+            ]
+          },
+          {
+            "entityType": "Account",
+            "fieldMappings": [
+              {
+                "identifier": "Name",
+                "columnName": "AccountName"
+              }
+            ]
+          },
+          {
+            "entityType": "IP",
+            "fieldMappings": [
+              {
+                "identifier": "Address",
+                "columnName": "IPAddress"
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -9060,7 +9126,7 @@
   "outputs": {
     "analyticsRules": {
       "type": "int",
-      "value": 77
+      "value": 78
     },
     "huntingQueries": {
       "type": "int",

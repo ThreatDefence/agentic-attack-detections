@@ -28,8 +28,9 @@ Download `agentic-attack-detections-splunk.tgz` from the [latest release](https:
 - Every Sigma rule in the repository, converted to SPL on CIM field names: `process`, `process_path`, `parent_process_path`, `file_path`, `registry_path`, `query`, `url`, `uri_path`, `uri_query` and `http_user_agent`. Cloud rules keep the JSON field names the AWS, Microsoft and Okta add-ons extract.
 - Eight hand-written searches from the ARTEX folder that no Sigma rule can express: the ARTEX user agent in any sourcetype, the fixed-rhythm spray, the spray that ends in a sign-in, the user agent family burst, the Cognito sign-up burst, a service principal assigning a role to itself, bulk Key Vault secret reads and the ARTEX indicator sweep over 30 days.
 - Indicator searches for reported addresses, domains (and their subdomains), file hashes and user agents, matched against lookups built from `iocs/indicators.csv`. Indicators past their review date are skipped.
+- One search over the results of the others, `AI agent behaviors - Three ATT&CK tactics on one entity in 15 minutes`. It reads the summary index and fires when three or more searches, of three or more ATT&CK tactics, named the same `aad_entity` with events inside one 15-minute window. The lookup `aad_search_tactics` gives it each search's tactics: the ones the rule names, or its technique's only tactic. It only sees searches that are enabled, runs hourly like the rest, and reports a chain in the run after its newest result was written.
 
-Each search has its ATT&CK techniques in `action.correlationsearch.annotations`, which Splunk Enterprise Security shows.
+Each search has its ATT&CK techniques in `action.correlationsearch.annotations`, which Splunk Enterprise Security shows. The search over the others has none of its own.
 
 ## Splunk Enterprise Security
 

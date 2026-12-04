@@ -96,7 +96,7 @@ def check_kql():
 
 def check_elastic():
     ids = []
-    for p in sorted(ROOT.glob("frameworks/*/elastic/rules/*.toml")):
+    for p in sorted([*ROOT.glob("frameworks/*/elastic/rules/*.toml"), *ROOT.glob("behaviors/elastic/rules/*.toml")]):
         d = tomllib.loads(p.read_text(encoding="utf-8"))
         ids.append(d["rule"]["rule_id"])
     if len(ids) != len(set(ids)):

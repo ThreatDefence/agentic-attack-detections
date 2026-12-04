@@ -12,11 +12,13 @@ made from each branch of the rule's condition and a near miss for each. The Sigm
 should match; the search must agree on every event. Searches that aggregate (correlations, the hand-written ARTEX
 searches) must run without an error. The indicator searches must find planted addresses, domains, hashes and user
 agents, skip expired indicators and near misses, and the summary index must receive the results the dashboard reads.
+The chain search (three searches of three ATT&CK tactics on one entity in 15 minutes) runs over planted summary rows.
 
 Exit status is non-zero on any failure.
 """
 import argparse
 import copy
+import csv
 import ipaddress
 import json
 import os
@@ -196,6 +198,47 @@ def stanza_search(conf, name):
     return conf[name]["search"].replace("\n", " ")
 
 
+def chain_cases(sp):
+    """The chain search over planted summary rows: its own search with the line that reads index=summary replaced by
+    rows made here. Each row is entity, search, minutes since the event, minutes since the row was written."""
+    lookup = ROOT / "deploy" / "splunk" / build_splunk.APP / "lookups" / "aad_search_tactics.csv"
+    with open(lookup, newline="", encoding="utf-8") as f:
+        tactics = {r["search_name"]: r["tactics"].split() for r in csv.DictReader(f)
+                   if not re.search(r'[|;"\\]', r["search_name"])}
+    single = {}
+    for name, t in sorted(tactics.items()):
+        if len(t) == 1:
+            single.setdefault(t[0], []).append(name)
+    by_count = sorted(single, key=lambda t: (-len(single[t]), t))
+    a, b, c = (single[t][0] for t in by_count[:3])
+    same = single[by_count[0]][:3]
+    two = next(n for n, t in sorted(tactics.items()) if len(t) == 2)
+    third = next(single[t][0] for t in by_count if t not in tactics[two])
+    cases = {
+        "chain": (True, [(a, 40, 10), (b, 35, 10), (c, 30, 10)]),
+        "over-three-hours": (False, [(a, 200, 10), (b, 120, 10), (c, 30, 10)]),
+        "one-tactic": (False, [(same[0], 40, 10), (same[1], 35, 10), (same[2], 30, 10)]),
+        "two-searches": (False, [(two, 40, 10), (third, 35, 10)]),
+        "reported-before": (False, [(a, 150, 120), (b, 145, 120), (c, 140, 120)]),
+        "row-written-again": (False, [(a, 150, 120), (b, 145, 120), (c, 140, 120), (c, 140, 10)]),
+    }
+    rows = [f"aad-{case}|{name}|{event * 60}|{written * 60}" for case, (_, items) in cases.items() for name, event, written in items]
+    rows += [f"aad-other-{i}|{name}|{1800 + i * 60}|600" for i, name in enumerate((a, b, c))]
+    head = ('| makeresults | eval row=split("' + ";".join(rows) + '", ";") | mvexpand row | eval f=split(row, "|") '
+            '| eval aad_entity=mvindex(f, 0), search_name=mvindex(f, 1), _time=now()-tonumber(mvindex(f, 2)), '
+            '_indextime=now()-tonumber(mvindex(f, 3)) | fields - row f')
+    res, msgs = sp.search((head + "\n" + build_splunk.CHAIN_TAIL).replace("\n", " "), earliest="-4h")
+    if msgs:
+        fail(f"{build_splunk.CHAIN_NAME}: {msgs}")
+    found = {r.get("aad_entity") for r in res}
+    for case, (expected, _) in cases.items():
+        if (f"aad-{case}" in found) != expected:
+            fail(f"{build_splunk.CHAIN_NAME}: case {case} should {'be' if expected else 'not be'} reported, results {res}")
+    if any(e.startswith("aad-other-") for e in found if e):
+        fail(f"{build_splunk.CHAIN_NAME}: three searches on three different entities were reported as one chain")
+    print(f"chain search: {len(cases) + 1} cases checked, tactics {by_count[:3]}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--url", default="https://localhost:8089")
@@ -358,13 +401,17 @@ def main():
                    if str(entry.get(k, "")).strip() in ("", "0", "false")]
         if missing:
             fail(f"{name}: Enterprise Security needs {missing}")
-        if not techniques:
+        if name == build_splunk.CHAIN_NAME:
+            if techniques:  # it counts the tactics of the other searches and has no technique of its own
+                fail(f"{name}: carries techniques {techniques}, so it would count itself")
+        elif not techniques:
             fail(f"{name}: no ATT&CK techniques in action.correlationsearch.annotations")
         elif attack.problems(techniques):
             fail(f"{name}: {attack.problems(techniques)}")
         else:
             pinned += 1
-    print(f"att&ck: {pinned} of {len(conf)} saved searches carry techniques from ATT&CK {attack.version()}")
+    print(f"att&ck: {pinned} of {len(conf) - 1} saved searches carry techniques from ATT&CK {attack.version()} (the chain search has none)")
+    chain_cases(sp)
     # The search stays enabled until its actions have run: Splunk drops the alert of a search disabled meanwhile.
     targets = ["Indicators - Reported user agents", "ARTEX - User agent naming ARTEX in any source"]
     paths = [base + urllib.parse.quote(t, safe="") for t in targets]

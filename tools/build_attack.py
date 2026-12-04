@@ -60,8 +60,14 @@ def from_sigma(fw, base):
         yield entry(fw, "sigma", doc.get("title") or path.stem, path, techniques, tactics)
 
 
+# Rules that read the alerts of other rules and carry no technique of their own. They are left out of the coverage.
+OVER_ALERTS = {"behaviors/sentinel/analytics/three-attack-tactics-on-one-entity-in-15-minutes.yaml"}
+
+
 def from_sentinel(fw, base):
     for path in sorted(base.glob("sentinel/analytics/*.yaml")):
+        if path.relative_to(ROOT).as_posix() in OVER_ALERTS:
+            continue
         doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         yield entry(fw, "sentinel", doc.get("name") or path.stem, path, doc.get("relevantTechniques") or [])
 
