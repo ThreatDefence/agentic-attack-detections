@@ -82,5 +82,6 @@ The range requested for this project is full, so frameworks added from November 
 | Deadend CLI | 3813420 to 3813439 |
 | Ares | 3813440 to 3813459 |
 | Offensive prompt packs (no Suricata rules) | 3817300 to 3817319 |
+| exploit_agent (no Suricata rules) | 3813460 to 3813479 |
 
-3813460 to 3813499, 3817320 to 3817399 and 3817800 to 3817899 stay free for further blocks of 20.
+3813480 to 3813499, 3817320 to 3817399 and 3817800 to 3817899 stay free for further blocks of 20.

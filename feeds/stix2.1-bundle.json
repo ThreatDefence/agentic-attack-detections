@@ -1,6 +1,6 @@
 {
  "type": "bundle",
- "id": "bundle--f3b1c619-8b65-5d6b-b636-09492610fdbf",
+ "id": "bundle--248f5488-52ec-5306-bb48-d56b81c223b4",
  "objects": [
   {
    "type": "identity",
@@ -1404,6 +1404,20 @@
     "ok-helloworld/vibe-pentest"
    ],
    "description": "Four projects that ship no agent code but turn a coding agent (Claude Code, Codex and others) into an attack tool with skill files, subagent definitions or a jailbreak system prompt; detectable by their installed files only.",
+   "tool_types": [
+    "exploitation",
+    "vulnerability-scanning"
+   ]
+  },
+  {
+   "type": "tool",
+   "spec_version": "2.1",
+   "id": "tool--7e6ddc71-76f3-58e1-9f60-e344f4b609b6",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "name": "exploit_agent",
+   "aliases": [],
+   "description": "Multi-agent vulnerability research and weaponization tool that Google's GTIG found on an exposed staging server (November 16, 2026): it compares web application code before and after a patch, drafts an exploit and runs it without a person. No public code; known from two comment strings in its environment file.",
    "tool_types": [
     "exploitation",
     "vulnerability-scanning"

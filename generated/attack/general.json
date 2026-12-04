@@ -1,5 +1,5 @@
 {
- "description": "46 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "49 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -27,6 +27,13 @@
    "score": 1,
    "showSubtechniques": true,
    "techniqueID": "T1003.006"
+  },
+  {
+   "comment": "KQL hunt: Commands reading several kinds of secret files",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1003.008"
   },
   {
    "comment": "KQL hunt: Kerberos user enumeration and SMB or WinRM fan-out from one address",
@@ -111,6 +118,13 @@
    "score": 1,
    "showSubtechniques": true,
    "techniqueID": "T1069.003"
+  },
+  {
+   "comment": "KQL hunt: Short-lived web shells with numbered names",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1070.004"
   },
   {
    "comment": "KQL hunt: A server calls back to the address that was probing it; KQL hunt: One host calling one outside server at a steady interval",
@@ -239,9 +253,9 @@
    "techniqueID": "T1505.001"
   },
   {
-   "comment": "KQL hunt: Scripts written into web directories; KQL hunt: Web and database services starting shells and download tools; Sigma: Web or Database Service Spawns a Shell or Download Tool on Linux; Sigma: Web or Database Service Spawns a Shell or Download Tool on Windows",
+   "comment": "KQL hunt: Scripts written into web directories; KQL hunt: Short-lived web shells with numbered names; KQL hunt: Web and database services starting shells and download tools; Sigma: Web or Database Service Spawns a Shell or Download Tool on Linux; Sigma: Web or Database Service Spawns a Shell or Download Tool on Windows",
    "enabled": true,
-   "score": 4,
+   "score": 5,
    "showSubtechniques": true,
    "techniqueID": "T1505.003"
   },
@@ -274,11 +288,18 @@
    "techniqueID": "T1552"
   },
   {
-   "comment": "KQL hunt: Configuration and backup file theft, and probes of internet-facing WSUS servers; Sentinel analytics: Configuration or backup file served to an external address during probing",
+   "comment": "KQL hunt: Commands reading several kinds of secret files; KQL hunt: Configuration and backup file theft, and probes of internet-facing WSUS servers; Sentinel analytics: Configuration or backup file served to an external address during probing",
    "enabled": true,
-   "score": 2,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1552.001"
+  },
+  {
+   "comment": "KQL hunt: Commands reading several kinds of secret files",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1552.004"
   },
   {
    "comment": "KQL hunt: Bulk Key Vault secret reads",
@@ -337,16 +358,16 @@
    "techniqueID": "T1580"
   },
   {
-   "comment": "KQL hunt: One site probed through hundreds of rotating proxy addresses",
+   "comment": "KQL hunt: One client sweeping many paths in a minute; KQL hunt: One site probed through hundreds of rotating proxy addresses",
    "enabled": true,
-   "score": 1,
+   "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1595.002"
   },
   {
-   "comment": "KQL hunt: Configuration and backup file theft, and probes of internet-facing WSUS servers",
+   "comment": "KQL hunt: Configuration and backup file theft, and probes of internet-facing WSUS servers; KQL hunt: One client sweeping many paths in a minute",
    "enabled": true,
-   "score": 1,
+   "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1595.003"
   },

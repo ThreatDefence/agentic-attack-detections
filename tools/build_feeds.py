@@ -376,6 +376,10 @@ FRAMEWORKS = {
         "aliases": ["SnailSploit/Claude-Red", "0xSteph/pentest-ai-agents", "chAng-L19/codex-redteam-mode", "ok-helloworld/vibe-pentest"],
         "description": "Four projects that ship no agent code but turn a coding agent (Claude Code, Codex and others) into an attack tool with skill files, subagent definitions or a jailbreak system prompt; detectable by their installed files only.",
         "own_actor": "Prompt pack users"},
+    "exploit-agent": {"name": "exploit_agent", "sid": 3813476, "created": "2026_12_04",
+        "aliases": [],
+        "description": "Multi-agent vulnerability research and weaponization tool that Google's GTIG found on an exposed staging server (November 16, 2026): it compares web application code before and after a patch, drafts an exploit and runs it without a person. No public code; known from two comment strings in its environment file.",
+        "own_actor": "exploit_agent operators"},
 }
 ZEEK_TYPES = {"ipv4": "Intel::ADDR", "ipv6": "Intel::ADDR", "md5": "Intel::FILE_HASH", "domain": "Intel::DOMAIN", "user_agent": "Intel::SOFTWARE", "sha256": "Intel::FILE_HASH", "url": "Intel::URL"}
 

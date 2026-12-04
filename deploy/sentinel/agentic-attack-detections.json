@@ -3,7 +3,7 @@
   "contentVersion": "1.0.0.0",
   "metadata": {
     "title": "Agentic attack detections for Microsoft Sentinel: everything",
-    "description": "78 analytics rules, 198 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
+    "description": "78 analytics rules, 201 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
   },
   "parameters": {
     "workspace": {
@@ -3922,7 +3922,7 @@
       "properties": {
         "category": "Hunting Queries",
         "displayName": "Service principal secret guessing followed by a success (general)",
-        "query": "// Service principal secret guessing followed by a success\n// Agentic attack detections by ThreatDefence (general intrusion behavior, first written for ARTEX). Source: https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting\n// ATT&CK: T1110.001 (Brute Force: Password Guessing), T1078.004 (Valid Accounts: Cloud Accounts)\n// Example hunt for Microsoft Sentinel. Test and baseline before alerting.\n// Storm-0940's agents signed in as compromised applications. A source that fails with invalid client secrets\n// (AADSTS7000215) or expired secrets (AADSTS7000222) and then succeeds, or that signs in as three or more\n// service principals, is worth a look.\n\nAADServicePrincipalSignInLogs\n| where TimeGenerated > ago(14d)\n| summarize Failures=countif(ResultType in (\"7000215\", \"7000222\")), Successes=countif(ResultType == \"0\"),\n    ServicePrincipals=dcount(ServicePrincipalId), Apps=make_set(ServicePrincipalName, 20),\n    Resources=make_set(ResourceDisplayName, 20), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated)\n    by IPAddress\n| where (Failures > 0 and Successes > 0) or ServicePrincipals >= 3\n| order by ServicePrincipals desc, Failures desc",
+        "query": "// Service principal secret guessing followed by a success\n// Agentic attack detections by ThreatDefence (general intrusion behavior, first written for ARTEX). Source: https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting\n// ATT&CK: T1110.001 (Brute Force: Password Guessing), T1078.004 (Valid Accounts: Cloud Accounts)\n// Example hunt for Microsoft Sentinel. Test and baseline before alerting.\n// Storm-0940's agents signed in as compromised applications. A source that fails with invalid client secrets\n// (AADSTS7000215) or expired secrets (AADSTS7000222) and then succeeds, or that signs in as three or more\n// service principals, is worth a look.\n// Reported by: Microsoft (https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/), whose hunt of November 25, 2026 keeps an address that signs in to three or more\n// applications in one hour with both failures and successes.\n\nAADServicePrincipalSignInLogs\n| where TimeGenerated > ago(14d)\n| summarize Failures=countif(ResultType in (\"7000215\", \"7000222\")), Successes=countif(ResultType == \"0\"),\n    ServicePrincipals=dcount(ServicePrincipalId), Apps=make_set(ServicePrincipalName, 20),\n    Resources=make_set(ResourceDisplayName, 20), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated)\n    by IPAddress\n| where (Failures > 0 and Successes > 0) or ServicePrincipals >= 3\n| order by ServicePrincipals desc, Failures desc",
         "version": 2,
         "tags": [
           {
@@ -3951,7 +3951,7 @@
       "properties": {
         "category": "Hunting Queries",
         "displayName": "Applications changing their own access (general)",
-        "query": "// Applications changing their own access\n// Agentic attack detections by ThreatDefence (general intrusion behavior, first written for ARTEX). Source: https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting\n// ATT&CK: T1098.001 (Account Manipulation: Additional Cloud Credentials), T1098.003 (Account Manipulation: Additional Cloud Roles)\n// Example hunt for Microsoft Sentinel and Defender XDR advanced hunting. Test and baseline before alerting.\n// Storm-0940's agents added credentials to applications and one application assigned itself Global Administrator.\n// Check every row against a change record. Automation accounts will appear here, so build a list of the ones you expect.\n\n// Example: credential additions and role or permission grants made by an application, not a person\nAuditLogs\n| where TimeGenerated > ago(30d)\n| where OperationName in (\"Add service principal credentials\", \"Add member to role\", \"Add app role assignment to service principal\")\n    or OperationName has \"Certificates and secrets management\"\n| extend ActorApp = tostring(InitiatedBy.app.displayName), ActorSpId = tostring(InitiatedBy.app.servicePrincipalId)\n| where isnotempty(ActorSpId)\n| extend Target = tostring(TargetResources[0].displayName), TargetId = tostring(TargetResources[0].id)\n| extend SelfChange = ActorSpId == TargetId\n| project TimeGenerated, OperationName, ActorApp, ActorSpId, Target, TargetId, SelfChange, Result\n| order by TimeGenerated asc",
+        "query": "// Applications changing their own access\n// Agentic attack detections by ThreatDefence (general intrusion behavior, first written for ARTEX). Source: https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting\n// ATT&CK: T1098.001 (Account Manipulation: Additional Cloud Credentials), T1098.003 (Account Manipulation: Additional Cloud Roles)\n// Example hunt for Microsoft Sentinel and Defender XDR advanced hunting. Test and baseline before alerting.\n// Storm-0940's agents added credentials to applications and one application assigned itself Global Administrator.\n// Check every row against a change record. Automation accounts will appear here, so build a list of the ones you expect.\n// Reported by: Microsoft (https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/), whose hunt of November 25, 2026 keeps an identity that changes an application's\n// credentials and assigns a role within one hour.\n\n// Example: credential additions and role or permission grants made by an application, not a person\nAuditLogs\n| where TimeGenerated > ago(30d)\n| where OperationName in (\"Add service principal credentials\", \"Add member to role\", \"Add app role assignment to service principal\")\n    or OperationName has \"Certificates and secrets management\"\n| extend ActorApp = tostring(InitiatedBy.app.displayName), ActorSpId = tostring(InitiatedBy.app.servicePrincipalId)\n| where isnotempty(ActorSpId)\n| extend Target = tostring(TargetResources[0].displayName), TargetId = tostring(TargetResources[0].id)\n| extend SelfChange = ActorSpId == TargetId\n| project TimeGenerated, OperationName, ActorApp, ActorSpId, Target, TargetId, SelfChange, Result\n| order by TimeGenerated asc",
         "version": 2,
         "tags": [
           {
@@ -4096,7 +4096,7 @@
       "properties": {
         "category": "Hunting Queries",
         "displayName": "Web and database services starting shells and download tools (general)",
-        "query": "// Web and database services starting shells and download tools\n// Agentic attack detections by ThreatDefence (general intrusion behavior, first written for ARTEX). Source: https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting\n// ATT&CK: T1505.003 (Server Software Component: Web Shell), T1190 (Exploit Public-Facing Application), T1059 (Command and Scripting Interpreter)\n// Example hunt for Microsoft Sentinel and Defender XDR advanced hunting. Test and baseline before alerting.\n// Reported by: Google Threat Intelligence Group (https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks),\n// Microsoft (https://www.microsoft.com/en-us/security/blog/2026/11/06/artex-abuse-expands-as-cybercriminals-target-financial-sector/)\n// and, for SQL Server, Fortinet (https://www.fortinet.com/blog/threat-research/t-sql-being-abused-to-deliver-malware-on-compromised-ms-sql-servers).\n// A web shell, a command injection flaw and a database that can run operating system commands all look the same in process data: the service starts a shell.\n// The threshold of five different commands in ten minutes picks out the agent's trial and error. Lower it to find a single careful command.\n\n// Example: Defender for Endpoint, shells, discovery commands and download tools started by web or database services\nlet ServiceProcesses = dynamic([\"w3wp.exe\", \"httpd.exe\", \"httpd\", \"nginx.exe\", \"nginx\", \"php-cgi.exe\", \"php-fpm\",\n    \"php\", \"tomcat.exe\", \"tomcat9.exe\", \"java.exe\", \"java\", \"node.exe\", \"node\", \"sqlservr.exe\", \"mysqld.exe\", \"mysqld\"]);\nlet Tools = dynamic([\"cmd.exe\", \"powershell.exe\", \"pwsh.exe\", \"sh\", \"bash\", \"dash\", \"curl.exe\", \"curl\", \"wget\",\n    \"nc\", \"ncat\", \"nc.exe\", \"whoami.exe\", \"whoami\", \"tasklist.exe\", \"net.exe\", \"nltest.exe\", \"certutil.exe\", \"python3\"]);\nDeviceProcessEvents\n| where Timestamp > ago(30d)\n| where InitiatingProcessFileName in~ (ServiceProcesses) and FileName in~ (Tools)\n// java and node also run Jenkins, npm and AI agent CLIs: count them only under a service account\n| where InitiatingProcessFileName !in~ (\"java\", \"java.exe\", \"node\", \"node.exe\")\n    or AccountName in~ (\"www-data\", \"apache\", \"nginx\", \"http\", \"tomcat\", \"tomcat9\", \"jetty\", \"jboss\", \"wildfly\", \"node\", \"nodejs\", \"nobody\", \"daemon\",\n        \"network service\", \"local service\", \"iusr\")\n    or AccountDomain =~ \"iis apppool\"\n| summarize Commands=count(), Distinct=dcount(ProcessCommandLine), Sample=make_set(ProcessCommandLine, 15),\n            FirstSeen=min(Timestamp), LastSeen=max(Timestamp)\n    by DeviceName, InitiatingProcessFileName, AccountName, bin(Timestamp, 10m)\n| where Distinct >= 5\n| order by Distinct desc",
+        "query": "// Web and database services starting shells and download tools\n// Agentic attack detections by ThreatDefence (general intrusion behavior, first written for ARTEX). Source: https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting\n// ATT&CK: T1505.003 (Server Software Component: Web Shell), T1190 (Exploit Public-Facing Application), T1059 (Command and Scripting Interpreter)\n// Example hunt for Microsoft Sentinel and Defender XDR advanced hunting. Test and baseline before alerting.\n// Reported by: Google Threat Intelligence Group (https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks),\n// Microsoft (https://www.microsoft.com/en-us/security/blog/2026/11/06/artex-abuse-expands-as-cybercriminals-target-financial-sector/)\n// and, for SQL Server, Fortinet (https://www.fortinet.com/blog/threat-research/t-sql-being-abused-to-deliver-malware-on-compromised-ms-sql-servers).\n// A web shell, a command injection flaw and a database that can run operating system commands all look the same in process data: the service starts a shell.\n// The threshold of five different commands in ten minutes picks out the agent's trial and error. Lower it to find a single careful command.\n// Microsoft's hunt of November 25, 2026 for the same behavior uses ten different command lines in five minutes (https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/).\n\n// Example: Defender for Endpoint, shells, discovery commands and download tools started by web or database services\nlet ServiceProcesses = dynamic([\"w3wp.exe\", \"httpd.exe\", \"httpd\", \"nginx.exe\", \"nginx\", \"php-cgi.exe\", \"php-fpm\",\n    \"php\", \"tomcat.exe\", \"tomcat9.exe\", \"java.exe\", \"java\", \"node.exe\", \"node\", \"sqlservr.exe\", \"mysqld.exe\", \"mysqld\"]);\nlet Tools = dynamic([\"cmd.exe\", \"powershell.exe\", \"pwsh.exe\", \"sh\", \"bash\", \"dash\", \"curl.exe\", \"curl\", \"wget\",\n    \"nc\", \"ncat\", \"nc.exe\", \"whoami.exe\", \"whoami\", \"tasklist.exe\", \"net.exe\", \"nltest.exe\", \"certutil.exe\", \"python3\"]);\nDeviceProcessEvents\n| where Timestamp > ago(30d)\n| where InitiatingProcessFileName in~ (ServiceProcesses) and FileName in~ (Tools)\n// java and node also run Jenkins, npm and AI agent CLIs: count them only under a service account\n| where InitiatingProcessFileName !in~ (\"java\", \"java.exe\", \"node\", \"node.exe\")\n    or AccountName in~ (\"www-data\", \"apache\", \"nginx\", \"http\", \"tomcat\", \"tomcat9\", \"jetty\", \"jboss\", \"wildfly\", \"node\", \"nodejs\", \"nobody\", \"daemon\",\n        \"network service\", \"local service\", \"iusr\")\n    or AccountDomain =~ \"iis apppool\"\n| summarize Commands=count(), Distinct=dcount(ProcessCommandLine), Sample=make_set(ProcessCommandLine, 15),\n            FirstSeen=min(Timestamp), LastSeen=max(Timestamp)\n    by DeviceName, InitiatingProcessFileName, AccountName, bin(Timestamp, 10m)\n| where Distinct >= 5\n| order by Distinct desc",
         "version": 2,
         "tags": [
           {
@@ -4125,12 +4125,12 @@
       "properties": {
         "category": "Hunting Queries",
         "displayName": "Scripts written into web directories (general)",
-        "query": "// Scripts written into web directories\n// Agentic attack detections by ThreatDefence (general intrusion behavior, first written for ARTEX). Source: https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting\n// ATT&CK: T1505.003 (Server Software Component: Web Shell)\n// Example hunt for Microsoft Sentinel and Defender XDR advanced hunting. Test and baseline before alerting.\n// No public report is cited for this hunt. Web shells written by a server process are a general technique, carried over from the ThreatDefence article.\n// A script file created by `mysqld`, `sqlservr.exe`, `java` or `w3wp.exe` itself deserves attention first. In MySQL, also check whether `general_log_file` or `slow_query_log_file` points into a web directory.\n\n// Example: Defender for Endpoint, server-side script files created in web roots by something other than a deployment tool\nlet Deployers = dynamic([\"msdeploy.exe\", \"git.exe\", \"git\", \"rsync\", \"dpkg\", \"rpm\", \"apt\", \"yum\", \"dotnet.exe\", \"octopus.tentacle.exe\"]);\nDeviceFileEvents\n| where Timestamp > ago(30d)\n| where ActionType in (\"FileCreated\", \"FileModified\")\n| where FileName endswith \".jsp\" or FileName endswith \".jspx\" or FileName endswith \".php\" or FileName endswith \".aspx\" or FileName endswith \".ashx\"\n| where FolderPath has_any (@\"\\inetpub\\\", @\"\\webapps\\\", @\"\\htdocs\\\", \"/var/www/\", \"/webapps/\", \"/usr/share/nginx/\")\n| where InitiatingProcessFileName !in~ (Deployers)\n| project Timestamp, DeviceName, FolderPath, InitiatingProcessFileName, InitiatingProcessAccountName,\n          InitiatingProcessCommandLine, SHA256\n| order by Timestamp asc",
+        "query": "// Scripts written into web directories\n// Agentic attack detections by ThreatDefence (general intrusion behavior, first written for ARTEX). Source: https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting\n// ATT&CK: T1505.003 (Server Software Component: Web Shell)\n// Example hunt for Microsoft Sentinel and Defender XDR advanced hunting. Test and baseline before alerting.\n// Reported by: Microsoft (https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/), whose hunt of November 25, 2026 keeps a write by a database process, or three or more\n// script files written by a web server process in ten minutes. This hunt lists every write and leaves the counting to you.\n// A script file created by `mysqld`, `sqlservr.exe`, `java` or `w3wp.exe` itself deserves attention first. In MySQL, also check whether `general_log_file` or `slow_query_log_file` points into a web directory.\n\n// Example: Defender for Endpoint, server-side script files created in web roots by something other than a deployment tool\nlet Deployers = dynamic([\"msdeploy.exe\", \"git.exe\", \"git\", \"rsync\", \"dpkg\", \"rpm\", \"apt\", \"yum\", \"dotnet.exe\", \"octopus.tentacle.exe\"]);\nDeviceFileEvents\n| where Timestamp > ago(30d)\n| where ActionType in (\"FileCreated\", \"FileModified\", \"FileRenamed\")\n| where FileName endswith \".jsp\" or FileName endswith \".jspx\" or FileName endswith \".php\" or FileName endswith \".phtml\" or FileName endswith \".asp\"\n    or FileName endswith \".aspx\" or FileName endswith \".ashx\" or FileName endswith \".asmx\"\n| where FolderPath has_any (@\"\\inetpub\\\", @\"\\webapps\\\", @\"\\htdocs\\\", \"/var/www/\", \"/webapps/\", \"/usr/share/nginx/\")\n| where InitiatingProcessFileName !in~ (Deployers)\n| project Timestamp, DeviceName, FolderPath, InitiatingProcessFileName, InitiatingProcessAccountName,\n          InitiatingProcessCommandLine, SHA256\n| order by Timestamp asc",
         "version": 2,
         "tags": [
           {
             "name": "description",
-            "value": "Example hunt for Microsoft Sentinel and Defender XDR advanced hunting. Test and baseline before alerting. No public report is cited for this hunt. Web shells written by a server process are a general technique, carried over from the ThreatDefence…"
+            "value": "Example hunt for Microsoft Sentinel and Defender XDR advanced hunting. Test and baseline before alerting. Reported by: Microsoft…"
           },
           {
             "name": "tactics",
@@ -4346,6 +4346,93 @@
           {
             "name": "source",
             "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/general/sentinel/hunting/18-outbound-volume-far-above-a-hosts-own-baseline.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/6b9c8ec4-b34c-5113-b48f-554cabb0debb')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "Commands reading several kinds of secret files (general)",
+        "query": "// Commands reading several kinds of secret files\n// Agentic attack detections by ThreatDefence (general intrusion behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1552.001 (Unsecured Credentials: Credentials In Files), T1552.004 (Unsecured Credentials: Private Keys), T1003.008 (OS Credential Dumping: /etc/passwd and /etc/shadow)\n// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.\n// Reported by: Microsoft (https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/).\n// After a way in, an agent sweeps the host for anything that opens the next door: the password file, .env files, SSH\n// keys, cloud credential files, database client files and application configuration. One account whose commands name\n// three or more of these kinds inside ten minutes is the threshold Microsoft published for its ARTEX cases. The file\n// list is Microsoft's. The grouping into kinds is ours: Microsoft's query counts each file pattern.\n// Backup jobs, configuration management (Ansible, Chef, Puppet) and secret scanners touch the same files. Read the\n// command lines and the parent process, and remove the accounts you know.\n\nlet Window = 10m;\nlet MinKinds = 3;\nDeviceProcessEvents\n| where Timestamp > ago(30d)\n| where ProcessCommandLine has_any (\"/etc/shadow\", \".env\", \"id_rsa\", \"id_ecdsa\", \"id_ed25519\", \".aws/credentials\", \".azure/\", \".kube/config\",\n    \".git-credentials\", \".pgpass\", \".my.cnf\", \"wp-config.php\", \"web.config\", \"appsettings.json\")\n| extend Kinds = pack_array(\n    iff(ProcessCommandLine has \"/etc/shadow\", \"password file\", \"\"),\n    iff(ProcessCommandLine matches regex @'(^|[\\s/\\\\''\"=])\\.env(\\.[A-Za-z]+)?([\\s''\";|&)]|$)', \"env file\", \"\"),\n    iff(ProcessCommandLine has_any (\"id_rsa\", \"id_ecdsa\", \"id_ed25519\"), \"SSH private key\", \"\"),\n    iff(ProcessCommandLine has \".aws/credentials\", \"AWS credentials\", \"\"),\n    iff(ProcessCommandLine has \".azure/\", \"Azure CLI folder\", \"\"),\n    iff(ProcessCommandLine has \".kube/config\", \"Kubernetes config\", \"\"),\n    iff(ProcessCommandLine has \".git-credentials\", \"Git credentials\", \"\"),\n    iff(ProcessCommandLine has_any (\".pgpass\", \".my.cnf\"), \"database client file\", \"\"),\n    iff(ProcessCommandLine has_any (\"wp-config.php\", \"web.config\", \"appsettings.json\"), \"application configuration\", \"\"))\n| mv-expand Kind = Kinds to typeof(string)\n| where isnotempty(Kind)\n// Windows of ten minutes that start every five, so a sweep is not cut in two by the edge of a window.\n| mv-expand WindowStart = range(bin(Timestamp, Window / 2) - Window / 2, bin(Timestamp, Window / 2), Window / 2) to typeof(datetime)\n| summarize KindCount = dcount(Kind), KindsSeen = make_set(Kind), Commands = make_set(ProcessCommandLine, 20), Parents = make_set(InitiatingProcessFileName, 10),\n    FirstSeen = min(Timestamp), LastSeen = max(Timestamp)\n    by DeviceName, AccountName, WindowStart\n| where KindCount >= MinKinds\n| summarize arg_max(KindCount, KindsSeen, Commands, Parents, LastSeen), FirstSeen = min(FirstSeen) by DeviceName, AccountName, Day = bin(WindowStart, 1d)\n| project DeviceName, AccountName, KindCount, KindsSeen, FirstSeen, LastSeen, Parents, Commands\n| order by KindCount desc, FirstSeen asc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting. Reported by: Microsoft…"
+          },
+          {
+            "name": "tactics",
+            "value": "CredentialAccess"
+          },
+          {
+            "name": "techniques",
+            "value": "T1003,T1552"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/general/sentinel/hunting/19-commands-reading-several-kinds-of-secret-files.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/e8a30729-8393-5f11-a610-04fe35f63550')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "Short-lived web shells with numbered names (general)",
+        "query": "// Short-lived web shells with numbered names\n// Agentic attack detections by ThreatDefence (general intrusion behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1505.003 (Server Software Component: Web Shell), T1070.004 (Indicator Removal: File Deletion)\n// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.\n// Reported by: Microsoft (https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/).\n// Microsoft describes agents that drop \"several short-lived web shells with incrementing names, each running a\n// different command\": the agent writes a script into the web root, calls it once, deletes it and writes the next.\n// This hunt finds script files in a web folder that were created and deleted again within ten minutes, and keeps the\n// folders where three or more of them have names that differ only in their digits (s1.php, s2.php, s3.php).\n// A deployment that writes numbered temporary scripts would look the same. Check the creating process.\n\nlet MaxLifetime = 10m;\nlet MinFiles = 3;\nlet WebFolders = dynamic([@\"\\inetpub\\\", @\"\\webapps\\\", @\"\\htdocs\\\", \"/var/www/\", \"/webapps/\", \"/usr/share/nginx/\", \"/srv/www/\", \"/public_html/\"]);\nlet Scripts = DeviceFileEvents\n| where Timestamp > ago(30d)\n| where ActionType in (\"FileCreated\", \"FileDeleted\")\n| where FolderPath has_any (WebFolders)\n| where FileName matches regex @\"(?i)\\.(php|phtml|jsp|jspx|asp|aspx|ashx|asmx)$\";\nScripts\n| where ActionType == \"FileCreated\"\n| project DeviceName, FolderPath, FileName, Created = Timestamp, Creator = InitiatingProcessFileName\n| join kind=inner (Scripts | where ActionType == \"FileDeleted\" | project DeviceName, FolderPath, Deleted = Timestamp) on DeviceName, FolderPath\n| where Deleted between (Created .. Created + MaxLifetime)\n| summarize Created = min(Created), Deleted = min(Deleted), Creator = take_any(Creator) by DeviceName, FolderPath, FileName\n| extend Folder = substring(FolderPath, 0, strlen(FolderPath) - strlen(FileName))\n| extend NamePattern = replace_regex(tolower(FileName), @\"\\d+\", \"N\")\n| where NamePattern contains \"N\"\n| summarize Files = dcount(FileName), Names = make_set(FileName, 20), Creators = make_set(Creator, 5), FirstCreated = min(Created), LastDeleted = max(Deleted)\n    by DeviceName, Folder, NamePattern\n| where Files >= MinFiles\n| project DeviceName, Folder, NamePattern, Files, Names, Creators, FirstCreated, LastDeleted\n| order by Files desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting. Reported by: Microsoft…"
+          },
+          {
+            "name": "tactics",
+            "value": "DefenseEvasion,Persistence"
+          },
+          {
+            "name": "techniques",
+            "value": "T1070,T1505"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/general/sentinel/hunting/20-short-lived-web-shells-with-numbered-names.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/f0229037-f502-52c0-a118-ed82c60b7e05')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "One client sweeping many paths in a minute (general)",
+        "query": "// One client sweeping many paths in a minute\n// Agentic attack detections by ThreatDefence (general intrusion behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1595.003 (Active Scanning: Wordlist Scanning), T1595.002 (Active Scanning: Vulnerability Scanning)\n// Example hunt for Microsoft Sentinel. Test and baseline before alerting.\n// Reported by: Microsoft (https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/).\n// Whatever maps a site, an agent or a wordlist tool, asks for paths far faster than a person and gets a client error for most of them. One\n// client address that asks one site for 100 or more different paths in a minute, 50 or more of them answered with a\n// 4xx status, is the threshold Microsoft published for its ARTEX cases. It reads IIS, App Service and Application\n// Gateway logs. The same numbers fit any content discovery tool (ffuf, gobuster, dirsearch), a vulnerability scanner\n// and a broken crawler: the user agents are in the result for that reason.\n// Behind a CDN or a reverse proxy the client address is the proxy's. Use the forwarded address column of your logs.\n\nlet MinPaths = 100;\nlet MinClientErrors = 50;\nlet Requests = union isfuzzy=true\n    (W3CIISLog | where TimeGenerated > ago(14d)\n        | project TimeGenerated, Source = \"IIS\", Client = cIP, Site = coalesce(csHost, sSiteName), Path = csUriStem, Status = tostring(scStatus), UserAgent = csUserAgent),\n    (AppServiceHTTPLogs | where TimeGenerated > ago(14d)\n        | project TimeGenerated, Source = \"App Service\", Client = CIp, Site = CsHost, Path = CsUriStem, Status = tostring(ScStatus), UserAgent),\n    (AGWAccessLogs | where TimeGenerated > ago(14d)\n        | project TimeGenerated, Source = \"Application Gateway\", Client = ClientIp, Site = Host, Path = RequestUri, Status = tostring(HttpStatus), UserAgent);\nRequests\n| where isnotempty(Client)\n| summarize Requests = count(), Paths = dcount(Path), ClientErrors = countif(Status startswith \"4\"), Sample = make_set(Path, 10), UserAgents = make_set(UserAgent, 5)\n    by Source, Client, Site, Minute = bin(TimeGenerated, 1m)\n| where Paths >= MinPaths and ClientErrors >= MinClientErrors\n| summarize Minutes = count(), MaxPathsInAMinute = max(Paths), MaxClientErrorsInAMinute = max(ClientErrors), Requests = sum(Requests),\n    FirstSeen = min(Minute), LastSeen = max(Minute), UserAgents = make_set(UserAgents, 5), Sample = make_set(Sample, 10)\n    by Source, Client, Site\n| order by MaxPathsInAMinute desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Microsoft Sentinel. Test and baseline before alerting. Reported by: Microsoft (https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/). Whatever maps a…"
+          },
+          {
+            "name": "tactics",
+            "value": "Reconnaissance"
+          },
+          {
+            "name": "techniques",
+            "value": "T1595"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/general/sentinel/hunting/21-one-client-sweeping-many-paths-in-a-minute.kql"
           }
         ]
       }
@@ -9130,7 +9217,7 @@
     },
     "huntingQueries": {
       "type": "int",
-      "value": 198
+      "value": 201
     },
     "watchlistAlias": {
       "type": "string",
