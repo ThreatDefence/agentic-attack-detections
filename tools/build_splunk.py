@@ -506,6 +506,11 @@ def saved_search_settings(name, s, artex=False):
 
 # Splunk Enterprise Security lists a saved search as a correlation search only when it carries
 # action.correlationsearch.enabled and a label, and raises a notable and risk for it only through these two actions.
+# ES 8 lists it under Detections only when it also carries action.correlationsearch.detection_type (ebd: event-based
+# detection), and reads the notable's drilldowns from the JSON list drilldown_searches, not drilldown_name and
+# drilldown_search.
+ES_DRILLDOWNS = [{"name": "Events from $aad_entity$", "search": "`aad_indexes` \"$aad_entity$\"",
+                  "earliest_offset": "$info_min_time$", "latest_offset": "$info_max_time$"}]
 ES_URGENCY = {2: "informational", 3: "low", 4: "medium", 5: "high", 6: "critical"}
 ES_RISK_SCORE = {"informational": 10, "low": 25, "medium": 50, "high": 75, "critical": 100}
 ES_DOMAIN = {"aad_process": "endpoint", "aad_file": "endpoint", "aad_registry": "endpoint", "aad_hashes": "endpoint",
@@ -527,6 +532,7 @@ def es_settings(name, out):
     return {
         "action.correlationsearch.enabled": "1",
         "action.correlationsearch.label": name,
+        "action.correlationsearch.detection_type": "ebd",
         "action.notable": "1",
         "action.notable.param.rule_title": f"{name} on $aad_entity$",
         # ES fills $field$ tokens in the notable's description; the full text stays in description.
@@ -534,8 +540,7 @@ def es_settings(name, out):
         "action.notable.param.security_domain": es_domain(out["search"]),
         "action.notable.param.severity": severity,
         "action.notable.param.nes_fields": "aad_entity",
-        "action.notable.param.drilldown_name": "Events from $aad_entity$",
-        "action.notable.param.drilldown_search": "`aad_indexes` \"$aad_entity$\"",
+        "action.notable.param.drilldown_searches": json.dumps(ES_DRILLDOWNS),
         "action.risk": "1",
         "action.risk.param._risk": json.dumps(risk, separators=(", ", ": ")),
         "action.risk.param._risk_message": f"{name} on $aad_entity$",
