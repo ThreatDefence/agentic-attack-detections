@@ -193,7 +193,7 @@ resource "aws_wafv2_ip_set" "td_ipv6" {
 resource "aws_wafv2_rule_group" "td_agentic_attack" {
   name        = "td-agentic-attack"
   scope       = var.scope
-  capacity    = 350
+  capacity    = 450
   description = "Agentic attack detections by ThreatDefence: framework fingerprints and reported addresses"
 
   rule {
@@ -329,6 +329,54 @@ resource "aws_wafv2_rule_group" "td_agentic_attack" {
             text_transformation {
               priority = 1
               type     = "LOWERCASE"
+            }
+          }
+        }
+        statement {
+          regex_match_statement {
+            regex_string = "^/\\.claude/\\.credentials\\.json|^/\\.config/claude/\\.credentials\\.json|^/\\.claude/settings\\.local\\.json|^/\\.claude/mcp\\.json|^/\\.cursor/mcp\\.json|^/\\.cursor/mcp_config\\.json|^/\\.vscode/mcp\\.json"
+            field_to_match {
+              uri_path {}
+            }
+            text_transformation {
+              priority = 0
+              type     = "URL_DECODE"
+            }
+          }
+        }
+        statement {
+          regex_match_statement {
+            regex_string = "^/\\.mcp/config\\.json"
+            field_to_match {
+              uri_path {}
+            }
+            text_transformation {
+              priority = 0
+              type     = "URL_DECODE"
+            }
+          }
+        }
+        statement {
+          regex_match_statement {
+            regex_string = "^/\\.claude/\\.credentials\\.json|^/\\.config/claude/\\.credentials\\.json|^/\\.claude/settings\\.local\\.json|^/\\.claude/mcp\\.json|^/\\.cursor/mcp\\.json|^/\\.cursor/mcp_config\\.json|^/\\.vscode/mcp\\.json"
+            field_to_match {
+              query_string {}
+            }
+            text_transformation {
+              priority = 0
+              type     = "URL_DECODE"
+            }
+          }
+        }
+        statement {
+          regex_match_statement {
+            regex_string = "^/\\.mcp/config\\.json"
+            field_to_match {
+              query_string {}
+            }
+            text_transformation {
+              priority = 0
+              type     = "URL_DECODE"
             }
           }
         }

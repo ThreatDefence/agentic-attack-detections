@@ -1,7 +1,7 @@
 {
   "Name": "td-agentic-attack",
   "Scope": "REGIONAL",
-  "Capacity": 350,
+  "Capacity": 450,
   "Description": "Agentic attack detections by ThreatDefence: framework fingerprints and reported addresses",
   "Rules": [
     {
@@ -129,6 +129,62 @@
                   {
                     "Priority": 1,
                     "Type": "LOWERCASE"
+                  }
+                ]
+              }
+            },
+            {
+              "RegexMatchStatement": {
+                "RegexString": "^/\\.claude/\\.credentials\\.json|^/\\.config/claude/\\.credentials\\.json|^/\\.claude/settings\\.local\\.json|^/\\.claude/mcp\\.json|^/\\.cursor/mcp\\.json|^/\\.cursor/mcp_config\\.json|^/\\.vscode/mcp\\.json",
+                "FieldToMatch": {
+                  "UriPath": {}
+                },
+                "TextTransformations": [
+                  {
+                    "Priority": 0,
+                    "Type": "URL_DECODE"
+                  }
+                ]
+              }
+            },
+            {
+              "RegexMatchStatement": {
+                "RegexString": "^/\\.mcp/config\\.json",
+                "FieldToMatch": {
+                  "UriPath": {}
+                },
+                "TextTransformations": [
+                  {
+                    "Priority": 0,
+                    "Type": "URL_DECODE"
+                  }
+                ]
+              }
+            },
+            {
+              "RegexMatchStatement": {
+                "RegexString": "^/\\.claude/\\.credentials\\.json|^/\\.config/claude/\\.credentials\\.json|^/\\.claude/settings\\.local\\.json|^/\\.claude/mcp\\.json|^/\\.cursor/mcp\\.json|^/\\.cursor/mcp_config\\.json|^/\\.vscode/mcp\\.json",
+                "FieldToMatch": {
+                  "QueryString": {}
+                },
+                "TextTransformations": [
+                  {
+                    "Priority": 0,
+                    "Type": "URL_DECODE"
+                  }
+                ]
+              }
+            },
+            {
+              "RegexMatchStatement": {
+                "RegexString": "^/\\.mcp/config\\.json",
+                "FieldToMatch": {
+                  "QueryString": {}
+                },
+                "TextTransformations": [
+                  {
+                    "Priority": 0,
+                    "Type": "URL_DECODE"
                   }
                 ]
               }

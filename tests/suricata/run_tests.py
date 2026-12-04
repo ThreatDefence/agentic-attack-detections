@@ -499,7 +499,7 @@ def define_cases(work):
     mcp_init = ('{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, '
                 '"clientInfo": {"name": "RedAmon-AISurfaceRecon", "version": "1.0"}}}')
     http("redamon ai endpoint probe", [3808001, 3808003], post("/v1/chat/completions", probe, ua="RedAmon-AISurfaceRecon/1.0"))
-    http("redamon mcp handshake", [3808001, 3808002], post("/mcp", mcp_init, ua="RedAmon-AISurfaceRecon/1.0"))
+    http("redamon mcp handshake", [3801063, 3808001, 3808002], post("/mcp", mcp_init, ua="RedAmon-AISurfaceRecon/1.0"))
     http("redamon probe body with the user agent changed in settings", [3808003], post("/api/chat", probe))
     http("redamon takeover check user agent", [3808001], get("/", ua="Mozilla/5.0 (compatible; RedAmon/4.7)"))
     http("redamon cache poisoning canary", [3808001, 3808004],
@@ -631,6 +631,109 @@ def define_cases(work):
     lookup("payload name with a polling. label in front, oastify", [3801057], "polling.x7k2m9p4q1.oastify.com")
     lookup("payload name with a polling. label in front, burpcollaborator", [3801058], "polling.x7k2m9p4q1.burpcollaborator.net")
     http("near miss: wsus service from inside", [], post("/ApiRemoting30/WebService.asmx", "<soap/>", ctype="text/xml"), client="int", port=8530)
+
+    # ---- Probes for AI assistant files, MCP servers and model endpoints (SANS ISC diary 33150)
+    nf = ok("Not Found", "404 Not Found")
+    creds = ok('{"claudeAiOauth":{"accessToken":"sk-ant-oat01-EXAMPLE","refreshToken":"sk-ant-ort01-EXAMPLE","expiresAt":1790000000000,"scopes":["user:inference"]}}',
+               ctype="application/json")
+    mcp_conf = ok('{\n  "mcpServers": {\n    "internal-db": {"command": "npx", "args": ["-y", "db-mcp"], "env": {"DB_TOKEN": "example"}}\n  }\n}', ctype="application/json")
+    for path in ["/.claude/.credentials.json", "/.config/claude/.credentials.json", "/.claude/settings.local.json", "/.claude/mcp.json",
+                 "/.cursor/mcp.json", "/.cursor/mcp_config.json", "/.vscode/mcp.json", "/.mcp/config.json"]:
+        http(f"assistant file probe {path}, not there", [3801060], get(path, ua="Mozilla/5.0"), nf)
+    http("assistant file probe with HEAD, as the scanner checks for credentials", [3801060],
+         b"HEAD /.claude/.credentials.json HTTP/1.1\r\nHost: app.example.test\r\nUser-Agent: Mozilla/5.0\r\nAccept: */*\r\n\r\n",
+         b"HTTP/1.1 404 Not Found\r\nContent-Type: text/html\r\nContent-Length: 0\r\n\r\n")
+    http("assistant file probe with a query string", [3801060], get("/.cursor/mcp.json?v=1", ua="Mozilla/5.0"), nf)
+    http("assistant file probe from an inside scanner", [3801060], get("/.claude/mcp.json", ua="Mozilla/5.0"), nf, client="int")
+    http("claude code credential file served", [3801060, 3801061], get("/.claude/.credentials.json", ua="Mozilla/5.0"), creds)
+    http("mcp client configuration served", [3801060, 3801062], get("/.cursor/mcp.json", ua="Mozilla/5.0"), mcp_conf)
+    http("near miss: catch-all page answers 200 to the credential file probe", [3801060], get("/.claude/.credentials.json", ua="Mozilla/5.0"),
+         ok("<html><title>Welcome</title></html>"))
+    http("near miss: the same file path below the web root, as a code browser serves it", [], get("/team/app/src/branch/main/.cursor/mcp.json"), mcp_conf)
+    http("near miss: an article that prints the credential key", [], get("/blog/where-claude-code-keeps-its-tokens"),
+         ok('<p>The file holds a "claudeAiOauth" object.</p>'))
+    http("near miss: other dot files", [], get("/.well-known/security.txt"), ok("Contact: mailto:security@example.test", ctype="text/plain"))
+    http("near miss: vscode settings, not the mcp file", [], get("/.vscode/settings.json"), nf)
+    http("assistant file probe for a backup copy of the file", [3801060], get("/.claude/mcp.json.bak"), nf)
+
+    def rpc(method, params, rid=1):
+        return json.dumps({"jsonrpc": "2.0", "id": rid, "method": method, "params": params}, separators=(",", ":"))
+    init = rpc("initialize", {"capabilities": {}, "clientInfo": {"name": "client", "version": "0"}, "protocolVersion": "2025-03-26"})
+    init_ok = ok(json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-03-26", "capabilities": {"tools": {"listChanged": False}},
+                                                                  "serverInfo": {"name": "docs", "version": "1.2.0"}}}, separators=(",", ":")),
+                 headers="Mcp-Session-Id: 0f5c2f0e9c3a4d1b8a7e6d5c4b3a2f1e\r\n", ctype="application/json")
+    init_sse = ok('event: message\r\ndata: {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18","capabilities":{},"serverInfo":{"name":"docs","version":"1.2.0"}}}\r\n\r\n',
+                  ctype="text/event-stream")
+    accept = "Accept: application/json, text/event-stream\r\n"
+    http("mcp initialize probe from outside, no mcp server there", [3801063], post("/mcp", init, headers=accept), nf)
+    http("mcp initialize from outside answered with no credentials asked", [3801063, 3801065], post("/mcp", init, headers=accept), init_ok)
+    http("mcp initialize from outside answered as an event stream", [3801063, 3801065], post("/mcp", init, headers=accept), init_sse)
+    http("mcp initialize with spaces in the JSON, as Python clients write it", [3801063, 3801065],
+         post("/api/mcp", '{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "x", "version": "1"}}}'),
+         init_ok)
+    http("mcp initialize from outside with a bearer token: a client of a published server", [3801063],
+         post("/mcp", init, headers=accept + "Authorization: Bearer example-token\r\n"), init_ok)
+    http("mcp initialize refused without credentials", [3801063], post("/mcp", init, headers=accept),
+         ok('{"jsonrpc":"2.0","error":{"code":-32001,"message":"Unauthorized"},"id":null}', "401 Unauthorized", ctype="application/json"))
+    http("near miss: mcp initialize from an inside client", [], post("/mcp", init, headers=accept), init_ok, client="int")
+    http("near miss: another JSON-RPC method from outside", [], post("/rpc", rpc("eth_blockNumber", [])), ok('{"jsonrpc":"2.0","id":1,"result":"0x10"}', ctype="application/json"))
+    http("near miss: a language server initialize has no protocolVersion", [],
+         post("/lsp", rpc("initialize", {"processId": 1, "capabilities": {}})), ok('{"jsonrpc":"2.0","id":1,"result":{"capabilities":{}}}', ctype="application/json"))
+
+    tags = ok('{"models":[{"name":"llama3.1:8b","model":"llama3.1:8b","modified_at":"2026-10-02T09:14:11Z","size":4920753328,'
+              '"digest":"46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e","details":{"format":"gguf","family":"llama"}}]}', ctype="application/json")
+    models = ok('{"object":"list","data":[{"id":"qwen2.5-coder-32b","object":"model","created":1790000000,"owned_by":"vllm"}]}', ctype="application/json")
+    http("ollama model list served to an outside address", [3801067], get("/api/tags", ua="python-requests/2.32.3"), tags, port=11434)
+    http("near miss: ollama model list probe, nothing there", [], get("/api/tags", ua="python-requests/2.32.3"), nf)
+    http("near miss: ollama model list read from inside", [], get("/api/tags", ua="ollama/0.12.3"), tags, client="int", port=11434)
+    http("near miss: another application's /api/tags route", [], get("/api/tags", ua="Mozilla/5.0"), ok('{"tags":["news","sport"]}', ctype="application/json"))
+    http("near miss: a longer path that starts with /api/tags", [], get("/api/tagsets", ua="Mozilla/5.0"), tags)
+    http("model list served to an outside client with no key", [3801069], get("/v1/models", ua="python-requests/2.32.3"), models, port=8000)
+    http("model list served with spaces in the JSON", [3801069], get("/v1/models", ua="python-requests/2.32.3"),
+         ok('{"object": "list", "data": [{"id": "gpt-oss-20b", "object": "model"}]}', ctype="application/json"), port=8000)
+    http("near miss: model list with a bearer key", [], get("/v1/models", ua="OpenAI/Python 1.99.0", headers="Authorization: Bearer sk-example\r\n"), models, port=8000)
+    http("near miss: model list with an api-key header", [], get("/v1/models", ua="python-requests/2.32.3", headers="api-key: example\r\n"), models, port=8000)
+    http("near miss: model list with an x-api-key header", [], get("/v1/models", ua="python-requests/2.32.3", headers="X-Api-Key: example\r\n"), models, port=8000)
+    http("near miss: model list refused without a key", [], get("/v1/models", ua="python-requests/2.32.3"),
+         ok('{"error":{"message":"Missing API key","type":"invalid_request_error"}}', "401 Unauthorized", ctype="application/json"), port=8000)
+    http("near miss: model list read from inside", [], get("/v1/models", ua="python-requests/2.32.3"), models, client="int", port=8000)
+
+    # ---- Attack tools served or called over MCP
+    def tool(name, text="Run the tool."):
+        return {"name": name, "description": text, "inputSchema": {"type": "object", "properties": {"target": {"type": "string"}}, "required": ["target"]}}
+    def tool_list(names, compact=True):
+        body = {"jsonrpc": "2.0", "id": 2, "result": {"tools": [tool(n) for n in names]}}
+        return json.dumps(body, separators=(",", ":")) if compact else json.dumps(body, indent=2)
+    listed = lambda names, **kw: ok(tool_list(names, **kw), ctype="application/json")  # noqa: E731
+    list_req = post("/mcp", rpc("tools/list", {}, 2), headers=accept + "Mcp-Session-Id: 0f5c2f0e9c3a4d1b8a7e6d5c4b3a2f1e\r\n")
+    kali = ["nmap_scan", "gobuster_scan", "dirb_scan", "nikto_scan", "sqlmap_scan", "metasploit_run", "hydra_attack", "john_crack", "wpscan_analyze",
+            "enum4linux_scan", "server_health", "execute_command"]
+    http("mcp tools/list answer with the MCP Kali Server tool names", [3801044], list_req, listed(kali), client="int", server="ext", port=8000)
+    http("mcp tools/list answer served by a host of yours", [3801044], list_req, listed(kali), port=8000)
+    http("mcp tools/list answer, indented JSON and the exploitation tool first", [3801044], list_req, listed(["sqlmap", "run_nuclei", "notes"], compact=False), port=8000)
+    http("mcp tools/list answer as an event stream, renamed server", [3801044], list_req,
+         ok("event: message\r\ndata: " + tool_list(["redteam.nmap", "redteam.netexec", "redteam.report"]) + "\r\n\r\n", ctype="text/event-stream"), port=8000)
+    http("mcp tools/list answer with camel case names", [3801044], list_req, listed(["nmapScan", "hashcatCrack"]), port=8000)
+    http("near miss: tools/list of a file server", [], list_req, listed(["read_file", "write_file", "list_directory", "search_files"]), port=8000)
+    http("near miss: tools/list with a scanner and no exploitation tool", [], list_req, listed(["nmap_scan", "ping", "traceroute", "dns_lookup"]), port=8000)
+    http("near miss: tools/list with one exploitation tool and no scanner", [], list_req, listed(["sqlmap_scan", "http_get"]), port=8000)
+    http("near miss: tool words inside longer words", [], list_req, listed(["nmap_scan", "hydrate_cache", "bloodhounds_of_war", "unmap_volume", "msfconsoles"]), port=8000)
+    http("near miss: attack tool names in descriptions only", [], list_req,
+         ok(json.dumps({"jsonrpc": "2.0", "id": 2, "result": {"tools": [tool("explain_alert", "Explains alerts about nmap, sqlmap, hydra and metasploit."), tool("search_wiki")]}}),
+            ctype="application/json"), port=8000)
+    http("near miss: a product catalogue with the same names and no tool schema", [], get("/api/products"),
+         ok('[{"name":"nmap_scan","price":1},{"name":"sqlmap_scan","price":2}]', ctype="application/json"))
+    call = lambda name, args: post("/mcp", rpc("tools/call", {"name": name, "arguments": args}, 3), headers=accept + "Mcp-Session-Id: 0f5c2f0e9c3a4d1b8a7e6d5c4b3a2f1e\r\n")  # noqa: E731
+    result = ok('{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"done"}],"isError":false}}', ctype="application/json")
+    http("mcp tools/call for nmap_scan to an outside server", [3801045], call("nmap_scan", {"target": "10.2.0.0/24", "scan_type": "-sV"}), result, client="int", server="ext", port=8000)
+    http("mcp tools/call for sqlmap_scan on a host of yours", [3801045], call("sqlmap_scan", {"url": "http://shop.example.test/item?id=1"}), result, port=8000)
+    http("mcp tools/call for a renamed netexec tool on the old message endpoint", [3801045],
+         post("/messages/?session_id=7d1c6f3a", '{"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "lazy_netexec_smb", "arguments": {"target": "10.2.0.9"}}}'),
+         ok("Accepted", "202 Accepted", ctype="text/plain"), port=8000)
+    http("near miss: mcp tools/call for a file tool", [], call("read_file", {"path": "/srv/notes.txt"}), result, port=8000)
+    http("near miss: mcp tools/call whose arguments mention a tool", [], call("web_search", {"query": "sqlmap tamper scripts", "site": "nmap.org"}), result, port=8000)
+    http("near miss: mcp tools/call for a tool word inside a longer word", [], call("hydrate_cache", {"key": "a"}), result, port=8000)
+    http("near miss: tools/call text in a chat message, not JSON-RPC", [], post("/api/chat", '{"message":"how does tools/call work for a tool with \\"name\\": \\"nmap_scan\\"?"}'), ok("ok"))
 
     # ---- integrate:hacksynth
     # ---- HackSynth: attackbox setup download from the source (docker_setup.py:36); no console and no target-side marker

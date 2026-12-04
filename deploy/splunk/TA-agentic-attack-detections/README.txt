@@ -2,7 +2,7 @@ Agentic Attack Detections for Splunk, version 2.13.0
 
 https://github.com/ThreatDefence/agentic-attack-detections
 
-359 saved searches, all disabled, and the Agentic Attack Activity dashboard.
+360 saved searches, all disabled, and the Agentic Attack Activity dashboard.
 
 Searches per framework:
   ARTEX: 26
@@ -72,7 +72,7 @@ Searches per framework:
   Deadend CLI: 5
   Ares: 9
   Offensive prompt packs: 4
-  AI agent behaviors: 7
+  AI agent behaviors: 8
   General intrusion: 20
   Indicator searches: 4 (addresses, domains, file hashes, user agents)
 

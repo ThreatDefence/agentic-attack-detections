@@ -133,6 +133,33 @@
     "enabledState": "Enabled",
     "matchConditions": [
       {
+        "matchVariable": "RequestUri",
+        "operator": "BeginsWith",
+        "negateCondition": false,
+        "matchValue": [
+          "/.claude/.credentials.json",
+          "/.config/claude/.credentials.json",
+          "/.claude/settings.local.json",
+          "/.claude/mcp.json",
+          "/.cursor/mcp.json",
+          "/.cursor/mcp_config.json",
+          "/.vscode/mcp.json",
+          "/.mcp/config.json"
+        ],
+        "transforms": [
+          "UrlDecode"
+        ]
+      }
+    ],
+    "priority": 105,
+    "action": "Block"
+  },
+  {
+    "name": "TdProbeMarkers3",
+    "ruleType": "MatchRule",
+    "enabledState": "Enabled",
+    "matchConditions": [
+      {
         "matchVariable": "RequestHeader",
         "selector": "X-ARTX-KEY",
         "operator": "RegEx",
@@ -143,11 +170,11 @@
         "transforms": []
       }
     ],
-    "priority": 105,
+    "priority": 106,
     "action": "Block"
   },
   {
-    "name": "TdProbeMarkers3",
+    "name": "TdProbeMarkers4",
     "ruleType": "MatchRule",
     "enabledState": "Enabled",
     "matchConditions": [
@@ -162,7 +189,7 @@
         "transforms": []
       }
     ],
-    "priority": 106,
+    "priority": 107,
     "action": "Block"
   },
   {
@@ -185,7 +212,7 @@
         ]
       }
     ],
-    "priority": 107,
+    "priority": 108,
     "action": "Block"
   },
   {
@@ -207,7 +234,7 @@
         "transforms": []
       }
     ],
-    "priority": 108,
+    "priority": 109,
     "action": "Block"
   },
   {
@@ -225,7 +252,7 @@
         "transforms": []
       }
     ],
-    "priority": 109,
+    "priority": 110,
     "action": "Block"
   },
   {
@@ -250,7 +277,7 @@
         ]
       }
     ],
-    "priority": 110,
+    "priority": 111,
     "action": "Log"
   },
   {
@@ -367,7 +394,7 @@
         "transforms": []
       }
     ],
-    "priority": 111,
+    "priority": 112,
     "action": "Log"
   },
   {
@@ -423,7 +450,7 @@
         "transforms": []
       }
     ],
-    "priority": 112,
+    "priority": 113,
     "action": "Log"
   },
   {
@@ -442,7 +469,7 @@
         "transforms": []
       }
     ],
-    "priority": 113,
+    "priority": 114,
     "action": "Log"
   },
   {
@@ -464,7 +491,7 @@
         "transforms": []
       }
     ],
-    "priority": 114,
+    "priority": 115,
     "action": "Log"
   },
   {
@@ -484,7 +511,7 @@
         ]
       }
     ],
-    "priority": 115,
+    "priority": 116,
     "action": "Log"
   },
   {
@@ -507,7 +534,7 @@
         ]
       }
     ],
-    "priority": 116,
+    "priority": 117,
     "action": "Log"
   }
 ]

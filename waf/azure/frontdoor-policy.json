@@ -60,7 +60,7 @@
       "type": "int",
       "defaultValue": 100,
       "metadata": {
-        "description": "Priority of the first rule; the 17 rules take the next 16 numbers"
+        "description": "Priority of the first rule; the 18 rules take the next 17 numbers"
       }
     },
     "sku": {
@@ -225,6 +225,33 @@
               "enabledState": "Enabled",
               "matchConditions": [
                 {
+                  "matchVariable": "RequestUri",
+                  "operator": "BeginsWith",
+                  "negateCondition": false,
+                  "matchValue": [
+                    "/.claude/.credentials.json",
+                    "/.config/claude/.credentials.json",
+                    "/.claude/settings.local.json",
+                    "/.claude/mcp.json",
+                    "/.cursor/mcp.json",
+                    "/.cursor/mcp_config.json",
+                    "/.vscode/mcp.json",
+                    "/.mcp/config.json"
+                  ],
+                  "transforms": [
+                    "UrlDecode"
+                  ]
+                }
+              ],
+              "priority": "[add(parameters('basePriority'), 5)]",
+              "action": "[parameters('blockAction')]"
+            },
+            {
+              "name": "TdProbeMarkers3",
+              "ruleType": "MatchRule",
+              "enabledState": "Enabled",
+              "matchConditions": [
+                {
                   "matchVariable": "RequestHeader",
                   "selector": "X-ARTX-KEY",
                   "operator": "RegEx",
@@ -235,11 +262,11 @@
                   "transforms": []
                 }
               ],
-              "priority": "[add(parameters('basePriority'), 5)]",
+              "priority": "[add(parameters('basePriority'), 6)]",
               "action": "[parameters('blockAction')]"
             },
             {
-              "name": "TdProbeMarkers3",
+              "name": "TdProbeMarkers4",
               "ruleType": "MatchRule",
               "enabledState": "Enabled",
               "matchConditions": [
@@ -254,7 +281,7 @@
                   "transforms": []
                 }
               ],
-              "priority": "[add(parameters('basePriority'), 6)]",
+              "priority": "[add(parameters('basePriority'), 7)]",
               "action": "[parameters('blockAction')]"
             },
             {
@@ -277,7 +304,7 @@
                   ]
                 }
               ],
-              "priority": "[add(parameters('basePriority'), 7)]",
+              "priority": "[add(parameters('basePriority'), 8)]",
               "action": "[parameters('blockAction')]"
             },
             {
@@ -299,7 +326,7 @@
                   "transforms": []
                 }
               ],
-              "priority": "[add(parameters('basePriority'), 8)]",
+              "priority": "[add(parameters('basePriority'), 9)]",
               "action": "[parameters('blockAction')]"
             },
             {
@@ -317,7 +344,7 @@
                   "transforms": []
                 }
               ],
-              "priority": "[add(parameters('basePriority'), 9)]",
+              "priority": "[add(parameters('basePriority'), 10)]",
               "action": "[parameters('blockAction')]"
             },
             {
@@ -342,7 +369,7 @@
                   ]
                 }
               ],
-              "priority": "[add(parameters('basePriority'), 10)]",
+              "priority": "[add(parameters('basePriority'), 11)]",
               "action": "[parameters('challengeAction')]"
             },
             {
@@ -459,7 +486,7 @@
                   "transforms": []
                 }
               ],
-              "priority": "[add(parameters('basePriority'), 11)]",
+              "priority": "[add(parameters('basePriority'), 12)]",
               "action": "[parameters('challengeAction')]"
             },
             {
@@ -515,7 +542,7 @@
                   "transforms": []
                 }
               ],
-              "priority": "[add(parameters('basePriority'), 12)]",
+              "priority": "[add(parameters('basePriority'), 13)]",
               "action": "[parameters('challengeAction')]"
             },
             {
@@ -534,7 +561,7 @@
                   "transforms": []
                 }
               ],
-              "priority": "[add(parameters('basePriority'), 13)]",
+              "priority": "[add(parameters('basePriority'), 14)]",
               "action": "Log"
             },
             {
@@ -556,7 +583,7 @@
                   "transforms": []
                 }
               ],
-              "priority": "[add(parameters('basePriority'), 14)]",
+              "priority": "[add(parameters('basePriority'), 15)]",
               "action": "Log"
             },
             {
@@ -576,7 +603,7 @@
                   ]
                 }
               ],
-              "priority": "[add(parameters('basePriority'), 15)]",
+              "priority": "[add(parameters('basePriority'), 16)]",
               "action": "Log"
             },
             {
@@ -599,7 +626,7 @@
                   ]
                 }
               ],
-              "priority": "[add(parameters('basePriority'), 16)]",
+              "priority": "[add(parameters('basePriority'), 17)]",
               "action": "[parameters('optInAction')]"
             }
           ]

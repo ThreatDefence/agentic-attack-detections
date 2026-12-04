@@ -19,7 +19,7 @@ param challengeAction string = 'Log'
 @description('Action for opt-in rules (WSUS services from the internet)')
 param optInAction string = 'Log'
 
-@description('Priority of the first rule; the 17 rules take the next 16 numbers')
+@description('Priority of the first rule; the 18 rules take the next 17 numbers')
 param basePriority int = 100
 
 @allowed(['Premium_AzureFrontDoor', 'Standard_AzureFrontDoor'])
@@ -173,6 +173,33 @@ resource policy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-
           enabledState: 'Enabled'
           matchConditions: [
             {
+              matchVariable: 'RequestUri'
+              operator: 'BeginsWith'
+              negateCondition: false
+              matchValue: [
+                '/.claude/.credentials.json'
+                '/.config/claude/.credentials.json'
+                '/.claude/settings.local.json'
+                '/.claude/mcp.json'
+                '/.cursor/mcp.json'
+                '/.cursor/mcp_config.json'
+                '/.vscode/mcp.json'
+                '/.mcp/config.json'
+              ]
+              transforms: [
+                'UrlDecode'
+              ]
+            }
+          ]
+          priority: basePriority + 5
+          action: blockAction
+        }
+        {
+          name: 'TdProbeMarkers3'
+          ruleType: 'MatchRule'
+          enabledState: 'Enabled'
+          matchConditions: [
+            {
               matchVariable: 'RequestHeader'
               selector: 'X-ARTX-KEY'
               operator: 'RegEx'
@@ -183,11 +210,11 @@ resource policy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-
               transforms: []
             }
           ]
-          priority: basePriority + 5
+          priority: basePriority + 6
           action: blockAction
         }
         {
-          name: 'TdProbeMarkers3'
+          name: 'TdProbeMarkers4'
           ruleType: 'MatchRule'
           enabledState: 'Enabled'
           matchConditions: [
@@ -202,7 +229,7 @@ resource policy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-
               transforms: []
             }
           ]
-          priority: basePriority + 6
+          priority: basePriority + 7
           action: blockAction
         }
         {
@@ -225,7 +252,7 @@ resource policy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-
               ]
             }
           ]
-          priority: basePriority + 7
+          priority: basePriority + 8
           action: blockAction
         }
         {
@@ -247,7 +274,7 @@ resource policy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-
               transforms: []
             }
           ]
-          priority: basePriority + 8
+          priority: basePriority + 9
           action: blockAction
         }
         {
@@ -265,7 +292,7 @@ resource policy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-
               transforms: []
             }
           ]
-          priority: basePriority + 9
+          priority: basePriority + 10
           action: blockAction
         }
         {
@@ -290,7 +317,7 @@ resource policy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-
               ]
             }
           ]
-          priority: basePriority + 10
+          priority: basePriority + 11
           action: challengeAction
         }
         {
@@ -407,7 +434,7 @@ resource policy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-
               transforms: []
             }
           ]
-          priority: basePriority + 11
+          priority: basePriority + 12
           action: challengeAction
         }
         {
@@ -463,7 +490,7 @@ resource policy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-
               transforms: []
             }
           ]
-          priority: basePriority + 12
+          priority: basePriority + 13
           action: challengeAction
         }
         {
@@ -482,7 +509,7 @@ resource policy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-
               transforms: []
             }
           ]
-          priority: basePriority + 13
+          priority: basePriority + 14
           action: 'Log'
         }
         {
@@ -504,7 +531,7 @@ resource policy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-
               transforms: []
             }
           ]
-          priority: basePriority + 14
+          priority: basePriority + 15
           action: 'Log'
         }
         {
@@ -524,7 +551,7 @@ resource policy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-
               ]
             }
           ]
-          priority: basePriority + 15
+          priority: basePriority + 16
           action: 'Log'
         }
         {
@@ -547,7 +574,7 @@ resource policy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-
               ]
             }
           ]
-          priority: basePriority + 16
+          priority: basePriority + 17
           action: optInAction
         }
       ]

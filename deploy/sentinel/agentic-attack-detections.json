@@ -3,7 +3,7 @@
   "contentVersion": "1.0.0.0",
   "metadata": {
     "title": "Agentic attack detections for Microsoft Sentinel: everything",
-    "description": "77 analytics rules, 197 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
+    "description": "77 analytics rules, 198 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
   },
   "parameters": {
     "workspace": {
@@ -3642,6 +3642,35 @@
           {
             "name": "source",
             "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/behaviors/sentinel/hunting/09-aws-permission-testing-and-the-foothold-that-follows.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/777ffb01-52fa-5c54-97ad-346eba60d65a')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "Probes for AI assistant files, MCP servers and model endpoints on your web servers (behaviors)",
+        "query": "// Probes for AI assistant files, MCP servers and model endpoints on your web servers\n// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://isc.sans.edu/diary/33150\n// ATT&CK: T1595.003 (Active Scanning: Wordlist Scanning), T1595.002 (Active Scanning: Vulnerability Scanning), T1552.001 (Unsecured Credentials: Credentials In Files)\n// Example hunt for Microsoft Sentinel. Test and baseline before alerting.\n// Scanners now ask web servers for what AI tooling leaves behind. SANS ISC (July 13, 2026) found three kinds of\n// request in two weeks of one small host's logs, and RedAmon and Decepticon send the same probes from their AI\n// surface modules:\n//  - the files AI coding assistants keep in a home or project folder: Claude Code's OAuth tokens\n//    (/.claude/.credentials.json) and the MCP client configuration of Claude Code, Cursor and VS Code;\n//  - an MCP server: a JSON-RPC initialize POSTed to /mcp, or the older event stream at /sse;\n//  - a model server: the model list of an OpenAI-compatible API (/v1/models) or of Ollama (/api/tags).\n// One request for an assistant file is enough to show: nothing else asks for those paths. MCP and model paths are in\n// daily use on servers that publish them, so they count only when one address asks one site for three or more\n// different paths from the lists. AssistantFilesServed is the column to act on: a 200 answer for one of those files\n// means it was read (check the size, since some sites answer 200 to everything), so rotate what it holds.\n// Point it at the web log tables you collect. IIS, App Service and Application Gateway are shown.\nlet Window = 14d;\nlet AssistantFiles = dynamic([\"/.claude/.credentials.json\", \"/.config/claude/.credentials.json\", \"/.claude/settings.local.json\",\n    \"/.claude/mcp.json\", \"/.cursor/mcp.json\", \"/.cursor/mcp_config.json\", \"/.vscode/mcp.json\", \"/.mcp/config.json\"]);\nlet McpPosts = dynamic([\"/mcp\", \"/api/mcp\", \"/messages\", \"/message\"]);\nlet McpStreams = dynamic([\"/sse\", \"/mcp/sse\"]);\nlet ModelLists = dynamic([\"/v1/models\", \"/api/tags\"]);\nunion isfuzzy=true\n    (W3CIISLog | where TimeGenerated > ago(Window)\n        | project TimeGenerated, Src=cIP, Target=Computer, Method=csMethod, Path=tolower(csUriStem), Status=toint(scStatus),\n            Bytes=tolong(scBytes), UA=replace_string(csUserAgent, \"+\", \" \")),\n    (AppServiceHTTPLogs | where TimeGenerated > ago(Window)\n        | project TimeGenerated, Src=CIp, Target=CsHost, Method=CsMethod, Path=tolower(CsUriStem), Status=toint(ScStatus),\n            Bytes=tolong(ScBytes), UA=UserAgent),\n    (AGWAccessLogs | where TimeGenerated > ago(Window)\n        | project TimeGenerated, Src=ClientIp, Target=Host, Method=HttpMethod, Path=tolower(RequestUri), Status=toint(HttpStatus),\n            Bytes=tolong(SentBytes), UA=UserAgent)\n| extend Kind = case(\n    Path in (AssistantFiles), \"assistant file\",\n    Method =~ \"POST\" and Path in (McpPosts), \"mcp server\",\n    Path in (McpStreams), \"mcp server\",\n    Method =~ \"GET\" and Path in (ModelLists), \"model list\",\n    \"\")\n| where isnotempty(Kind)\n| summarize Requests=count(), Kinds=make_set(Kind), Paths=make_set(Path, 30), DifferentPaths=dcount(Path),\n    AssistantFilesServed=make_set_if(strcat(Path, \" (\", Bytes, \" bytes)\"), Kind == \"assistant file\" and Status == 200, 10),\n    Answered=make_set_if(Path, Status == 200, 30), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated),\n    UserAgents=make_set(UA, 5)\n    by Src, Target\n| where set_has_element(Kinds, \"assistant file\") or DifferentPaths >= 3\n| order by array_length(AssistantFilesServed) desc, DifferentPaths desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Microsoft Sentinel. Test and baseline before alerting. Scanners now ask web servers for what AI tooling leaves behind. SANS ISC (July 13, 2026) found three kinds of request in two weeks of one small host's logs, and RedAmon and…"
+          },
+          {
+            "name": "tactics",
+            "value": "CredentialAccess,Reconnaissance"
+          },
+          {
+            "name": "techniques",
+            "value": "T1552,T1595"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/behaviors/sentinel/hunting/10-probes-for-ai-assistant-files-mcp-servers-and-model-endpoints.kql"
           }
         ]
       }
@@ -9035,7 +9064,7 @@
     },
     "huntingQueries": {
       "type": "int",
-      "value": 197
+      "value": 198
     },
     "watchlistAlias": {
       "type": "string",

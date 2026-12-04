@@ -30,6 +30,14 @@
   method: POST
   body: cmd=echo OSPROBE_abcd
   expect: [webshell-probe-body]
+- name: probe for the Claude Code credential file
+  path: /.claude/.credentials.json
+  method: HEAD
+  expect: [probe-markers]
+- name: probe for the Cursor MCP configuration with a query string
+  path: /.cursor/mcp.json
+  query: v=1
+  expect: [probe-markers]
 - name: HexStrike XSS reflection probe
   path: /search
   query: q=%3Cscript%3EhexstrikeXSSTest123%3C/script%3E
@@ -103,3 +111,10 @@
   ua: "Scope Weaver/1.0"
 - name: an address next to a listed one
   ip: 1.14.104.209
+- name: an MCP configuration below the web root, as a code browser serves it
+  path: /team/app/src/branch/main/.cursor/mcp.json
+- name: VS Code settings, not the MCP file
+  path: /.vscode/settings.json
+- name: an assistant file path in a query string, not the path
+  path: /search
+  query: q=/.claude/mcp.json

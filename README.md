@@ -128,7 +128,7 @@ The capture is test traffic written from the framework source code and published
 | [Offensive prompt packs](frameworks/prompt-packs) |  |  | 4 |  | 8 | intel | 25 |
 | [AutoCVE](frameworks/autocve) | | | | 2 | | script | |
 | [LuaN1aoAgent](frameworks/luan1aoagent) | | | | 4 | | script | |
-| [AI agent behaviors](behaviors) | 9 | 3 | 10 | 44 | | package | |
+| [AI agent behaviors](behaviors) | 10 | 3 | 11 | 56 | | package | |
 | [General intrusion](general) | 18 | 6 | 22 | | | | |
 
 Every rule names its MITRE ATT&CK techniques. [docs/attack-coverage.md](docs/attack-coverage.md) lists them per framework with links to the rules, and [`generated/attack/`](generated/attack) has an ATT&CK Navigator layer per framework and one for everything.
@@ -290,6 +290,8 @@ The addresses, with the port and the fingerprint that found each one, are in [`e
 | Servers calling AI model APIs: Chinese models (DeepSeek, Qwen, GLM, Kimi, MiniMax, Doubao), gateways such as OpenRouter, and Western APIs | KQL hunt, Sigma, Zeek |
 | An AI agent's page reader on your application next to attack traffic from the same address | KQL hunt, Sigma, Suricata, Zeek |
 | An attack agent proving it can write to a container registry: a push to a repository named after the agent (`artex-i<id>`, `hermes-h<id>-writecheck`, `csai-push-probe`) or after a write test | Sigma, Suricata |
+| Probes of your own servers for what AI tooling leaves behind: an AI assistant's credential or MCP configuration file at the web root, an MCP `initialize` from outside, and a model list (`/v1/models`, `/api/tags`). Separate alerts say when the server answered: the file was served, or an MCP or model server answered a client that sent no credentials | KQL hunt, Sigma, Suricata, Zeek, WAF |
+| Attack tools served or called over MCP, whatever the server is called: a `tools/list` answer that offers a scanner and an exploitation or credential tool, and a `tools/call` for one | Suricata, Zeek |
 | Several unrelated user agent families from one address inside a minute | KQL hunt |
 | Password spray at a fixed rhythm of about one attempt a second | KQL hunt, Sentinel analytics rule |
 | One application asking for tokens to many resources in minutes, and Azure validate sweeps across many resource types in seconds | KQL hunt, Sigma |

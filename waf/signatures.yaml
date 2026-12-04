@@ -71,11 +71,11 @@ groups:
           - artex-judge-
 
   - id: probe-markers
-    title: Framework probe markers in the URL and framework request headers
+    title: Framework probe markers and AI assistant file paths in the URL, and framework request headers
     tier: block
     frameworks: [artex, hexstrike, cyberstrikeai]
-    suricata: [3800020, 3800021, 3800022, 3800025, 3800026, 3800027, 3803004, 3804002]
-    sigma: [web_artex_placeholder_probe_paths.yml, web_artex_probe_header.yml, web_oauth_callback_probe.yml, web_hexstrike_user_agent_or_xss_probe.yml, web_cyberstrikeai_webshell_manager.yml]
+    suricata: [3800020, 3800021, 3800022, 3800025, 3800026, 3800027, 3803004, 3804002, 3801060]
+    sigma: [web_artex_placeholder_probe_paths.yml, web_artex_probe_header.yml, web_oauth_callback_probe.yml, web_hexstrike_user_agent_or_xss_probe.yml, web_cyberstrikeai_webshell_manager.yml, web_ai_assistant_file_probe.yml]
     matchers:
       - field: uri
         op: contains
@@ -92,6 +92,23 @@ groups:
           - hexstrikexsstest123
           - osprobe_
           - osprobe%5f
+      # The files AI coding assistants keep in a home or project folder, which scanners ask web servers for (SANS ISC
+      # diary 33150): Claude Code's OAuth tokens and settings, and the MCP client configuration of Claude Code, Cursor
+      # and VS Code. Anchored at the web root, where they have no place: deeper paths are ordinary in a code browser.
+      # They share this group because Cloudflare's Free plan has room for five rules. A block also hides the file if
+      # it is there, so look for it and rotate what it holds.
+      - field: uri
+        op: starts_with
+        nocase: false
+        values:
+          - /.claude/.credentials.json
+          - /.config/claude/.credentials.json
+          - /.claude/settings.local.json
+          - /.claude/mcp.json
+          - /.cursor/mcp.json
+          - /.cursor/mcp_config.json
+          - /.vscode/mcp.json
+          - /.mcp/config.json
       - field: header_name
         values:
           - x-artx-key
