@@ -34,6 +34,10 @@ jobs:
         run: python tests/kql/run_tests.py --require --wait 180
       - name: Replay test flows through Suricata
         run: python tests/suricata/run_tests.py
+      - name: Check the rules make no noise on benign traffic and logs
+        run: python tools/noise_check.py --check
+      - name: Check every framework signal is used by a rule
+        run: python tools/check_signals.py
       - name: Test the hunts over eve.json
         run: python tests/eve/run_tests.py
       - name: Check the recorded TLS fingerprints against Wireshark and Suricata
