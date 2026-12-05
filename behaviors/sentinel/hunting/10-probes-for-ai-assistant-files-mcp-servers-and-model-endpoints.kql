@@ -15,8 +15,8 @@
 // means it was read (check the size, since some sites answer 200 to everything), so rotate what it holds.
 // Point it at the web log tables you collect. IIS, App Service and Application Gateway are shown.
 let Window = 14d;
-let AssistantFiles = dynamic(["/.claude/.credentials.json", "/.config/claude/.credentials.json", "/.claude/settings.local.json",
-    "/.claude/mcp.json", "/.cursor/mcp.json", "/.cursor/mcp_config.json", "/.vscode/mcp.json", "/.mcp/config.json"]);
+let AssistantFiles = dynamic(["/.claude/.credentials.json", "/.config/claude/.credentials.json", "/.claude/settings.json", "/.claude/settings.local.json",
+    "/.claude/mcp.json", "/.mcp.json", "/.cursor/mcp.json", "/.cursor/mcp_config.json", "/.vscode/mcp.json", "/.mcp/config.json"]);
 let McpPosts = dynamic(["/mcp", "/api/mcp", "/messages", "/message"]);
 let McpStreams = dynamic(["/sse", "/mcp/sse"]);
 let ModelLists = dynamic(["/v1/models", "/api/tags"]);

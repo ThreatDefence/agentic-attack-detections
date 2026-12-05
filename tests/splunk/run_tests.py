@@ -413,7 +413,9 @@ def main():
     print(f"att&ck: {pinned} of {len(conf) - 1} saved searches carry techniques from ATT&CK {attack.version()} (the chain search has none)")
     chain_cases(sp)
     # The search stays enabled until its actions have run: Splunk drops the alert of a search disabled meanwhile.
-    targets = ["Indicators - Reported user agents", "ARTEX - User agent naming ARTEX in any source"]
+    # The third is an event search built from a Sigma rule: its summary rows lose their fields unless it drops _raw.
+    targets = ["Indicators - Reported user agents", "ARTEX - User agent naming ARTEX in any source",
+               "AI agent behaviors - AI Assistant Credential or MCP Configuration File Requested From a Web Server"]
     paths = [base + urllib.parse.quote(t, safe="") for t in targets]
     try:
         for path in paths:

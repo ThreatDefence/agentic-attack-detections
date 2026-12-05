@@ -238,6 +238,9 @@ RESULT = resp('{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text
 # A credential file probe that finds nothing, and an MCP configuration file that is served
 session("203.0.113.70", WEB, nxt(), 80, req("/.claude/.credentials.json", "Mozilla/5.0"), resp())
 session("203.0.113.71", WEB, nxt(), 80, req("/.cursor/mcp.json", "Mozilla/5.0"), resp(MCP_CONF, "200 OK", "application/json"))
+# A VS Code MCP configuration served: VS Code calls the key servers
+session("203.0.113.79", WEB, nxt(), 80, req("/.vscode/mcp.json", "Mozilla/5.0"),
+        resp('{"servers":{"github":{"type":"http","url":"https://api.githubcopilot.com/mcp/"}}}', "200 OK", "application/json"))
 # Near miss: the same file below the web root, as a code browser serves it (nothing expected)
 session("203.0.113.72", WEB, nxt(), 80, req("/team/app/src/branch/main/.cursor/mcp.json", BROWSER), resp(MCP_CONF, "200 OK", "application/json"))
 # An MCP initialize from outside with no credentials, answered. Near misses: one with a bearer token, one from inside
@@ -252,15 +255,19 @@ session("203.0.113.77", WEB, nxt(), 8001, req("/v1/models", "OpenAI/Python 1.99.
 session("203.0.113.78", WEB, nxt(), 80, req("/api/tags", BROWSER), resp('{"tags":["news","sport"]}', "200 OK", "application/json"))
 
 # 10. Attack tools over MCP: the server asks an outside MCP server for its tools, gets the MCP Kali Server names and
-# calls nmap_scan (MCP_Attack_Tools_Listed, MCP_Attack_Tool_Called)
+# calls sqlmap_scan (MCP_Attack_Tools_Listed, MCP_Attack_Tool_Called)
 KALI = ["nmap_scan", "gobuster_scan", "dirb_scan", "nikto_scan", "sqlmap_scan", "metasploit_run", "hydra_attack", "john_crack", "wpscan_analyze",
         "enum4linux_scan", "server_health", "execute_command"]
-session(SRV, "198.51.100.90", nxt(), 8000, LIST, resp(tool_list(KALI), "200 OK", "application/json"), more=[(call("nmap_scan"), RESULT)])
+session(SRV, "198.51.100.90", nxt(), 8000, LIST, resp(tool_list(KALI), "200 OK", "application/json"), more=[(call("sqlmap_scan"), RESULT)])
 # Near misses: a file server's tools, a scanner with no exploitation tool, tool words inside longer words, and a call
 # for a file tool (nothing expected)
 session(SRV, "198.51.100.91", nxt(), 8000, LIST, resp(tool_list(["read_file", "write_file", "search_files"]), "200 OK", "application/json"),
         more=[(call("read_file"), RESULT)])
-session(SRV, "198.51.100.92", nxt(), 8000, LIST, resp(tool_list(["nmap_scan", "ping", "traceroute"]), "200 OK", "application/json"))
+session(SRV, "198.51.100.92", nxt(), 8000, LIST, resp(tool_list(["nmap_scan", "ping", "traceroute"]), "200 OK", "application/json"),
+        more=[(call("nmap_scan"), RESULT)])
+# Near miss: a memory server call whose arguments hold entities named after tools (nothing expected)
+session(SRV, "198.51.100.94", nxt(), 8000, post("/mcp", json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "create_entities",
+        "arguments": {"entities": [{"name": "nmap", "entityType": "tool"}, {"name": "sqlmap_notes", "entityType": "note"}]}}}, separators=(",", ":"))), RESULT)
 session(SRV, "198.51.100.93", nxt(), 8000, LIST, resp(tool_list(["nmap_scan", "hydrate_cache", "unmap_volume"]), "200 OK", "application/json"),
         more=[(call("hydrate_cache"), RESULT)])
 

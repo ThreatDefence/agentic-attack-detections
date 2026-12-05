@@ -216,8 +216,10 @@ resource policy 'Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolic
             matchValues: [
               '/.claude/.credentials.json'
               '/.config/claude/.credentials.json'
+              '/.claude/settings.json'
               '/.claude/settings.local.json'
               '/.claude/mcp.json'
+              '/.mcp.json'
               '/.cursor/mcp.json'
               '/.cursor/mcp_config.json'
               '/.vscode/mcp.json'

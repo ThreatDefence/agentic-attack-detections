@@ -6,3 +6,6 @@
 {"name": "VS Code settings, not the MCP file", "expected": false, "event": {"cs-method": "GET", "cs-uri-stem": "/.vscode/settings.json", "cs-uri-query": "", "cs-user-agent": "Mozilla/5.0"}}
 {"name": "a longer file name that starts the same", "expected": false, "event": {"cs-method": "GET", "cs-uri-stem": "/.claude/mcp.json.bak", "cs-uri-query": "", "cs-user-agent": "Mozilla/5.0"}}
 {"name": "another dot folder", "expected": false, "event": {"cs-method": "GET", "cs-uri-stem": "/.well-known/security.txt", "cs-uri-query": "", "cs-user-agent": "Mozilla/5.0"}}
+{"name": "Claude Code project settings, as nuclei's claude-settings-exposure template asks for it", "expected": true, "event": {"cs-method": "GET", "cs-uri-stem": "/.claude/settings.json", "cs-uri-query": "", "cs-user-agent": "Mozilla/5.0"}}
+{"name": "Claude Code project MCP configuration, as nuclei's claude-settings-exposure template asks for it", "expected": true, "event": {"cs-method": "GET", "cs-uri-stem": "/.mcp.json", "cs-uri-query": "", "cs-user-agent": "Mozilla/5.0"}}
+{"name": "near miss: a file named mcp.json at the web root, not the dot file", "expected": false, "event": {"cs-method": "GET", "cs-uri-stem": "/mcp.json", "cs-uri-query": "", "cs-user-agent": "Mozilla/5.0"}}

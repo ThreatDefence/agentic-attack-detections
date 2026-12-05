@@ -39,9 +39,9 @@ export {
 
     ## The files, at the web root only: deeper paths are ordinary in a code browser such as Gitea or GitLab.
     const assistant_file_uri: pattern =
-        /\/\.(claude\/(\.credentials|settings\.local|mcp)|config\/claude\/\.credentials|cursor\/mcp(_config)?|vscode\/mcp|mcp\/config)\.json(\?.*)?/ &redef;
-    ## The key Claude Code keeps its OAuth tokens under, and the key an MCP client configuration starts with.
-    const assistant_file_body: pattern = /\x22(claudeAiOauth|mcpServers)\x22/ &redef;
+        /\/\.(claude\/(\.credentials|settings(\.local)?|mcp)|config\/claude\/\.credentials|cursor\/mcp(_config)?|vscode\/mcp|mcp(\/config)?)\.json(\?.*)?/ &redef;
+    ## The key Claude Code keeps its OAuth tokens under, and the key an MCP client configuration starts with (servers in VS Code).
+    const assistant_file_body: pattern = /\x22(claudeAiOauth|mcpServers|servers)\x22[ \t\r\n]*:[ \t\r\n]*\{/ &redef;
 
     const ollama_tags_uri: pattern = /\/api\/tags\/?(\?.*)?/ &redef;
     const model_list_uri: pattern = /\/v1\/models\/?(\?.*)?/ &redef;
@@ -55,6 +55,10 @@ export {
     ## by a lower-case letter.
     const mcp_scanner_tool: pattern =
         /\x22name\x22[ \t\r\n]*:[ \t\r\n]*\x22([^\x22]*[^A-Za-z\x22])?(?i:nmap|masscan|rustscan|nuclei|nikto|gobuster|ffuf|feroxbuster|dirsearch|wpscan)([^a-z\x22][^\x22]*)?\x22/ &redef;
+    ## The tool a tools/call names: the name right after "params": {, as MCP clients write it, so a name inside the
+    ## arguments does not count. Web scanners and exploitation tools only: a network team's own nmap tool is ordinary.
+    const mcp_called_tool: pattern =
+        /\x22params\x22[ \t\r\n]*:[ \t\r\n]*\{([ \t\r\n]*\x22_meta\x22[ \t\r\n]*:[ \t\r\n]*\{[^{}]*\}[ \t\r\n]*,)?[ \t\r\n]*\x22name\x22[ \t\r\n]*:[ \t\r\n]*\x22([^\x22]*[^A-Za-z\x22])?(?i:nuclei|nikto|gobuster|ffuf|feroxbuster|dirsearch|wpscan|sqlmap|metasploit|msfvenom|msfconsole|hydra|hashcat|netexec|crackmapexec|enum4linux|impacket|kerbrute|certipy|mimikatz|bloodhound)([^a-z\x22][^\x22]*)?\x22/ &redef;
     const mcp_exploit_tool: pattern =
         /\x22name\x22[ \t\r\n]*:[ \t\r\n]*\x22([^\x22]*[^A-Za-z\x22])?(?i:sqlmap|metasploit|msfvenom|msfconsole|hydra|hashcat|netexec|crackmapexec|enum4linux|impacket|kerbrute|certipy|mimikatz|bloodhound)([^a-z\x22][^\x22]*)?\x22/ &redef;
 }
@@ -120,7 +124,7 @@ event http_entity_data(c: connection, is_orig: bool, length: count, data: string
             return;
         if ( mcp_initialize in data && /\x22protocolVersion\x22/ in data )
             st$initialize = T;
-        if ( mcp_tools_call in data && ( mcp_scanner_tool in data || mcp_exploit_tool in data ) )
+        if ( mcp_tools_call in data && mcp_called_tool in data )
             raise(c, MCP_Attack_Tool_Called, fmt("%s called an attack tool on the MCP server %s:%s", c$id$orig_h, c$id$resp_h, c$id$resp_p),
                   "", cat(c$id$orig_h, c$id$resp_h, c$id$resp_p, "mcp-tool-call"));
         return;

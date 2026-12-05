@@ -334,7 +334,7 @@ resource "aws_wafv2_rule_group" "td_agentic_attack" {
         }
         statement {
           regex_match_statement {
-            regex_string = "^/\\.claude/\\.credentials\\.json|^/\\.config/claude/\\.credentials\\.json|^/\\.claude/settings\\.local\\.json|^/\\.claude/mcp\\.json|^/\\.cursor/mcp\\.json|^/\\.cursor/mcp_config\\.json|^/\\.vscode/mcp\\.json"
+            regex_string = "^/\\.claude/\\.credentials\\.json|^/\\.config/claude/\\.credentials\\.json|^/\\.claude/settings\\.json|^/\\.claude/settings\\.local\\.json|^/\\.claude/mcp\\.json|^/\\.mcp\\.json|^/\\.cursor/mcp\\.json"
             field_to_match {
               uri_path {}
             }
@@ -346,7 +346,7 @@ resource "aws_wafv2_rule_group" "td_agentic_attack" {
         }
         statement {
           regex_match_statement {
-            regex_string = "^/\\.mcp/config\\.json"
+            regex_string = "^/\\.cursor/mcp_config\\.json|^/\\.vscode/mcp\\.json|^/\\.mcp/config\\.json"
             field_to_match {
               uri_path {}
             }
@@ -358,7 +358,7 @@ resource "aws_wafv2_rule_group" "td_agentic_attack" {
         }
         statement {
           regex_match_statement {
-            regex_string = "^/\\.claude/\\.credentials\\.json|^/\\.config/claude/\\.credentials\\.json|^/\\.claude/settings\\.local\\.json|^/\\.claude/mcp\\.json|^/\\.cursor/mcp\\.json|^/\\.cursor/mcp_config\\.json|^/\\.vscode/mcp\\.json"
+            regex_string = "^/\\.claude/\\.credentials\\.json|^/\\.config/claude/\\.credentials\\.json|^/\\.claude/settings\\.json|^/\\.claude/settings\\.local\\.json|^/\\.claude/mcp\\.json|^/\\.mcp\\.json|^/\\.cursor/mcp\\.json"
             field_to_match {
               query_string {}
             }
@@ -370,7 +370,7 @@ resource "aws_wafv2_rule_group" "td_agentic_attack" {
         }
         statement {
           regex_match_statement {
-            regex_string = "^/\\.mcp/config\\.json"
+            regex_string = "^/\\.cursor/mcp_config\\.json|^/\\.vscode/mcp\\.json|^/\\.mcp/config\\.json"
             field_to_match {
               query_string {}
             }

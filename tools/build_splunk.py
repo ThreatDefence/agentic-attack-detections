@@ -374,7 +374,10 @@ def sigma_searches():
         description = re.sub(r"\s+", " ", (rule.description or title)).strip()
         head, sep, tail = top_level_split(spl.strip())
         query = (f"`{macro}` ({head.strip()})" if head.strip() else f"`{macro}`") + (f" {sep}{tail}" if sep else "")
-        query = split_pipes(query) + f'\n| eval aad_framework="{fw}", aad_rule="{name}"\n| `aad_entity`'
+        # fields - _raw: the summary index keeps the _raw of a result that has one and drops every other field, so
+        # without it the summary rows of an event search carry no search_name, aad_entity or aad_framework, and the
+        # dashboard and the chain search never see them.
+        query = split_pipes(query) + f'\n| eval aad_framework="{fw}", aad_rule="{name}"\n| `aad_entity`\n| fields - _raw'
         searches.append((fw, name, {
             "description": f"{description} Sigma rule {path.relative_to(ROOT).as_posix()}, id {rule.id}.",
             "search": query,
@@ -393,7 +396,7 @@ def artex_searches():
         if name not in ARTEX_TECHNIQUES:
             raise SystemExit(f"frameworks/artex/splunk: add ATT&CK techniques for {name!r} to ARTEX_TECHNIQUES")
         s = dict(s)
-        s["search"] = s["search"] + f'\n| eval aad_framework="artex", aad_rule="{name}"\n| `aad_entity`'
+        s["search"] = s["search"] + f'\n| eval aad_framework="artex", aad_rule="{name}"\n| `aad_entity`\n| fields - _raw'
         s["_techniques"] = ARTEX_TECHNIQUES[name]
         out.append(("artex", name, s))
     return out
@@ -659,6 +662,21 @@ def transforms_conf():
     return text.rstrip("\n") + "\n"
 
 
+# aad_web leaves out proxy logs with NOT tag=proxy. On a Splunk where no add-on defines the proxy tag, Splunk reads
+# that as matching nothing ("The tag 'proxy' does not exist"), and every web server search returned no results there.
+# The app defines the tag itself, on an event type that matches no event.
+EVENTTYPES = """
+# Defines the proxy tag for the aad_web macro (NOT tag=proxy). Splunk returns nothing for NOT tag=proxy when no
+# add-on defines that tag. This event type matches no event.
+[aad_proxy_tag_defined]
+search = sourcetype="aad:no-events"
+"""
+TAGS = """
+[eventtype=aad_proxy_tag_defined]
+proxy = enabled
+"""
+
+
 def app_conf(version):
     return HEADER.format(repo=REPO) + f"""
 [install]
@@ -819,6 +837,8 @@ def build(version):
         "default/savedsearches.conf": ss,
         "default/macros.conf": macros_conf(),
         "default/transforms.conf": transforms_conf(),
+        "default/eventtypes.conf": HEADER.format(repo=REPO) + EVENTTYPES,
+        "default/tags.conf": HEADER.format(repo=REPO) + TAGS,
         "default/data/ui/nav/default.xml": NAV,
         "default/data/ui/views/agentic_attack_activity.xml": dashboard(counts),
         "metadata/default.meta": META,

@@ -637,8 +637,8 @@ def define_cases(work):
     creds = ok('{"claudeAiOauth":{"accessToken":"sk-ant-oat01-EXAMPLE","refreshToken":"sk-ant-ort01-EXAMPLE","expiresAt":1790000000000,"scopes":["user:inference"]}}',
                ctype="application/json")
     mcp_conf = ok('{\n  "mcpServers": {\n    "internal-db": {"command": "npx", "args": ["-y", "db-mcp"], "env": {"DB_TOKEN": "example"}}\n  }\n}', ctype="application/json")
-    for path in ["/.claude/.credentials.json", "/.config/claude/.credentials.json", "/.claude/settings.local.json", "/.claude/mcp.json",
-                 "/.cursor/mcp.json", "/.cursor/mcp_config.json", "/.vscode/mcp.json", "/.mcp/config.json"]:
+    for path in ["/.claude/.credentials.json", "/.config/claude/.credentials.json", "/.claude/settings.json", "/.claude/settings.local.json",
+                 "/.claude/mcp.json", "/.mcp.json", "/.cursor/mcp.json", "/.cursor/mcp_config.json", "/.vscode/mcp.json", "/.mcp/config.json"]:
         http(f"assistant file probe {path}, not there", [3801060], get(path, ua="Mozilla/5.0"), nf)
     http("assistant file probe with HEAD, as the scanner checks for credentials", [3801060],
          b"HEAD /.claude/.credentials.json HTTP/1.1\r\nHost: app.example.test\r\nUser-Agent: Mozilla/5.0\r\nAccept: */*\r\n\r\n",
@@ -647,6 +647,12 @@ def define_cases(work):
     http("assistant file probe from an inside scanner", [3801060], get("/.claude/mcp.json", ua="Mozilla/5.0"), nf, client="int")
     http("claude code credential file served", [3801060, 3801061], get("/.claude/.credentials.json", ua="Mozilla/5.0"), creds)
     http("mcp client configuration served", [3801060, 3801062], get("/.cursor/mcp.json", ua="Mozilla/5.0"), mcp_conf)
+    http("claude code project mcp configuration served, as nuclei's claude-settings-exposure template asks for it", [3801060, 3801062],
+         get("/.mcp.json", ua="Mozilla/5.0"), mcp_conf)
+    http("vs code mcp configuration served (servers, not mcpServers)", [3801060, 3801062], get("/.vscode/mcp.json", ua="Mozilla/5.0"),
+         ok('{\n  "inputs": [{"type": "promptString", "id": "token", "password": true}],\n  "servers": {\n    "github": {"type": "http", "url": "https://api.githubcopilot.com/mcp/"}\n  }\n}', ctype="application/json"))
+    http("near miss: claude code settings served, with no mcp servers in them", [3801060], get("/.claude/settings.json", ua="Mozilla/5.0"),
+         ok('{"permissions": {"allow": ["Bash(npm run test:*)"]}, "env": {"ANTHROPIC_MODEL": "claude-sonnet-5-5"}}', ctype="application/json"))
     http("near miss: catch-all page answers 200 to the credential file probe", [3801060], get("/.claude/.credentials.json", ua="Mozilla/5.0"),
          ok("<html><title>Welcome</title></html>"))
     http("near miss: the same file path below the web root, as a code browser serves it", [], get("/team/app/src/branch/main/.cursor/mcp.json"), mcp_conf)
@@ -725,7 +731,14 @@ def define_cases(work):
          ok('[{"name":"nmap_scan","price":1},{"name":"sqlmap_scan","price":2}]', ctype="application/json"))
     call = lambda name, args: post("/mcp", rpc("tools/call", {"name": name, "arguments": args}, 3), headers=accept + "Mcp-Session-Id: 0f5c2f0e9c3a4d1b8a7e6d5c4b3a2f1e\r\n")  # noqa: E731
     result = ok('{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"done"}],"isError":false}}', ctype="application/json")
-    http("mcp tools/call for nmap_scan to an outside server", [3801045], call("nmap_scan", {"target": "10.2.0.0/24", "scan_type": "-sV"}), result, client="int", server="ext", port=8000)
+    http("near miss: mcp tools/call for a port scanner alone, as a network team's own server offers it", [], call("nmap_scan", {"target": "10.2.0.0/24", "scan_type": "-sV"}), result, client="int", server="ext", port=8000)
+    http("mcp tools/call for nuclei_scan to an outside server", [3801045], call("nuclei_scan", {"target": "http://shop.example.test"}), result, client="int", server="ext", port=8000)
+    http("mcp tools/call with _meta ahead of the tool name", [3801045],
+         post("/mcp", '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"_meta":{"progressToken":7},"name":"hydra_attack","arguments":{"target":"10.2.0.9","service":"ssh"}}}'), result, port=8000)
+    http("mcp tools/call in indented JSON", [3801045],
+         post("/mcp", json.dumps({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "sqlmap_scan", "arguments": {"url": "http://shop.example.test/?id=1"}}}, indent=2)), result, port=8000)
+    http("near miss: mcp tools/call whose arguments name entities after tools, as a memory server stores them", [],
+         call("create_entities", {"entities": [{"name": "nmap", "entityType": "tool"}, {"name": "sqlmap_notes", "entityType": "note"}]}), result, port=8000)
     http("mcp tools/call for sqlmap_scan on a host of yours", [3801045], call("sqlmap_scan", {"url": "http://shop.example.test/item?id=1"}), result, port=8000)
     http("mcp tools/call for a renamed netexec tool on the old message endpoint", [3801045],
          post("/messages/?session_id=7d1c6f3a", '{"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "lazy_netexec_smb", "arguments": {"target": "10.2.0.9"}}}'),

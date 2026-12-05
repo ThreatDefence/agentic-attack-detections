@@ -7,18 +7,20 @@
 // different command": the agent writes a script into the web root, calls it once, deletes it and writes the next.
 // This hunt finds script files in a web folder that were created and deleted again within ten minutes, and keeps the
 // folders where three or more of them have names that differ only in their digits (s1.php, s2.php, s3.php).
-// A deployment that writes numbered temporary scripts would look the same. Check the creating process.
+// An upload lands as a rename more often than a create: PHP's move_uploaded_file renames the temporary file into the
+// web folder when both are on one file system, so renames count as created. A deployment or an installer that
+// writes numbered temporary scripts (upgrade_step1.php, upgrade_step2.php) looks the same. Check the creating process.
 
 let MaxLifetime = 10m;
 let MinFiles = 3;
 let WebFolders = dynamic([@"\inetpub\", @"\webapps\", @"\htdocs\", "/var/www/", "/webapps/", "/usr/share/nginx/", "/srv/www/", "/public_html/"]);
 let Scripts = DeviceFileEvents
 | where Timestamp > ago(30d)
-| where ActionType in ("FileCreated", "FileDeleted")
+| where ActionType in ("FileCreated", "FileRenamed", "FileDeleted")
 | where FolderPath has_any (WebFolders)
 | where FileName matches regex @"(?i)\.(php|phtml|jsp|jspx|asp|aspx|ashx|asmx)$";
 Scripts
-| where ActionType == "FileCreated"
+| where ActionType in ("FileCreated", "FileRenamed")
 | project DeviceName, FolderPath, FileName, Created = Timestamp, Creator = InitiatingProcessFileName
 | join kind=inner (Scripts | where ActionType == "FileDeleted" | project DeviceName, FolderPath, Deleted = Timestamp) on DeviceName, FolderPath
 | where Deleted between (Created .. Created + MaxLifetime)

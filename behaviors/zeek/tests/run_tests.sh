@@ -57,7 +57,8 @@ quiet "Burp's polling name raised Out_Of_Band_Lookup" Out_Of_Band_Lookup "looked
 [ "$(count Out_Of_Band_Lookup)" = 1 ] || { echo "UNEXPECTED: $(count Out_Of_Band_Lookup) Out_Of_Band_Lookup notices, want 1"; fail=1; }
 
 # AI assistant files, MCP servers and model endpoints: two addresses asked for a file and one was given it.
-[ "$(count AI_Assistant_File_Requested)" = 2 ] || { echo "UNEXPECTED: $(count AI_Assistant_File_Requested) AI_Assistant_File_Requested notices, want 2"; fail=1; }
+[ "$(count AI_Assistant_File_Requested)" = 3 ] || { echo "UNEXPECTED: $(count AI_Assistant_File_Requested) AI_Assistant_File_Requested notices, want 3"; fail=1; }
+[ "$(count AI_Assistant_File_Served 203.0.113.79)" = 1 ] || { echo "MISSING: AI_Assistant_File_Served for the VS Code MCP configuration given to 203.0.113.79"; fail=1; }
 [ "$(count AI_Assistant_File_Served 203.0.113.71)" = 1 ] || { echo "MISSING: AI_Assistant_File_Served for the MCP configuration given to 203.0.113.71"; fail=1; }
 quiet "a credential file probe answered 404 raised AI_Assistant_File_Served" AI_Assistant_File_Served "203.0.113.70"
 quiet "an MCP configuration below the web root raised a notice" "" "203.0.113.72"
@@ -71,7 +72,8 @@ quiet "another application's /api/tags route raised a notice" "" "203.0.113.78"
 [ "$(count MCP_Attack_Tools_Listed 198.51.100.90)" = 1 ] || { echo "MISSING: MCP_Attack_Tools_Listed for 198.51.100.90"; fail=1; }
 [ "$(count MCP_Attack_Tool_Called 198.51.100.90)" = 1 ] || { echo "MISSING: MCP_Attack_Tool_Called for 198.51.100.90"; fail=1; }
 quiet "a file server's MCP tools raised a notice" "" "198.51.100.91"
-quiet "an MCP server with a scanner and no exploitation tool raised a notice" "" "198.51.100.92"
+quiet "an MCP server with a scanner and no exploitation tool, and a call for the scanner, raised a notice" "" "198.51.100.92"
+quiet "a memory server call with entities named after tools raised a notice" "" "198.51.100.94"
 quiet "tool words inside longer words raised a notice" "" "198.51.100.93"
 
 # With server_nets left empty the server checks stay off and Zeek says so once.
