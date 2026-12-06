@@ -1,0 +1,24 @@
+// WormXGPT user agents and MCP bridge activity
+// Agentic attack detections by ThreatDefence (WormXGPT). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1595.002 (Active Scanning: Vulnerability Scanning), T1059 (Command and Scripting Interpreter)
+// Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting.
+// From WormXGPT (gaur-avvv/wormxgpt at d4abdb4c):
+//  - Target-side User-Agents: WormGPT-Agent, WormGPT-Security-Agent/1.0, WormGPT-SecurityAudit (services/tools.ts).
+//  - MCP bridge: wormxgpt serve on port 3002 (mcp-server.ts:802); OpenRouter header X-Title: WormGPT Terminal.
+
+let Window = 30d;
+let UAs = dynamic(["WormGPT-Agent", "WormGPT-Security-Agent/1.0", "WormGPT-SecurityAudit"]);
+union isfuzzy=true
+    (CommonSecurityLog | where TimeGenerated > ago(Window)
+        | where RequestClientApplication has_any (UAs) or AdditionalExtensions contains "WormGPT Terminal"
+        | project TimeGenerated, Source="CommonSecurityLog", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),
+            Detail=strcat(RequestClientApplication, " ", RequestURL)),
+    (W3CIISLog | where TimeGenerated > ago(Window) | extend UA=replace_string(csUserAgent, "+", " ") | where UA has_any (UAs)
+        | project TimeGenerated, Source="W3CIISLog", Entity=cIP, Target=csHost, Detail=strcat(UA, " ", csUriStem)),
+    (DeviceProcessEvents | where Timestamp > ago(Window)
+        | where ProcessCommandLine has_any ("wormxgpt serve", "gaur-avvv/wormxgpt")
+        | project TimeGenerated=Timestamp, Source="DeviceProcessEvents", Entity=DeviceName, Target=AccountName,
+            Detail=substring(ProcessCommandLine, 0, 250))
+| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Samples=make_set(Detail, 15)
+    by Source, Entity, Target
+| order by LastSeen desc

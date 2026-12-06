@@ -1,0 +1,54 @@
+id: 1e38a6ea-aa1a-597b-ab82-67824e7a53b9
+name: OpenClaw autonomous agent gateway exposed or driving attack tools
+description: |
+  Detects OpenClaw (openclaw/openclaw at 74738eef, formerly ClawdBot and Moltbot), a local-first autonomous AI gateway
+  with shell and browser execution privileges, when (1) its gateway accepts non-loopback connections on default port 18789,
+  (2) OpenClaw opens a reverse tunnel (cloudflared, ngrok, chisel, serveo.net), or (3) OpenClaw spawns reconnaissance or
+  exploitation tools. Review whether OpenClaw is authorized on the host and whether its gateway is exposed.
+  Agentic attack detections by ThreatDefence (AI agent behavior): https://github.com/ThreatDefence/agentic-attack-detections
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - CommandAndControl
+  - Discovery
+relevantTechniques:
+  - T1059
+  - T1572
+  - T1046
+query: |
+  let OpenClawBins = dynamic(["openclaw", "clawdbot", "moltbot"]);
+  let OpenClawCmd = @'(?i)(openclaw\.mjs|[/\\]openclaw(\.exe|\.cmd)?(\s|$)|openclaw\s+(gateway|onboard)|clawdbot|moltbot)';
+  let AttackOrTunnel = dynamic(["nmap", "naabu", "masscan", "nuclei", "sqlmap", "ffuf", "gobuster", "nikto", "hydra",
+      "netexec", "nxc", "kerbrute", "certipy", "msfconsole", "chisel", "ngrok", "cloudflared", "frpc", "sliver-client"]);
+  let ExposedGateway = DeviceNetworkEvents
+      | where TimeGenerated > ago(1h)
+      | where ActionType == "InboundConnectionAccepted" and RemoteIPType != "Loopback"
+      | where LocalPort == 18789
+          or (replace_string(tolower(InitiatingProcessFileName), ".exe", "") in (OpenClawBins)
+              or InitiatingProcessCommandLine matches regex OpenClawCmd)
+      | where LocalPort == 18789 or InitiatingProcessCommandLine has "gateway"
+      | project TimeGenerated, DeviceName, AccountName=InitiatingProcessAccountName,
+          Signal="OpenClaw gateway accepted non-loopback connection",
+          Detail=strcat(RemoteIP, " -> :", LocalPort, " (", InitiatingProcessFileName, ")");
+  let SpawnsTool = DeviceProcessEvents
+      | where TimeGenerated > ago(1h)
+      | extend Tool = replace_string(tolower(FileName), ".exe", "")
+      | where Tool in (AttackOrTunnel) or ProcessCommandLine has_any ("trycloudflare.com", "serveo.net", "impacket-")
+      | where replace_string(tolower(InitiatingProcessFileName), ".exe", "") in (OpenClawBins)
+          or replace_string(tolower(InitiatingProcessParentFileName), ".exe", "") in (OpenClawBins)
+          or InitiatingProcessCommandLine matches regex OpenClawCmd
+      | project TimeGenerated, DeviceName, AccountName,
+          Signal=strcat("OpenClaw spawned ", Tool),
+          Detail=substring(ProcessCommandLine, 0, 250);
+  union isfuzzy=true ExposedGateway, SpawnsTool
+  | summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(TimeGenerated)
+      by DeviceName, AccountName
+version: 1.0.0
+kind: Scheduled

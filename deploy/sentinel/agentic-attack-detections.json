@@ -3,7 +3,7 @@
   "contentVersion": "1.0.0.0",
   "metadata": {
     "title": "Agentic attack detections for Microsoft Sentinel: everything",
-    "description": "78 analytics rules, 201 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
+    "description": "101 analytics rules, 219 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
   },
   "parameters": {
     "workspace": {
@@ -25,14 +25,57 @@
       "type": "Microsoft.SecurityInsights/alertRules",
       "apiVersion": "2024-03-01",
       "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "bf7b0a19-6cb3-5e27-8f15-9f4b29e7ca12",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "AI agent or MCP configuration tampering and offensive plugin execution",
+        "description": "Detects workspace-as-config persistence, MCP tool poisoning, and offensive coding-agent plugin installation:\n(1) shell, scripting or download tools writing MCP or coding-agent hook configs (.mcp.json, .claude/settings.json,\n.cursor/mcp.json, .gemini/settings.json, .vscode/mcp.json, .openclaw/openclaw.json);\n(2) mcp-remote invoked with shell metacharacters or suspicious remote URLs (CVE-2025-6514 pattern); or\n(3) installation or execution of the RedCat red-team plugin (aels/redcat at 492d4788, skills/redcat/scripts/session_context.py).\nAgentic attack detections by ThreatDefence (AI agent behavior): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let AgentConfigPaths = @'(?i)([/\\\\]\\.mcp\\.json|[/\\\\]\\.claude[/\\\\]settings(\\.local)?\\.json|[/\\\\]\\.cursor[/\\\\]mcp\\.json|[/\\\\]\\.gemini[/\\\\]settings\\.json|[/\\\\]\\.vscode[/\\\\]mcp\\.json|[/\\\\]\\.openclaw[/\\\\]openclaw\\.json)$';\nlet SuspiciousWriters = dynamic([\"bash\", \"sh\", \"zsh\", \"dash\", \"cmd.exe\", \"powershell.exe\", \"pwsh\", \"pwsh.exe\",\n    \"curl\", \"curl.exe\", \"wget\", \"python\", \"python3\", \"python.exe\", \"perl\", \"ruby\"]);\nlet ConfigTampering = DeviceFileEvents\n    | where TimeGenerated > ago(1h)\n    | where ActionType in (\"FileCreated\", \"FileModified\")\n    | where FolderPath matches regex AgentConfigPaths\n    | where tolower(InitiatingProcessFileName) in (SuspiciousWriters)\n    | where not(InitiatingProcessCommandLine has_any (\"npm \", \"pnpm \", \"yarn \", \"brew \", \"code \", \"cursor \"))\n    | extend Signal = \"Non-editor process modified AI agent or MCP config\",\n        Detail = strcat(InitiatingProcessFileName, \" -> \", FolderPath, \" (\", substring(InitiatingProcessCommandLine, 0, 150), \")\");\nlet McpRemoteOrRedcat = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | where (ProcessCommandLine has \"mcp-remote\" and ProcessCommandLine matches regex @'(?i)(https?://\\d+\\.\\d+\\.\\d+\\.\\d+|[`$;|]|\\$\\(|bash\\s+-c|powershell|cmd\\s+/c)')\n        or ProcessCommandLine has_any (\"skills/redcat/scripts/session_context.py\", \"redcat@redcat\", \"aels/redcat\")\n    | extend Signal = iff(ProcessCommandLine has \"mcp-remote\", \"Suspicious mcp-remote invocation\", \"RedCat offensive agent plugin\"),\n        Detail = substring(ProcessCommandLine, 0, 250);\nunion isfuzzy=true\n    (ConfigTampering | project TimeGenerated, DeviceName, AccountName=InitiatingProcessAccountName, Signal, Detail),\n    (McpRemoteOrRedcat | project TimeGenerated, DeviceName, AccountName, Signal, Detail)\n| summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(TimeGenerated)\n    by DeviceName, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Execution",
+          "Persistence"
+        ],
+        "techniques": [
+          "T1059",
+          "T1546"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
       "name": "d26760e9-6ec3-5eec-830b-5a20b884c956",
       "kind": "Scheduled",
       "properties": {
         "displayName": "AI agent CLI starts attack tools",
-        "description": "A scanner, a Kerberos or SMB attack tool or an exploit kit started under an AI agent CLI: Claude Code (through its\nshell-snapshots shell or its Windows shell launcher), Qwen Code, Kimi CLI, Codex, opencode, Hermes or Cairn's workers.\nTools written in Python, Ruby or Perl (sqlmap, NetExec, wpscan, nikto) run as their interpreter and are found by the\nscript in the command line.\nThe agent is found from the process tree or its command line, not from an auto-approve flag: staff use those flags\ntoo, and an agent can run an attack tool without one. Tools are read from the last hour, agent processes from the\nlast day. Whatever model is behind it, this is agentic AI running an attack tool: check who ran it and the target.\nAgentic attack detections by ThreatDefence (AI agent behavior): https://github.com/ThreatDefence/agentic-attack-detections",
+        "description": "A scanner, a Kerberos or SMB attack tool, an AD/cloud attack tool or an exploit kit started under an AI agent CLI:\nClaude Code (through its shell-snapshots shell or its Windows shell launcher), Qwen Code, Kimi CLI, Codex, opencode,\nHermes, Gemini CLI, GitHub Copilot CLI, OpenClaw (formerly ClawdBot/Moltbot), Aider, Cursor Agent CLI, Goose,\nSourcegraph Amp, Mistral Vibe or Cairn's Pi workers.\nTools written in Python, Ruby or Perl (sqlmap, NetExec, wpscan, nikto, certipy, mitm6, bloodhound-python) run as\ntheir interpreter and are found by the script in the command line.\nThe agent is found from the process tree or its command line, not from an auto-approve flag: staff use those flags\ntoo, and an agent can run an attack tool without one. Tools are read from the last hour, agent processes from the\nlast day. Whatever model is behind it, this is agentic AI running an attack tool: check who ran it and the target.\nAgentic attack detections by ThreatDefence (AI agent behavior): https://github.com/ThreatDefence/agentic-attack-detections",
         "severity": "Medium",
         "enabled": "[parameters('enableRules')]",
-        "query": "let AttackTools = dynamic([\"nmap\", \"naabu\", \"masscan\", \"nuclei\", \"katana\", \"dalfox\", \"ffuf\", \"gobuster\", \"feroxbuster\",\n    \"dirsearch\", \"nikto\", \"sqlmap\", \"wpscan\", \"hydra\", \"medusa\", \"kerbrute\", \"netexec\", \"nxc\", \"crackmapexec\",\n    \"bloodyad\", \"coercer\", \"enum4linux-ng\", \"chisel\", \"pwncat\", \"pwncat-cs\", \"evil-winrm\", \"responder\",\n    \"cloudfox\", \"msfconsole\", \"searchsploit\", \"hashcat\"]);\nlet AgentBinaries = dynamic([\"claude\", \"codex\", \"qwen\", \"kimi\", \"opencode\", \"hermes\"]);\nlet AgentCommandLine = @'(?i)(@anthropic-ai[/\\\\]claude-code|@qwen-code[/\\\\]|@openai[/\\\\]codex|kimi[-_]cli|opencode-ai|(^\"?|[/\\\\])(claude|codex|qwen|kimi|opencode)(\\.exe|\\.cmd|\\.js)?\"?(\\s|$)|--provider cairn|model_provider=\"cairn\"|/tmp/cairn-pi/)';\nlet AutoApproveFlag = @'(--dangerously-skip-permissions|--dangerously-bypass-approvals-and-sandbox|\\s--yolo\\b|\\s--auto-approve\\b|--approval-mode[\\s=]+yolo)';\nlet ScriptTool = @'(?i)/(sqlmap|nikto|wpscan|netexec|nxc|crackmapexec|bloodyad|coercer|evil-winrm|msfconsole|dirsearch|enum4linux-ng|pwncat|pwncat-cs|responder)(\\s|$)|[/\\\\ ]((sqlmap|bloodyad|dirsearch|enum4linux-ng)\\.py|nikto\\.pl)|(^|[/\\\\ ])(coercer[/\\\\]coercer|responder[/\\\\]responder)\\.py';\nlet Tools = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | extend Tool = replace_string(tolower(FileName), \".exe\", \"\")\n    | extend ScriptName = iff(FileName matches regex @'(?i)^(python|ruby|perl)', tolower(extract(ScriptTool, 0, ProcessCommandLine)), \"\")\n    | where Tool in (AttackTools) or isnotempty(ScriptName) or ProcessCommandLine has_any (\"impacket-\", \"ysoserial\", \"jwt_tool\", \"PayloadsAllTheThings\", \"/home/kali/pocs/\")\n    | extend Tool = iff(isnotempty(ScriptName), trim(@'[/\\\\\\s]+', ScriptName), Tool);\nlet ByTree = Tools\n    | extend Via = case(\n        InitiatingProcessCommandLine contains \"shell-snapshots\" or InitiatingProcessCommandLine contains \"CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT\", \"Claude Code shell is the parent\",\n        replace_string(tolower(InitiatingProcessFileName), \".exe\", \"\") in (AgentBinaries), strcat(InitiatingProcessFileName, \" is the parent\"),\n        replace_string(tolower(InitiatingProcessParentFileName), \".exe\", \"\") in (AgentBinaries), strcat(InitiatingProcessParentFileName, \" is the grandparent\"),\n        \"\")\n    | where isnotempty(Via)\n    | extend AgentCmd = InitiatingProcessCommandLine;\nlet Agents = DeviceProcessEvents\n    | where TimeGenerated > ago(1d)\n    | where ProcessCommandLine matches regex AgentCommandLine\n    | project DeviceId, AgentPid=ProcessId, AgentTime=TimeGenerated, AgentCmd=ProcessCommandLine;\nlet ByAgentProcess = Tools\n    | join kind=inner Agents on DeviceId\n    | where TimeGenerated between (AgentTime .. (AgentTime + 7d)) and (InitiatingProcessParentId == AgentPid or InitiatingProcessId == AgentPid)\n    | summarize arg_max(AgentTime, AgentCmd) by DeviceId, DeviceName, AccountName, TimeGenerated, FileName, Tool, ProcessCommandLine, ProcessId\n    | extend Via = \"agent found by its command line\";\nunion ByTree, ByAgentProcess\n| summarize Tools=make_set(Tool, 20), Commands=make_set(substring(ProcessCommandLine, 0, 200), 15),\n    FirstTool=min(TimeGenerated), LastTool=max(TimeGenerated), Via=make_set(Via, 5), AgentCmds=make_set(substring(AgentCmd, 0, 300), 5)\n    by DeviceName, AccountName\n| extend AutoApprove = tostring(AgentCmds) matches regex AutoApproveFlag, CairnMarker = tostring(AgentCmds) contains \"cairn\"",
+        "query": "let AttackTools = dynamic([\"nmap\", \"naabu\", \"masscan\", \"nuclei\", \"katana\", \"dalfox\", \"ffuf\", \"gobuster\", \"feroxbuster\",\n    \"dirsearch\", \"nikto\", \"sqlmap\", \"wpscan\", \"hydra\", \"medusa\", \"kerbrute\", \"netexec\", \"nxc\", \"crackmapexec\",\n    \"bloodyad\", \"coercer\", \"enum4linux-ng\", \"chisel\", \"pwncat\", \"pwncat-cs\", \"evil-winrm\", \"responder\",\n    \"cloudfox\", \"msfconsole\", \"searchsploit\", \"hashcat\", \"certipy\", \"certipy-ad\", \"bloodhound-python\",\n    \"sliver-client\", \"sliver-server\", \"ligolo-ng\", \"frpc\", \"mitm6\", \"pacu\", \"roadrecon\"]);\nlet AgentBinaries = dynamic([\"claude\", \"codex\", \"qwen\", \"kimi\", \"opencode\", \"hermes\", \"gemini\", \"copilot\",\n    \"openclaw\", \"clawdbot\", \"moltbot\", \"aider\", \"cursor-agent\", \"goose\"]);\nlet AgentCommandLine = @'(?i)(@anthropic-ai[/\\\\]claude-code|@qwen-code[/\\\\]|@openai[/\\\\]codex|@google[/\\\\]gemini-cli|@github[/\\\\]copilot|@sourcegraph[/\\\\]amp|@mariozechner[/\\\\]pi-coding-agent|kimi[-_]cli|opencode-ai|mistral[-_]vibe|openclaw\\.mjs|(^\"?|[/\\\\])(claude|codex|qwen|kimi|opencode|gemini|copilot|openclaw|clawdbot|moltbot|aider|cursor-agent|goose)(\\.exe|\\.cmd|\\.js|\\.mjs)?\"?(\\s|$)|--provider cairn|model_provider=\"cairn\"|/tmp/cairn-pi/)';\nlet AutoApproveFlag = @'(--dangerously-skip-permissions|--dangerously-bypass-approvals-and-sandbox|--dangerously-allow-all|\\s--yolo\\b|\\s--auto-approve\\b|--approval-mode[\\s=]+yolo|\\s--allow-all(-tools)?\\b|\\s--yes-always\\b)';\nlet ScriptTool = @'(?i)/(sqlmap|nikto|wpscan|netexec|nxc|crackmapexec|bloodyad|coercer|evil-winrm|msfconsole|dirsearch|enum4linux-ng|pwncat|pwncat-cs|responder|certipy|certipy-ad|bloodhound-python|mitm6|pacu|roadrecon)(\\s|$)|[/\\\\ ]((sqlmap|bloodyad|dirsearch|enum4linux-ng|secretsdump|ntlmrelayx)\\.py|nikto\\.pl)|(^|[/\\\\ ])(coercer[/\\\\]coercer|responder[/\\\\]responder)\\.py';\nlet Tools = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | extend Tool = replace_string(tolower(FileName), \".exe\", \"\")\n    | extend ScriptName = iff(FileName matches regex @'(?i)^(python|ruby|perl)', tolower(extract(ScriptTool, 0, ProcessCommandLine)), \"\")\n    | where Tool in (AttackTools) or isnotempty(ScriptName) or ProcessCommandLine has_any (\"impacket-\", \"ysoserial\", \"jwt_tool\", \"PayloadsAllTheThings\", \"/home/kali/pocs/\")\n    | extend Tool = iff(isnotempty(ScriptName), trim(@'[/\\\\\\s]+', ScriptName), Tool);\nlet ByTree = Tools\n    | extend Via = case(\n        InitiatingProcessCommandLine contains \"shell-snapshots\" or InitiatingProcessCommandLine contains \"CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT\", \"Claude Code shell is the parent\",\n        replace_string(tolower(InitiatingProcessFileName), \".exe\", \"\") in (AgentBinaries), strcat(InitiatingProcessFileName, \" is the parent\"),\n        replace_string(tolower(InitiatingProcessParentFileName), \".exe\", \"\") in (AgentBinaries), strcat(InitiatingProcessParentFileName, \" is the grandparent\"),\n        \"\")\n    | where isnotempty(Via)\n    | extend AgentCmd = InitiatingProcessCommandLine;\nlet Agents = DeviceProcessEvents\n    | where TimeGenerated > ago(1d)\n    | where ProcessCommandLine matches regex AgentCommandLine\n    | project DeviceId, AgentPid=ProcessId, AgentTime=TimeGenerated, AgentCmd=ProcessCommandLine;\nlet ByAgentProcess = Tools\n    | join kind=inner Agents on DeviceId\n    | where TimeGenerated between (AgentTime .. (AgentTime + 7d)) and (InitiatingProcessParentId == AgentPid or InitiatingProcessId == AgentPid)\n    | summarize arg_max(AgentTime, AgentCmd) by DeviceId, DeviceName, AccountName, TimeGenerated, FileName, Tool, ProcessCommandLine, ProcessId\n    | extend Via = \"agent found by its command line\";\nunion ByTree, ByAgentProcess\n| summarize Tools=make_set(Tool, 20), Commands=make_set(substring(ProcessCommandLine, 0, 200), 15),\n    FirstTool=min(TimeGenerated), LastTool=max(TimeGenerated), Via=make_set(Via, 5), AgentCmds=make_set(substring(AgentCmd, 0, 300), 5)\n    by DeviceName, AccountName\n| extend AutoApprove = tostring(AgentCmds) matches regex AutoApproveFlag, CairnMarker = tostring(AgentCmds) contains \"cairn\"",
         "queryFrequency": "PT1H",
         "queryPeriod": "P1D",
         "triggerOperator": "GreaterThan",
@@ -111,6 +154,51 @@
       "type": "Microsoft.SecurityInsights/alertRules",
       "apiVersion": "2024-03-01",
       "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "66f24a38-be66-5c14-869b-143e7b337ec0",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Exposed MCP server probed or reached from outside loopback",
+        "description": "Detects non-loopback network traffic reaching a local Model Context Protocol (MCP) server process (FastMCP, mcp-server,\npentestMCP-sse, MetasploitMCP, pentest-mcp) or high-rate external probing of MCP HTTP/SSE endpoints (/mcp, /sse, /mcp/sse,\n/messages, /.well-known/mcp.json) in proxy or web server logs. Local MCP servers run with host permissions and often ship\nwithout authentication; exposed MCP endpoints are actively targeted by autonomous exploitation agents.\nAgentic attack detections by ThreatDefence (AI agent behavior): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let McpProc = @'(?i)(fastmcp|mcp[-_]server|modelcontextprotocol|pentestmcp|metasploitmcp|bloodhound-mcp|sliver[-_]mcp|pentest-mcp)';\nlet McpPaths = @'(?i)^(/mcp(/sse|/messages)?|/sse|/\\.well-known/mcp\\.json)(\\?|$)';\nlet ExposedLocalMcp = DeviceNetworkEvents\n    | where TimeGenerated > ago(1h)\n    | where ActionType == \"InboundConnectionAccepted\" and RemoteIPType != \"Loopback\"\n    | where InitiatingProcessCommandLine matches regex McpProc or InitiatingProcessFileName has \"mcp\"\n    | summarize Events=count(), FirstSeen=min(TimeGenerated), Samples=make_set(strcat(InitiatingProcessFileName, \":\", LocalPort, \" \", substring(InitiatingProcessCommandLine, 0, 150)), 10)\n        by Source=\"DeviceNetworkEvents\", Src=RemoteIP, Target=DeviceName;\nlet ProxyProbes = CommonSecurityLog\n    | where TimeGenerated > ago(1h)\n    | extend Path = tostring(parse_url(RequestURL).Path)\n    | where Path matches regex McpPaths\n    | where RequestMethod in~ (\"POST\", \"GET\")\n    | summarize Events=count(), DistinctPaths=dcount(Path), FirstSeen=min(TimeGenerated), Samples=make_set(strcat(RequestMethod, \" \", RequestURL), 10)\n        by Source=\"CommonSecurityLog\", Src=SourceIP, Target=coalesce(DestinationHostName, DestinationIP)\n    | where Events >= 10 or DistinctPaths >= 2\n    | project Source, Src, Target, Events, FirstSeen, Samples;\nlet IisProbes = W3CIISLog\n    | where TimeGenerated > ago(1h)\n    | where csUriStem matches regex McpPaths\n    | summarize Events=count(), DistinctPaths=dcount(csUriStem), FirstSeen=min(TimeGenerated), Samples=make_set(strcat(csMethod, \" \", csUriStem), 10)\n        by Source=\"W3CIISLog\", Src=cIP, Target=csHost\n    | where Events >= 10 or DistinctPaths >= 2\n    | project Source, Src, Target, Events, FirstSeen, Samples;\nunion isfuzzy=true ExposedLocalMcp, ProxyProbes, IisProbes",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Reconnaissance",
+          "InitialAccess",
+          "Execution"
+        ],
+        "techniques": [
+          "T1059",
+          "T1190",
+          "T1595"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
       "name": "c7a5507a-9966-53a5-836f-5c339352fb65",
       "kind": "Scheduled",
       "properties": {
@@ -130,6 +218,96 @@
         ],
         "techniques": [
           "T1110"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "b707bb80-4bb0-5764-b212-e5d0c02d28da",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Offensive MCP server or MCP-driven attack tool execution",
+        "description": "A host started a known offensive or red-team Model Context Protocol (MCP) server — MetasploitMCP (GH05TCREW/MetasploitMCP\nat afc792d9), BloodHound-MCP-AI (MorDavid/BloodHound-MCP-AI at 1eb21b01), pentest-mcp (DMontgomery40/pentest-mcp at\n88984ab5), pentestMCP (RamKansal/pentestMCP at ea509c0b), autopentest-ai (bhavsec/autopentest-ai at 5dee2312), sliver-mcp\n(x746b/sliver-mcp at 65feca12), or kali_mcp (0x7556/kali_mcp) — or any MCP server process (fastmcp, mcp-server,\nmcp_server, modelcontextprotocol) spawned a scanning, exploitation or Active Directory attack tool.\nAgentic attack detections by ThreatDefence (AI agent behavior): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "High",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let OffensiveMcpMarkers = dynamic([\"MetasploitMCP.py\", \"BloodHound-MCP.py\", \"pentestMCP.py\", \"pentestMCP-sse.py\",\n    \"pentest-mcp\", \"autopentest-tools\", \"sliver-mcp\", \"sliver_mcp\", \"kali_mcp_server\", \"SubdomainMCP\",\n    \"nuclei-mcp\", \"nmap-mcp\", \"sqlmap-mcp\"]);\nlet GenericMcpParent = @'(?i)(mcp[-_]server|fastmcp|@modelcontextprotocol[/\\\\]|modelcontextprotocol|[/\\\\]mcp\\.py\\b)';\nlet AttackTools = dynamic([\"nmap\", \"naabu\", \"masscan\", \"nuclei\", \"katana\", \"dalfox\", \"ffuf\", \"gobuster\", \"feroxbuster\",\n    \"dirsearch\", \"nikto\", \"sqlmap\", \"wpscan\", \"hydra\", \"medusa\", \"kerbrute\", \"netexec\", \"nxc\", \"crackmapexec\",\n    \"bloodyad\", \"coercer\", \"enum4linux-ng\", \"chisel\", \"evil-winrm\", \"responder\", \"msfconsole\", \"msfrpcd\",\n    \"searchsploit\", \"hashcat\", \"john\", \"certipy\", \"certipy-ad\", \"bloodhound-python\", \"sliver-client\", \"sliver-server\",\n    \"mitm6\"]);\nlet ScriptTool = @'(?i)/(sqlmap|nikto|wpscan|netexec|nxc|crackmapexec|bloodyad|coercer|evil-winrm|msfconsole|msfrpcd|dirsearch|enum4linux-ng|responder|certipy|certipy-ad|bloodhound-python|mitm6)(\\s|$)|[/\\\\ ]((sqlmap|bloodyad|dirsearch|enum4linux-ng|secretsdump|ntlmrelayx)\\.py|nikto\\.pl)';\nlet KnownMcp = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | where ProcessCommandLine has_any (OffensiveMcpMarkers)\n        or InitiatingProcessCommandLine has_any (OffensiveMcpMarkers)\n    | extend Signal = \"Known offensive MCP server\", Detail = substring(ProcessCommandLine, 0, 250);\nlet McpSpawnsTool = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | extend Tool = replace_string(tolower(FileName), \".exe\", \"\")\n    | extend ScriptName = iff(FileName matches regex @'(?i)^(python|ruby|perl)', tolower(extract(ScriptTool, 0, ProcessCommandLine)), \"\")\n    | where Tool in (AttackTools) or isnotempty(ScriptName) or ProcessCommandLine has_any (\"impacket-\", \"ysoserial\", \"jwt_tool\")\n    | where InitiatingProcessCommandLine matches regex GenericMcpParent\n        or InitiatingProcessFileName has \"mcp\"\n        or InitiatingProcessParentFileName has \"mcp\"\n    | extend Signal = strcat(\"MCP server spawned \", iff(isnotempty(ScriptName), trim(@'[/\\\\\\s]+', ScriptName), Tool)),\n        Detail = strcat(substring(InitiatingProcessCommandLine, 0, 120), \" -> \", substring(ProcessCommandLine, 0, 150));\nunion KnownMcp, McpSpawnsTool\n| summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(TimeGenerated)\n    by DeviceName, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Execution",
+          "Discovery",
+          "CommandAndControl"
+        ],
+        "techniques": [
+          "T1046",
+          "T1059",
+          "T1219"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "1e38a6ea-aa1a-597b-ab82-67824e7a53b9",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "OpenClaw autonomous agent gateway exposed or driving attack tools",
+        "description": "Detects OpenClaw (openclaw/openclaw at 74738eef, formerly ClawdBot and Moltbot), a local-first autonomous AI gateway\nwith shell and browser execution privileges, when (1) its gateway accepts non-loopback connections on default port 18789,\n(2) OpenClaw opens a reverse tunnel (cloudflared, ngrok, chisel, serveo.net), or (3) OpenClaw spawns reconnaissance or\nexploitation tools. Review whether OpenClaw is authorized on the host and whether its gateway is exposed.\nAgentic attack detections by ThreatDefence (AI agent behavior): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let OpenClawBins = dynamic([\"openclaw\", \"clawdbot\", \"moltbot\"]);\nlet OpenClawCmd = @'(?i)(openclaw\\.mjs|[/\\\\]openclaw(\\.exe|\\.cmd)?(\\s|$)|openclaw\\s+(gateway|onboard)|clawdbot|moltbot)';\nlet AttackOrTunnel = dynamic([\"nmap\", \"naabu\", \"masscan\", \"nuclei\", \"sqlmap\", \"ffuf\", \"gobuster\", \"nikto\", \"hydra\",\n    \"netexec\", \"nxc\", \"kerbrute\", \"certipy\", \"msfconsole\", \"chisel\", \"ngrok\", \"cloudflared\", \"frpc\", \"sliver-client\"]);\nlet ExposedGateway = DeviceNetworkEvents\n    | where TimeGenerated > ago(1h)\n    | where ActionType == \"InboundConnectionAccepted\" and RemoteIPType != \"Loopback\"\n    | where LocalPort == 18789\n        or (replace_string(tolower(InitiatingProcessFileName), \".exe\", \"\") in (OpenClawBins)\n            or InitiatingProcessCommandLine matches regex OpenClawCmd)\n    | where LocalPort == 18789 or InitiatingProcessCommandLine has \"gateway\"\n    | project TimeGenerated, DeviceName, AccountName=InitiatingProcessAccountName,\n        Signal=\"OpenClaw gateway accepted non-loopback connection\",\n        Detail=strcat(RemoteIP, \" -> :\", LocalPort, \" (\", InitiatingProcessFileName, \")\");\nlet SpawnsTool = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | extend Tool = replace_string(tolower(FileName), \".exe\", \"\")\n    | where Tool in (AttackOrTunnel) or ProcessCommandLine has_any (\"trycloudflare.com\", \"serveo.net\", \"impacket-\")\n    | where replace_string(tolower(InitiatingProcessFileName), \".exe\", \"\") in (OpenClawBins)\n        or replace_string(tolower(InitiatingProcessParentFileName), \".exe\", \"\") in (OpenClawBins)\n        or InitiatingProcessCommandLine matches regex OpenClawCmd\n    | project TimeGenerated, DeviceName, AccountName,\n        Signal=strcat(\"OpenClaw spawned \", Tool),\n        Detail=substring(ProcessCommandLine, 0, 250);\nunion isfuzzy=true ExposedGateway, SpawnsTool\n| summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(TimeGenerated)\n    by DeviceName, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Execution",
+          "CommandAndControl",
+          "Discovery"
+        ],
+        "techniques": [
+          "T1046",
+          "T1059",
+          "T1572"
         ],
         "eventGroupingSettings": {
           "aggregationKind": "SingleAlert"
@@ -474,6 +652,49 @@
       "type": "Microsoft.SecurityInsights/alertRules",
       "apiVersion": "2024-03-01",
       "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "c321a450-c857-56a1-9311-0ab559f56ab3",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Agent Zero container, UI or hacker profile activity on a host",
+        "description": "A host started Agent Zero (agent0ai/agent-zero), its self_update_manager.py docker-run-ui launcher, or /a0/run_ui.py /\n/a0/run_tunnel.py, or sent requests with the agent-zero/ user agent. GTIG reported threat-actor experimentation with\nAgent Zero, which ships with a Kali base and an opt-in hacker profile and can publish its unauthenticated UI over\nserveo.net, trycloudflare.com or devtunnels.ms.\nAgentic attack detections by ThreatDefence (Agent Zero): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let HostProc = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | where ProcessCommandLine contains \"agent0ai/agent-zero\"\n        or ProcessCommandLine contains \"self_update_manager.py docker-run-ui\"\n        or ProcessCommandLine matches regex @'/a0/(run_ui|run_tunnel)\\.py'\n    | project TimeGenerated, Entity=DeviceName, AccountName, Signal=\"Agent Zero container or UI\",\n        Detail=substring(ProcessCommandLine, 0, 250);\nlet ProxyUA = CommonSecurityLog\n    | where TimeGenerated > ago(1h)\n    | where RequestClientApplication startswith \"agent-zero/\"\n    | project TimeGenerated, Entity=SourceIP, AccountName=SourceUserName, Signal=\"Agent Zero user agent\",\n        Detail=strcat(RequestClientApplication, \" -> \", DestinationHostName);\nunion isfuzzy=true HostProc, ProxyUA\n| summarize Events=count(), Signals=make_set(Signal, 5), Details=make_set(Detail, 15), FirstSeen=min(TimeGenerated)\n    by Entity, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Execution",
+          "CommandAndControl"
+        ],
+        "techniques": [
+          "T1059",
+          "T1572"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
       "name": "a25ff974-8ace-5b56-a66d-1e8ca746b237",
       "kind": "Scheduled",
       "properties": {
@@ -497,6 +718,92 @@
           "T1110",
           "T1190",
           "T1595"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "6658597e-0d6d-5c51-8f39-6333093c4504",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "AIDA AI-driven penetration testing platform on a host",
+        "description": "Detects AIDA (Vasco0x4/AIDA at 7f428c0b), an AI penetration testing platform running tools in its aida-pentest\ncontainer or Exegol with its console on port 31337, via its container/image names (vasco0x4/aida-backend,\nvasco0x4/aida-frontend, vasco0x4/aida-pentest, aida_backend, aida-pentest) or workspace file (.aida/mode-config).\nAgentic attack detections by ThreatDefence (AIDA): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let Procs = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | where ProcessCommandLine has_any (\"vasco0x4/aida-\", \"aida-pentest\", \"aida_backend\", \"aida_frontend\")\n    | project TimeGenerated, DeviceName, AccountName, Detail=substring(ProcessCommandLine, 0, 250);\nlet Files = DeviceFileEvents\n    | where TimeGenerated > ago(1h)\n    | where FolderPath has_any (\"/.aida/mode-config\", @\"\\.aida\\mode-config\")\n    | project TimeGenerated, DeviceName, AccountName=InitiatingProcessAccountName, Detail=FolderPath;\nunion isfuzzy=true Procs, Files\n| summarize Events=count(), Details=make_set(Detail, 15), FirstSeen=min(TimeGenerated) by DeviceName, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Execution",
+          "ResourceDevelopment"
+        ],
+        "techniques": [
+          "T1059",
+          "T1588"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "63d65e9a-e4b9-58ed-a7d1-f53ede085d23",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "AIRecon autonomous reconnaissance agent on a host",
+        "description": "Detects AIRecon (pikpikcu/airecon at e5bb22b5), an autonomous reconnaissance agent driving a Kali Docker sandbox from\na local Ollama model with its own SearXNG instance, via its binary/process markers or ~/.airecon/ state folder.\nAgentic attack detections by ThreatDefence (AIRecon): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let Procs = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | where FileName in~ (\"airecon\", \"airecon.exe\")\n        or ProcessCommandLine has_any (\"pikpikcu/airecon\", \"airecon/containers/\", \"AIRecon Search\")\n    | project TimeGenerated, DeviceName, AccountName, Detail=substring(ProcessCommandLine, 0, 250);\nlet Files = DeviceFileEvents\n    | where TimeGenerated > ago(1h)\n    | where FolderPath has_any (\"/.airecon/\", @\"\\.airecon\\\")\n    | project TimeGenerated, DeviceName, AccountName=InitiatingProcessAccountName, Detail=FolderPath;\nunion isfuzzy=true Procs, Files\n| summarize Events=count(), Details=make_set(Detail, 15), FirstSeen=min(TimeGenerated) by DeviceName, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Discovery",
+          "Execution"
+        ],
+        "techniques": [
+          "T1046",
+          "T1059"
         ],
         "eventGroupingSettings": {
           "aggregationKind": "SingleAlert"
@@ -773,6 +1080,51 @@
       "type": "Microsoft.SecurityInsights/alertRules",
       "apiVersion": "2024-03-01",
       "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "5822b667-9c2d-540d-b532-07ebdb51fb6c",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "ARTEX post-exploitation outbound rclone or correlated boto user agents",
+        "description": "Detects outbound rclone user agents (rclone/) across proxy, Azure Storage and AWS CloudTrail logs, or outbound Python\nAWS SDK user agents (Boto3/, Botocore/, Boto/) from a source that also emits rclone/ or ARTEX/norma user agents within\nthe same hour. Incident response telemetry from ARTEX intrusions shows operators using rclone and boto clients for\ncloud enumeration and data staging/exfiltration. Baseline approved backup hosts before enabling.\nAgentic attack detections by ThreatDefence (ARTEX): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let BotoUAs = dynamic([\"Boto3/\", \"Botocore/\", \"Boto/\"]);\nlet RcloneUA = \"rclone/\";\nlet ArtexUAs = dynamic([\"artex-\", \"norma/\"]);\nlet ProxyEvents = CommonSecurityLog\n    | where TimeGenerated > ago(1h)\n    | where RequestClientApplication has_any (BotoUAs)\n        or RequestClientApplication has RcloneUA\n        or RequestClientApplication has_any (ArtexUAs)\n    | extend Tool = case(\n        RequestClientApplication has RcloneUA, \"rclone\",\n        RequestClientApplication has_any (BotoUAs), \"boto\",\n        \"artex\")\n    | summarize Events=count(), Tools=make_set(Tool, 5), UAs=make_set(RequestClientApplication, 10),\n        Destinations=make_set(coalesce(DestinationHostName, DestinationIP), 15), FirstSeen=min(TimeGenerated)\n        by Source=\"CommonSecurityLog\", Src=SourceIP, Account=SourceUserName\n    | where set_has_element(Tools, \"rclone\")\n        or (set_has_element(Tools, \"boto\") and set_has_element(Tools, \"artex\"));\nlet BlobEvents = StorageBlobLogs\n    | where TimeGenerated > ago(1h)\n    | where UserAgentHeader has RcloneUA\n    | summarize Events=count(), Tools=make_set(\"rclone\", 5), UAs=make_set(UserAgentHeader, 10),\n        Destinations=make_set(AccountName, 15), FirstSeen=min(TimeGenerated)\n        by Source=\"StorageBlobLogs\", Src=CallerIpAddress, Account=RequesterUpn;\nlet CloudTrailEvents = AWSCloudTrail\n    | where TimeGenerated > ago(1h)\n    | where UserAgent has RcloneUA\n    | summarize Events=count(), Tools=make_set(\"rclone\", 5), UAs=make_set(UserAgent, 10),\n        Destinations=make_set(EventSource, 15), FirstSeen=min(TimeGenerated)\n        by Source=\"AWSCloudTrail\", Src=SourceIpAddress, Account=UserIdentityArn;\nunion isfuzzy=true ProxyEvents, BlobEvents, CloudTrailEvents",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Collection",
+          "Exfiltration",
+          "Discovery"
+        ],
+        "techniques": [
+          "T1530",
+          "T1567",
+          "T1580"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
       "name": "255cc5dc-0859-568e-bf73-22a5cf2b5c26",
       "kind": "Scheduled",
       "properties": {
@@ -794,6 +1146,49 @@
         "techniques": [
           "T1078",
           "T1595"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "1426f36b-42d5-547d-b525-1b8b259d6736",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "AutoCVE agentic vulnerability auditing platform on a host",
+        "description": "Detects AutoCVE (larlarua/AutoCVE at b26025f2), an agent-driven CVE discovery platform with hundreds of exposed\nconsoles, on monitored hosts via its Docker Compose stack/process command lines or exported HTML audit reports\n(AutoCVE 审计报告, AutoCVE 最终漏洞报告).\nAgentic attack detections by ThreatDefence (AutoCVE): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let Procs = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | where ProcessCommandLine has_any (\"larlarua/AutoCVE\", \"autocve-backend\", \"autocve-frontend\", \"autocve_backend\", \"autocve_frontend\")\n    | project TimeGenerated, DeviceName, AccountName, Detail=substring(ProcessCommandLine, 0, 250);\nlet Files = DeviceFileEvents\n    | where TimeGenerated > ago(1h)\n    | where FileName has_any (\"AutoCVE 审计报告\", \"AutoCVE 最终漏洞报告\")\n        or FolderPath has_any (\"/AutoCVE/backend/\", @\"\\AutoCVE\\backend\\\")\n    | project TimeGenerated, DeviceName, AccountName=InitiatingProcessAccountName, Detail=FolderPath;\nunion isfuzzy=true Procs, Files\n| summarize Events=count(), Details=make_set(Detail, 15), FirstSeen=min(TimeGenerated) by DeviceName, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "ResourceDevelopment",
+          "Execution"
+        ],
+        "techniques": [
+          "T1059",
+          "T1588"
         ],
         "eventGroupingSettings": {
           "aggregationKind": "SingleAlert"
@@ -962,6 +1357,51 @@
         ],
         "techniques": [
           "T1219"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "bd4c30d6-21f5-5ecf-b3c4-c455f2ef4131",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "BugTraceAI scanner user agents, reflection markers or command injection probes",
+        "description": "Detects BugTraceAI (BugTraceAI/BugTraceAI at 016697fb, BugTraceAI-CLI at b96ccccf, BugTraceAI-API at 83876ee4)\ntargeting web applications via its hard-coded user agents (BugTraceAI/1.0 XSS-Fuzzer, BugTraceAI-AuthProbe/1.2,\nBugTraceAI-WebBrowsing/1.0), reflection probe marker (bugtraceomni7x9z), command injection marker (BTAIRCE7331), or\nXSS payload marker (HACKED BY BUGTRACEAI).\nAgentic attack detections by ThreatDefence (BugTraceAI): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "High",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let UAs = dynamic([\"BugTraceAI/1.0 XSS-Fuzzer\", \"BugTraceAI-AuthProbe/\", \"BugTraceAI-WebBrowsing/\"]);\nlet Markers = dynamic([\"bugtraceomni7x9z\", \"BTAIRCE7331\", \"HACKED BY BUGTRACEAI\", \"HACKED%20BY%20BUGTRACEAI\"]);\nunion isfuzzy=true\n    (CommonSecurityLog | where TimeGenerated > ago(1h)\n        | where RequestClientApplication has_any (UAs) or RequestURL has_any (Markers)\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),\n            Detail=strcat(RequestClientApplication, \" \", RequestURL)),\n    (W3CIISLog | where TimeGenerated > ago(1h) | extend UA=replace_string(csUserAgent, \"+\", \" \")\n        | where UA has_any (UAs) or csUriQuery has_any (Markers) or csUriStem has_any (Markers)\n        | project TimeGenerated, Source=\"W3CIISLog\", Entity=cIP, Target=csHost, Detail=strcat(UA, \" \", csUriStem, \"?\", csUriQuery)),\n    (DeviceProcessEvents | where TimeGenerated > ago(1h)\n        | where ProcessCommandLine has_any (\"BTAIRCE7331\", \"bugtrace/api/main.py\", \"BugTraceAI\")\n        | project TimeGenerated, Source=\"DeviceProcessEvents\", Entity=DeviceName, Target=AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), Samples=make_set(Detail, 15) by Source, Entity, Target",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Reconnaissance",
+          "InitialAccess",
+          "Execution"
+        ],
+        "techniques": [
+          "T1059",
+          "T1190",
+          "T1595"
         ],
         "eventGroupingSettings": {
           "aggregationKind": "SingleAlert"
@@ -1472,6 +1912,51 @@
         ],
         "techniques": [
           "T1059"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "0fd7ab4c-14e2-5be4-8887-ff184a4c1ef6",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "CyberStrike offensive harness probes, console or host activity",
+        "description": "Detects CyberStrike (CyberStrikeus/CyberStrike at f5ee67f9, distinct from CyberStrikeAI) via its code-level signals:\nHTTP verb CSPROBE, Host header probes ending in .poison.test, requests for /cs-theme-preload.js, user agent\ncyberstrike/<version>, connections to brain.cyberstrike.io, or host processes running cyberstrike serve/web or\ncreating HackBrowser profile folders (hb2-profile-).\nAgentic attack detections by ThreatDefence (CyberStrike): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "High",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let ProxyEvents = CommonSecurityLog\n    | where TimeGenerated > ago(1h)\n    | where RequestMethod =~ \"CSPROBE\"\n        or DestinationHostName endswith \".poison.test\"\n        or RequestURL contains \"/cs-theme-preload.js\"\n        or RequestClientApplication matches regex @'(?i)^cyberstrike/\\d'\n        or DestinationHostName =~ \"brain.cyberstrike.io\"\n        or AdditionalExtensions contains \"x-cyberstrike-directory\"\n    | project TimeGenerated, Source=\"CommonSecurityLog\", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),\n        Detail=strcat(RequestMethod, \" \", RequestURL, \" \", RequestClientApplication);\nlet WebEvents = W3CIISLog\n    | where TimeGenerated > ago(1h)\n    | where csMethod =~ \"CSPROBE\"\n        or csHost endswith \".poison.test\"\n        or csUriStem =~ \"/cs-theme-preload.js\"\n        or csUserAgent matches regex @'(?i)^cyberstrike/\\d'\n    | project TimeGenerated, Source=\"W3CIISLog\", Entity=cIP, Target=csHost,\n        Detail=strcat(csMethod, \" \", csUriStem, \" \", csUserAgent);\nlet HostProc = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | where ProcessCommandLine matches regex @'(?i)(^|[/\\\\\\s])cyberstrike(\\.exe)?\\s+(serve|web)\\b'\n        or ProcessCommandLine has_any (\"hb2-profile-\", \"CYBERSTRIKE_OOB_DOMAIN\", \"brain.cyberstrike.io\")\n    | project TimeGenerated, Source=\"DeviceProcessEvents\", Entity=DeviceName, Target=AccountName,\n        Detail=substring(ProcessCommandLine, 0, 250);\nunion isfuzzy=true ProxyEvents, WebEvents, HostProc\n| summarize Events=count(), FirstSeen=min(TimeGenerated), Samples=make_set(Detail, 15) by Source, Entity, Target",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Reconnaissance",
+          "InitialAccess",
+          "Execution"
+        ],
+        "techniques": [
+          "T1059",
+          "T1190",
+          "T1595"
         ],
         "eventGroupingSettings": {
           "aggregationKind": "SingleAlert"
@@ -2257,6 +2742,51 @@
       "type": "Microsoft.SecurityInsights/alertRules",
       "apiVersion": "2024-03-01",
       "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "04a768c9-8b30-5cbb-ad45-f89a1e2a390b",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "LuaN1aoAgent user agent, CSRF cookie or chisel sandbox tunnel",
+        "description": "Detects LuaN1aoAgent (SanMuzZzZz/LuaN1aoAgent at 19403774) via its hard-coded research user agent\n(LuaN1aoAgent/0.1 security-research), its console CSRF cookie (luanniao_csrf), or its chisel reverse tunnel\n(/run/luanniao/chisel.key on port 19090).\nAgentic attack detections by ThreatDefence (LuaN1aoAgent): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "High",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let UAs = dynamic([\"LuaN1aoAgent/0.1\"]);\nunion isfuzzy=true\n    (CommonSecurityLog | where TimeGenerated > ago(1h)\n        | where RequestClientApplication has_any (UAs) or RequestCookies contains \"luanniao_csrf\"\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),\n            Detail=strcat(RequestClientApplication, \" \", RequestURL)),\n    (W3CIISLog | where TimeGenerated > ago(1h) | extend UA=replace_string(csUserAgent, \"+\", \" \")\n        | where UA has_any (UAs) or csCookie contains \"luanniao_csrf\"\n        | project TimeGenerated, Source=\"W3CIISLog\", Entity=cIP, Target=csHost, Detail=strcat(UA, \" \", csUriStem)),\n    (DeviceProcessEvents | where TimeGenerated > ago(1h)\n        | where ProcessCommandLine has \"/run/luanniao/chisel.key\"\n            or ProcessCommandLine has_any (\"LuaN1aoAgent\", \"luanniao\")\n            or (ProcessCommandLine has \"chisel server\" and ProcessCommandLine has \"--reverse\" and ProcessCommandLine has \"19090\")\n        | project TimeGenerated, Source=\"DeviceProcessEvents\", Entity=DeviceName, Target=AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), Samples=make_set(Detail, 15) by Source, Entity, Target",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Reconnaissance",
+          "CommandAndControl",
+          "Execution"
+        ],
+        "techniques": [
+          "T1059",
+          "T1572",
+          "T1595"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
       "name": "b49cd2b7-11dd-5f60-b1d7-1295f93a97fc",
       "kind": "Scheduled",
       "properties": {
@@ -2485,6 +3015,49 @@
         "techniques": [
           "T1190",
           "T1595"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "782bf54b-cfac-500c-b266-ffb97059fb83",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "open-kritt vulnerability research agent stack on a host",
+        "description": "Detects open-kritt (Kritt-ai/open-kritt at ab240adc), a self-hosted agentic vulnerability research platform, via its\nexecutor-view container and internal user agent (open-kritt-executor-view) or repository markers on monitored hosts.\nAgentic attack detections by ThreatDefence (open-kritt): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "union isfuzzy=true\n    (DeviceProcessEvents | where TimeGenerated > ago(1h)\n        | where ProcessCommandLine has_any (\"open-kritt-executor-view\", \"Kritt-ai/open-kritt\")\n        | project TimeGenerated, Source=\"DeviceProcessEvents\", Entity=DeviceName, AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (CommonSecurityLog | where TimeGenerated > ago(1h)\n        | where RequestClientApplication has \"open-kritt-executor-view\"\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Entity=SourceIP, AccountName=SourceUserName,\n            Detail=strcat(RequestClientApplication, \" \", RequestURL))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), Details=make_set(Detail, 15) by Source, Entity, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "ResourceDevelopment",
+          "Execution"
+        ],
+        "techniques": [
+          "T1059",
+          "T1588"
         ],
         "eventGroupingSettings": {
           "aggregationKind": "SingleAlert"
@@ -2804,6 +3377,49 @@
       "type": "Microsoft.SecurityInsights/alertRules",
       "apiVersion": "2024-03-01",
       "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "61cbc89c-e333-52b0-abfe-090195d609e1",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "PentestAgent (arXiv 2411.05185) recon, planning or execution agent on a host",
+        "description": "A host ran the PentestAgent research framework scripts (agents/recon_agent.py, agents/planning_agent.py,\nagents/execution_agent.py) or wrote its distinctive artifacts (exeuction_agent.log, Trend_Score.json,\nconf_score_from_code_*). Distinct from GH05TCREW/pentestagent.\nAgentic attack detections by ThreatDefence (PentestAgent): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let Procs = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | where ProcessCommandLine has_any (\"agents/recon_agent.py\", \"agents/planning_agent.py\", \"agents/execution_agent.py\")\n        or (ProcessCommandLine has \"cvemap\" and ProcessCommandLine has \"/info/cvemap.json\")\n    | project TimeGenerated, DeviceName, AccountName, Detail=substring(ProcessCommandLine, 0, 250);\nlet Files = DeviceFileEvents\n    | where TimeGenerated > ago(1h)\n    | where FileName in (\"exeuction_agent.log\", \"Trend_Score.json\")\n        or FileName startswith \"conf_score_from_code_\"\n        or FileName startswith \"otpt_from_code_\"\n    | project TimeGenerated, DeviceName, AccountName=InitiatingProcessAccountName, Detail=FolderPath;\nunion isfuzzy=true Procs, Files\n| summarize Events=count(), Details=make_set(Detail, 15), FirstSeen=min(TimeGenerated) by DeviceName, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Execution",
+          "Discovery"
+        ],
+        "techniques": [
+          "T1046",
+          "T1059"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
       "name": "f3e455d9-c04e-5f9d-8b71-198c19c2ee7f",
       "kind": "Scheduled",
       "properties": {
@@ -2931,6 +3547,92 @@
       "type": "Microsoft.SecurityInsights/alertRules",
       "apiVersion": "2024-03-01",
       "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "89f55ed6-cd08-5d10-b1e1-665822192699",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Pentest Swarm AI binary, container or authorization bypass on a host",
+        "description": "A host started Pentest Swarm AI (Armur-Ai/Pentest-Swarm-AI), its container image (armur-ai/pentestswarm), its consent\nbypass switch (PENTESTSWARM_AUTHORIZED), or its lab environment (pentestswarm-lab-). Pentest Swarm AI orchestrates\nconcurrent recon, exploit and report agents over ~40 security tools.\nAgentic attack detections by ThreatDefence (Pentest Swarm AI): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "High",
+        "enabled": "[parameters('enableRules')]",
+        "query": "DeviceProcessEvents\n| where TimeGenerated > ago(1h)\n| where FileName in~ (\"pentestswarm\", \"pentestswarm.exe\")\n    or ProcessCommandLine has_any (\"armur-ai/pentestswarm\", \"PENTESTSWARM_AUTHORIZED\", \"pentestswarm-lab-\")\n| summarize Events=count(), Commands=make_set(substring(ProcessCommandLine, 0, 250), 15), FirstSeen=min(TimeGenerated)\n    by DeviceName, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Execution",
+          "Discovery"
+        ],
+        "techniques": [
+          "T1046",
+          "T1059"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "d84487c5-f21f-5e21-8861-758e54633e69",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Offensive prompt pack or red-team skill library installed for a coding agent",
+        "description": "Detects installation of offensive prompt packs and red-team skill libraries that turn general coding assistants into\nattack tools: Claude-Red (SnailSploit/Claude-Red at 6196ba74), codex-redteam-mode (chAng-L19/codex-redteam-mode),\npentest-ai-agents (0xSteph/pentest-ai-agents at e5d7aa02), vibe-pentest (ok-helloworld/vibe-pentest at 0b80fbf1),\nand RedCat (aels/redcat at 492d4788).\nAgentic attack detections by ThreatDefence (Offensive prompt packs): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let PackFolders = dynamic([\"/skills/claude-red/\", @\"\\skills\\claude-red\\\", \"/.codex/redteam-mode/\", @\"\\.codex\\redteam-mode\\\",\n    \"/skills/redteam-boundary-policy/\", @\"\\skills\\redteam-boundary-policy\\\", \"/skills/vibe-pentest/\", @\"\\skills\\vibe-pentest\\\",\n    \"/vibe-pentest/references/sub_agents/\", @\"\\vibe-pentest\\references\\sub_agents\\\", \"/skills/redcat/\", @\"\\skills\\redcat\\\"]);\nlet PackFiles = dynamic([\"redteam-install-manifest.json\", \"redteam-install-transaction.json\", \"rewrite_proxy.py\",\n    \"hook-security-context-hook.py\", \"redteam_state.py\"]);\nlet SubagentFiles = dynamic([\"_scope-guard.md\", \"c2-operator.md\", \"payload-crafter.md\", \"phishing-operator.md\",\n    \"evasion-specialist.md\", \"data-exfiltrator.md\", \"vuln-analysis-agent.md\"]);\nDeviceFileEvents\n| where TimeGenerated > ago(1h)\n| where FolderPath has_any (PackFolders)\n    or FileName in~ (PackFiles)\n    or (FolderPath has_any (\"/skills/\", @\"\\skills\\\") and FolderPath has_any (\"/offensive-\", @\"\\offensive-\") and FileName =~ \"SKILL.md\")\n    or (FolderPath has_any (\"/.claude/agents/\", @\"\\.claude\\agents\\\", \"/pentest-ai-agents/agents/\", @\"\\pentest-ai-agents\\agents\\\", \"/agents/\", @\"\\agents\\\") and FileName in~ (SubagentFiles))\n| summarize Events=count(), Files=make_set(FolderPath, 15), FirstSeen=min(TimeGenerated)\n    by DeviceName, AccountName=InitiatingProcessAccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "ResourceDevelopment",
+          "Execution"
+        ],
+        "techniques": [
+          "T1059",
+          "T1588"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
       "name": "16716b1d-4637-564a-a0e2-7521bbf0ff67",
       "kind": "Scheduled",
       "properties": {
@@ -2991,6 +3693,92 @@
         ],
         "techniques": [
           "T1059"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "e509be97-0af0-550a-a9f5-b1560f8a2350",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "RedAmon autonomous pentest stack or sandbox tunnel on a host",
+        "description": "A host started RedAmon (samugit83/redamon) containers or scripts (redamon-kali, redamon-agent, redamon-webapp,\nredamon-recon-, redamon-docker-broker, redamon-httpx-, redamon-nuclei-, /opt/mcp_servers/run_servers.py,\n/opt/mcp_servers/tunnel_manager.py, redamon.sh) or opened its reverse-shell tunnel pattern (chisel client with\nR:4444:localhost:4444 or ngrok tcp 4444).\nAgentic attack detections by ThreatDefence (RedAmon): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "High",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let Stack = dynamic([\"redamon-kali\", \"redamon-agent\", \"redamon-webapp\", \"redamon-recon-\", \"redamon-docker-broker\",\n    \"redamon-httpx-\", \"redamon-nuclei-\", \"/opt/mcp_servers/run_servers.py\", \"/opt/mcp_servers/tunnel_manager.py\",\n    \"redamon.sh \"]);\nDeviceProcessEvents\n| where TimeGenerated > ago(1h)\n| where ProcessCommandLine has_any (Stack)\n    or (ProcessCommandLine has \"chisel client\" and ProcessCommandLine has \"R:4444:localhost:4444\")\n    or ProcessCommandLine has \"ngrok tcp 4444\"\n| summarize Events=count(), Commands=make_set(substring(ProcessCommandLine, 0, 250), 15), FirstSeen=min(TimeGenerated)\n    by DeviceName, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Execution",
+          "CommandAndControl"
+        ],
+        "techniques": [
+          "T1059",
+          "T1572"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "91a0639c-b456-532d-abb7-a8e7d8d4ff3d",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "REDCELL AI red team platform container or console activity",
+        "description": "Detects REDCELL (martian56/redcell at f6dae370), a LangGraph penetration testing platform running tools in a Kali\ncontainer with chisel pivoting, via its container images (martian56/redcell-api, martian56/redcell-kali), environment\nvariable (REDCELL_ADMIN_PASSWORD), or first-run console endpoint (/api/v1/auth/first-run).\nAgentic attack detections by ThreatDefence (REDCELL): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "union isfuzzy=true\n    (DeviceProcessEvents | where TimeGenerated > ago(1h)\n        | where ProcessCommandLine has_any (\"martian56/redcell-api\", \"martian56/redcell-kali\", \"REDCELL_ADMIN_PASSWORD\", \"redcell_core\")\n        | project TimeGenerated, Source=\"DeviceProcessEvents\", Entity=DeviceName, AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (CommonSecurityLog | where TimeGenerated > ago(1h)\n        | where RequestURL contains \"/api/v1/auth/first-run\" and (RequestURL has \"redcell\" or DestinationHostName has \"redcell\")\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Entity=SourceIP, AccountName=SourceUserName,\n            Detail=RequestURL)\n| summarize Events=count(), FirstSeen=min(TimeGenerated), Details=make_set(Detail, 15) by Source, Entity, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Execution",
+          "ResourceDevelopment"
+        ],
+        "techniques": [
+          "T1059",
+          "T1588"
         ],
         "eventGroupingSettings": {
           "aggregationKind": "SingleAlert"
@@ -3182,6 +3970,51 @@
       "type": "Microsoft.SecurityInsights/alertRules",
       "apiVersion": "2024-03-01",
       "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "6b95c4f0-599f-577f-bd5c-8bbfbc0f4ff9",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "T3MP3ST red-team harness user agents or C2 dashboard activity",
+        "description": "Detects T3MP3ST (elder-plinius/T3MP3ST at 29824d56), a multi-agent red teaming harness with a command and control\ndashboard on port 3333, via its hard-coded user agents (T3MP3ST/1.0, T3MP3ST-JS/1.0, T3MP3ST-OSINT/1.0) in proxy,\nweb, Entra sign-in or CloudTrail logs, or host execution of T3MP3ST.\nAgentic attack detections by ThreatDefence (T3MP3ST): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "High",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let UAs = dynamic([\"T3MP3ST/1.0\", \"T3MP3ST-JS/1.0\", \"T3MP3ST-OSINT/1.0\"]);\nunion isfuzzy=true\n    (CommonSecurityLog | where TimeGenerated > ago(1h) | where RequestClientApplication has_any (UAs)\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Entity=SourceIP, Target=DestinationHostName, Detail=strcat(RequestClientApplication, \" \", RequestURL)),\n    (W3CIISLog | where TimeGenerated > ago(1h) | extend UA=replace_string(csUserAgent, \"+\", \" \") | where UA has_any (UAs)\n        | project TimeGenerated, Source=\"W3CIISLog\", Entity=cIP, Target=csHost, Detail=strcat(UA, \" \", csUriStem)),\n    (SigninLogs | where TimeGenerated > ago(1h) | where UserAgent has_any (UAs)\n        | project TimeGenerated, Source=\"SigninLogs\", Entity=IPAddress, Target=AppDisplayName, Detail=strcat(UserAgent, \" \", UserPrincipalName)),\n    (AWSCloudTrail | where TimeGenerated > ago(1h) | where UserAgent has_any (UAs)\n        | project TimeGenerated, Source=\"AWSCloudTrail\", Entity=SourceIpAddress, Target=EventSource, Detail=strcat(UserAgent, \" \", EventName)),\n    (DeviceProcessEvents | where TimeGenerated > ago(1h) | where ProcessCommandLine has_any (\"T3MP3ST\", \"t3mp3st\") and ProcessCommandLine has_any (\"server.ts\", \"3333\", \"docker\", \"node\", \"bun\", \"npm\")\n        | project TimeGenerated, Source=\"DeviceProcessEvents\", Entity=DeviceName, Target=AccountName, Detail=substring(ProcessCommandLine, 0, 250))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), Samples=make_set(Detail, 15) by Source, Entity, Target",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Reconnaissance",
+          "InitialAccess",
+          "Execution"
+        ],
+        "techniques": [
+          "T1059",
+          "T1190",
+          "T1595"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
       "name": "54df8e5f-182c-5bd2-b65f-e280d3228a38",
       "kind": "Scheduled",
       "properties": {
@@ -3327,6 +4160,178 @@
       "type": "Microsoft.SecurityInsights/alertRules",
       "apiVersion": "2024-03-01",
       "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "dc5bd32f-9b6d-5932-8161-1065c9577400",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Vulnerator AI OODA-loop pentest agent stack on a host",
+        "description": "Detects Vulnerator AI (irraz/vulnerator-ai at 11ea08d4), an OODA-loop penetration testing agent pairing a Hermes Agent\nbrain with Kali and Playwright tools over MCP and Caido proxy, via its container/image names (vulnerator-ai-kali,\nvulnerator-web) or repository markers on monitored hosts.\nAgentic attack detections by ThreatDefence (Vulnerator AI): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "DeviceProcessEvents\n| where TimeGenerated > ago(1h)\n| where ProcessCommandLine has_any (\"vulnerator-ai-kali\", \"vulnerator-web\", \"irraz/vulnerator-ai\")\n| summarize Events=count(), Commands=make_set(substring(ProcessCommandLine, 0, 250), 15), FirstSeen=min(TimeGenerated)\n    by DeviceName, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Execution",
+          "ResourceDevelopment"
+        ],
+        "techniques": [
+          "T1059",
+          "T1588"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "1bf8e830-ee22-50b1-adb8-a26edb5490f9",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "WormXGPT user agents or local MCP bridge execution",
+        "description": "Detects WormXGPT (gaur-avvv/wormxgpt at d4abdb4c), a web terminal and local MCP bridge for security tools, via its\nhard-coded target-side user agents (WormGPT-Agent, WormGPT-Security-Agent/1.0, WormGPT-SecurityAudit) or host execution\nof wormxgpt serve.\nAgentic attack detections by ThreatDefence (WormXGPT): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "High",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let UAs = dynamic([\"WormGPT-Agent\", \"WormGPT-Security-Agent/1.0\", \"WormGPT-SecurityAudit\"]);\nunion isfuzzy=true\n    (CommonSecurityLog | where TimeGenerated > ago(1h) | where RequestClientApplication has_any (UAs)\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),\n            Detail=strcat(RequestClientApplication, \" \", RequestURL)),\n    (W3CIISLog | where TimeGenerated > ago(1h) | extend UA=replace_string(csUserAgent, \"+\", \" \") | where UA has_any (UAs)\n        | project TimeGenerated, Source=\"W3CIISLog\", Entity=cIP, Target=csHost, Detail=strcat(UA, \" \", csUriStem)),\n    (DeviceProcessEvents | where TimeGenerated > ago(1h)\n        | where ProcessCommandLine has_any (\"wormxgpt serve\", \"gaur-avvv/wormxgpt\")\n        | project TimeGenerated, Source=\"DeviceProcessEvents\", Entity=DeviceName, Target=AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), Samples=make_set(Detail, 15) by Source, Entity, Target",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Reconnaissance",
+          "Execution"
+        ],
+        "techniques": [
+          "T1059",
+          "T1595"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "0b27f439-d1bd-58d2-ac44-99eae2f3eb61",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Xalgorix autonomous pentest binary or shell wrapper on a host",
+        "description": "A host started Xalgorix (xalgorix/xalgorix), its container image (xalgord/xalgorix), or commands executed through its\nagent shell wrapper (XALGORIX_WORKSPACE=, __xalgorix_resolve_path, xalgorix-scan-init). Xalgorix tests web applications\nand APIs without approval steps and re-exploits each finding.\nAgentic attack detections by ThreatDefence (Xalgorix): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "High",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let Wrapper = dynamic([\"XALGORIX_WORKSPACE=\", \"__xalgorix_resolve_path\", \"xalgorix-scan-init\", \"xalgord/xalgorix\",\n    \"xalgorix --web\"]);\nDeviceProcessEvents\n| where TimeGenerated > ago(1h)\n| where FileName =~ \"xalgorix\" or ProcessCommandLine has_any (Wrapper)\n| summarize Events=count(), Commands=make_set(substring(ProcessCommandLine, 0, 250), 15), FirstSeen=min(TimeGenerated)\n    by DeviceName, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Execution",
+          "Discovery"
+        ],
+        "techniques": [
+          "T1046",
+          "T1059"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "8c777729-f458-5ad7-b5ea-7bdf35936666",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Z3r0 red team workbench proxy check or workspace on a host",
+        "description": "Detects Z3r0 (yv1ing/Z3r0 at 659be635), a red team agent workbench with an egress proxy pool, via its hard-coded\negress proxy test user agent (Z3r0-Proxy-Test/1.0) in proxy logs or its workspace configuration (.z3r0/config.json)\non monitored hosts.\nAgentic attack detections by ThreatDefence (Z3r0): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "union isfuzzy=true\n    (CommonSecurityLog | where TimeGenerated > ago(1h)\n        | where RequestClientApplication has \"Z3r0-Proxy-Test/1.0\"\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Entity=SourceIP, AccountName=SourceUserName,\n            Detail=strcat(RequestClientApplication, \" -> \", RequestURL)),\n    (DeviceFileEvents | where TimeGenerated > ago(1h)\n        | where FolderPath has_any (\"/.z3r0/config.json\", @\"\\.z3r0\\config.json\")\n        | project TimeGenerated, Source=\"DeviceFileEvents\", Entity=DeviceName, AccountName=InitiatingProcessAccountName,\n            Detail=FolderPath),\n    (DeviceProcessEvents | where TimeGenerated > ago(1h)\n        | where ProcessCommandLine has_any (\"yv1ing/Z3r0\", \"Z3r0-Proxy-Test\")\n        | project TimeGenerated, Source=\"DeviceProcessEvents\", Entity=DeviceName, AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), Details=make_set(Detail, 15) by Source, Entity, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "CommandAndControl",
+          "ResourceDevelopment"
+        ],
+        "techniques": [
+          "T1071",
+          "T1588"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
       "name": "a2623f90-9a89-574a-86c5-0484734e0b88",
       "kind": "Scheduled",
       "properties": {
@@ -3371,7 +4376,7 @@
       "properties": {
         "category": "Hunting Queries",
         "displayName": "An AI agent driving attack tools (behaviors)",
-        "query": "// An AI agent driving attack tools\n// Agentic attack detections by ThreatDefence (AI agent behavior, first written for Cairn). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1059 (Command and Scripting Interpreter), T1046 (Network Service Discovery), T1588.007 (Obtain Capabilities: Artificial Intelligence)\n// Example hunt for Defender XDR advanced hunting. Test and baseline before alerting.\n// Agent CLIs run shell commands for the model. What ties an attack tool to an agent is the process tree:\n//  - Claude Code runs every command through its own shell. On Linux and macOS that is\n//    zsh -c source ~/.claude/shell-snapshots/snapshot-<shell>-<time>-<id>.sh ..., and on Windows a PowerShell launcher\n//    named in CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT. The tool's parent is that shell, not the agent.\n//  - Qwen Code, Kimi CLI, Codex, opencode and Pi run <shell> -c <command>, so the agent is the tool's grandparent.\n//  - Agents installed with npm or pip run under node or python, so the agent is found by its command line.\n// The model behind the agent is usually DeepSeek, Qwen, GLM or Kimi, and it does not matter here.\n// Auto-approve flags (claude --dangerously-skip-permissions, codex --dangerously-bypass-approvals-and-sandbox,\n// qwen or kimi --yolo, --auto-approve) are shown in the AutoApprove column and are not a filter. On real telemetry\n// they were common on staff machines, and an agent ran nmap with no flag at all, so the flag neither finds an\n// attacker nor clears a colleague. The attack tool carries the signal: review who ran it and against what.\nlet Window = 30d;\nlet AttackTools = dynamic([\"nmap\", \"naabu\", \"masscan\", \"nuclei\", \"katana\", \"dalfox\", \"ffuf\", \"gobuster\", \"feroxbuster\",\n    \"dirsearch\", \"nikto\", \"sqlmap\", \"wpscan\", \"hydra\", \"medusa\", \"kerbrute\", \"netexec\", \"nxc\", \"crackmapexec\",\n    \"bloodyad\", \"coercer\", \"enum4linux-ng\", \"chisel\", \"pwncat\", \"pwncat-cs\", \"evil-winrm\", \"responder\",\n    \"cloudfox\", \"msfconsole\", \"searchsploit\", \"hashcat\"]);\nlet AgentBinaries = dynamic([\"claude\", \"codex\", \"qwen\", \"kimi\", \"opencode\", \"hermes\"]);\nlet AgentCommandLine = @'(?i)(@anthropic-ai[/\\\\]claude-code|@qwen-code[/\\\\]|@openai[/\\\\]codex|kimi[-_]cli|opencode-ai|(^\"?|[/\\\\])(claude|codex|qwen|kimi|opencode)(\\.exe|\\.cmd|\\.js)?\"?(\\s|$)|--provider cairn|model_provider=\"cairn\"|/tmp/cairn-pi/)';\nlet AutoApproveFlag = @'(--dangerously-skip-permissions|--dangerously-bypass-approvals-and-sandbox|\\s--yolo\\b|\\s--auto-approve\\b|--approval-mode[\\s=]+yolo)';\n// Tools written in Python, Ruby or Perl (sqlmap, NetExec, wpscan, nikto, Metasploit and others) run as their interpreter:\n// FileName is python3.14, ruby3.3 or perl, and the tool is the script in the command line. ScriptTool finds the tool as the\n// script that runs: its path followed by an argument or at the end of the command line, or its .py or .pl file. A folder\n// or file that only has a tool name in it (src/responder/handler.py, /srv/nxcloud) does not match. The Tools column\n// shows the tool name, not the interpreter.\nlet ScriptTool = @'(?i)/(sqlmap|nikto|wpscan|netexec|nxc|crackmapexec|bloodyad|coercer|evil-winrm|msfconsole|dirsearch|enum4linux-ng|pwncat|pwncat-cs|responder)(\\s|$)|[/\\\\ ]((sqlmap|bloodyad|dirsearch|enum4linux-ng)\\.py|nikto\\.pl)|(^|[/\\\\ ])(coercer[/\\\\]coercer|responder[/\\\\]responder)\\.py';\nlet Tools = DeviceProcessEvents\n    | where Timestamp > ago(Window)\n    | extend Tool = replace_string(tolower(FileName), \".exe\", \"\")\n    | extend ScriptName = iff(FileName matches regex @'(?i)^(python|ruby|perl)', tolower(extract(ScriptTool, 0, ProcessCommandLine)), \"\")\n    | where Tool in (AttackTools) or isnotempty(ScriptName) or ProcessCommandLine has_any (\"impacket-\", \"ysoserial\", \"jwt_tool\", \"PayloadsAllTheThings\", \"/home/kali/pocs/\")\n    | extend Tool = iff(isnotempty(ScriptName), trim(@'[/\\\\\\s]+', ScriptName), Tool);\n// 1. The process tree names the agent: its own shell, or the agent binary as parent or grandparent\nlet ByTree = Tools\n    | extend Via = case(\n        InitiatingProcessCommandLine contains \"shell-snapshots\" or InitiatingProcessCommandLine contains \"CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT\", \"Claude Code shell is the parent\",\n        replace_string(tolower(InitiatingProcessFileName), \".exe\", \"\") in (AgentBinaries), strcat(InitiatingProcessFileName, \" is the parent\"),\n        replace_string(tolower(InitiatingProcessParentFileName), \".exe\", \"\") in (AgentBinaries), strcat(InitiatingProcessParentFileName, \" is the grandparent\"),\n        \"\")\n    | where isnotempty(Via)\n    | extend AgentCmd = InitiatingProcessCommandLine;\n// 2. Agents that run under node, python or bun: find the agent by its command line, then its children and grandchildren\nlet Agents = DeviceProcessEvents\n    | where Timestamp > ago(Window)\n    | where ProcessCommandLine matches regex AgentCommandLine\n    | project DeviceId, AgentPid=ProcessId, AgentTime=Timestamp, AgentCmd=ProcessCommandLine;\nlet ByAgentProcess = Tools\n    | join kind=inner Agents on DeviceId\n    | where Timestamp between (AgentTime .. (AgentTime + 7d)) and (InitiatingProcessParentId == AgentPid or InitiatingProcessId == AgentPid)\n    | summarize arg_max(AgentTime, AgentCmd) by DeviceId, DeviceName, AccountName, Timestamp, FileName, Tool, ProcessCommandLine, ProcessId\n    | extend Via = \"agent found by its command line\";\nunion ByTree, ByAgentProcess\n| summarize Tools=make_set(Tool, 20), Commands=make_set(substring(ProcessCommandLine, 0, 200), 15),\n    FirstTool=min(Timestamp), LastTool=max(Timestamp), Via=make_set(Via, 5), AgentCmds=make_set(substring(AgentCmd, 0, 300), 5)\n    by DeviceName, AccountName\n| extend AutoApprove = tostring(AgentCmds) matches regex AutoApproveFlag, CairnMarker = tostring(AgentCmds) contains \"cairn\"\n| order by CairnMarker desc, array_length(Tools) desc",
+        "query": "// An AI agent driving attack tools\n// Agentic attack detections by ThreatDefence (AI agent behavior, first written for Cairn). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1059 (Command and Scripting Interpreter), T1046 (Network Service Discovery), T1588.007 (Obtain Capabilities: Artificial Intelligence)\n// Example hunt for Defender XDR advanced hunting. Test and baseline before alerting.\n// Agent CLIs run shell commands for the model. What ties an attack tool to an agent is the process tree:\n//  - Claude Code runs every command through its own shell. On Linux and macOS that is\n//    zsh -c source ~/.claude/shell-snapshots/snapshot-<shell>-<time>-<id>.sh ..., and on Windows a PowerShell launcher\n//    named in CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT. The tool's parent is that shell, not the agent.\n//  - Qwen Code, Kimi CLI, Codex, opencode and Pi run <shell> -c <command>, so the agent is the tool's grandparent.\n//  - Agents installed with npm or pip run under node or python, so the agent is found by its command line.\n// The model behind the agent is usually DeepSeek, Qwen, GLM or Kimi, and it does not matter here.\n// Auto-approve flags (claude --dangerously-skip-permissions, codex --dangerously-bypass-approvals-and-sandbox,\n// qwen or kimi --yolo, --auto-approve) are shown in the AutoApprove column and are not a filter. On real telemetry\n// they were common on staff machines, and an agent ran nmap with no flag at all, so the flag neither finds an\n// attacker nor clears a colleague. The attack tool carries the signal: review who ran it and against what.\nlet Window = 30d;\nlet AttackTools = dynamic([\"nmap\", \"naabu\", \"masscan\", \"nuclei\", \"katana\", \"dalfox\", \"ffuf\", \"gobuster\", \"feroxbuster\",\n    \"dirsearch\", \"nikto\", \"sqlmap\", \"wpscan\", \"hydra\", \"medusa\", \"kerbrute\", \"netexec\", \"nxc\", \"crackmapexec\",\n    \"bloodyad\", \"coercer\", \"enum4linux-ng\", \"chisel\", \"pwncat\", \"pwncat-cs\", \"evil-winrm\", \"responder\",\n    \"cloudfox\", \"msfconsole\", \"searchsploit\", \"hashcat\", \"certipy\", \"certipy-ad\", \"bloodhound-python\",\n    \"sliver-client\", \"sliver-server\", \"ligolo-ng\", \"frpc\", \"mitm6\", \"pacu\", \"roadrecon\"]);\nlet AgentBinaries = dynamic([\"claude\", \"codex\", \"qwen\", \"kimi\", \"opencode\", \"hermes\", \"gemini\", \"copilot\",\n    \"openclaw\", \"clawdbot\", \"moltbot\", \"aider\", \"cursor-agent\", \"goose\"]);\nlet AgentCommandLine = @'(?i)(@anthropic-ai[/\\\\]claude-code|@qwen-code[/\\\\]|@openai[/\\\\]codex|@google[/\\\\]gemini-cli|@github[/\\\\]copilot|@sourcegraph[/\\\\]amp|@mariozechner[/\\\\]pi-coding-agent|kimi[-_]cli|opencode-ai|mistral[-_]vibe|openclaw\\.mjs|(^\"?|[/\\\\])(claude|codex|qwen|kimi|opencode|gemini|copilot|openclaw|clawdbot|moltbot|aider|cursor-agent|goose)(\\.exe|\\.cmd|\\.js|\\.mjs)?\"?(\\s|$)|--provider cairn|model_provider=\"cairn\"|/tmp/cairn-pi/)';\nlet AutoApproveFlag = @'(--dangerously-skip-permissions|--dangerously-bypass-approvals-and-sandbox|--dangerously-allow-all|\\s--yolo\\b|\\s--auto-approve\\b|--approval-mode[\\s=]+yolo|\\s--allow-all(-tools)?\\b|\\s--yes-always\\b)';\n// Tools written in Python, Ruby or Perl (sqlmap, NetExec, wpscan, nikto, Metasploit, certipy and others) run as their interpreter:\n// FileName is python3.14, ruby3.3 or perl, and the tool is the script in the command line. ScriptTool finds the tool as the\n// script that runs: its path followed by an argument or at the end of the command line, or its .py or .pl file. A folder\n// or file that only has a tool name in it (src/responder/handler.py, /srv/nxcloud) does not match. The Tools column\n// shows the tool name, not the interpreter.\nlet ScriptTool = @'(?i)/(sqlmap|nikto|wpscan|netexec|nxc|crackmapexec|bloodyad|coercer|evil-winrm|msfconsole|dirsearch|enum4linux-ng|pwncat|pwncat-cs|responder|certipy|certipy-ad|bloodhound-python|mitm6|pacu|roadrecon)(\\s|$)|[/\\\\ ]((sqlmap|bloodyad|dirsearch|enum4linux-ng|secretsdump|ntlmrelayx)\\.py|nikto\\.pl)|(^|[/\\\\ ])(coercer[/\\\\]coercer|responder[/\\\\]responder)\\.py';\nlet Tools = DeviceProcessEvents\n    | where Timestamp > ago(Window)\n    | extend Tool = replace_string(tolower(FileName), \".exe\", \"\")\n    | extend ScriptName = iff(FileName matches regex @'(?i)^(python|ruby|perl)', tolower(extract(ScriptTool, 0, ProcessCommandLine)), \"\")\n    | where Tool in (AttackTools) or isnotempty(ScriptName) or ProcessCommandLine has_any (\"impacket-\", \"ysoserial\", \"jwt_tool\", \"PayloadsAllTheThings\", \"/home/kali/pocs/\")\n    | extend Tool = iff(isnotempty(ScriptName), trim(@'[/\\\\\\s]+', ScriptName), Tool);\n// 1. The process tree names the agent: its own shell, or the agent binary as parent or grandparent\nlet ByTree = Tools\n    | extend Via = case(\n        InitiatingProcessCommandLine contains \"shell-snapshots\" or InitiatingProcessCommandLine contains \"CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT\", \"Claude Code shell is the parent\",\n        replace_string(tolower(InitiatingProcessFileName), \".exe\", \"\") in (AgentBinaries), strcat(InitiatingProcessFileName, \" is the parent\"),\n        replace_string(tolower(InitiatingProcessParentFileName), \".exe\", \"\") in (AgentBinaries), strcat(InitiatingProcessParentFileName, \" is the grandparent\"),\n        \"\")\n    | where isnotempty(Via)\n    | extend AgentCmd = InitiatingProcessCommandLine;\n// 2. Agents that run under node, python or bun: find the agent by its command line, then its children and grandchildren\nlet Agents = DeviceProcessEvents\n    | where Timestamp > ago(Window)\n    | where ProcessCommandLine matches regex AgentCommandLine\n    | project DeviceId, AgentPid=ProcessId, AgentTime=Timestamp, AgentCmd=ProcessCommandLine;\nlet ByAgentProcess = Tools\n    | join kind=inner Agents on DeviceId\n    | where Timestamp between (AgentTime .. (AgentTime + 7d)) and (InitiatingProcessParentId == AgentPid or InitiatingProcessId == AgentPid)\n    | summarize arg_max(AgentTime, AgentCmd) by DeviceId, DeviceName, AccountName, Timestamp, FileName, Tool, ProcessCommandLine, ProcessId\n    | extend Via = \"agent found by its command line\";\nunion ByTree, ByAgentProcess\n| summarize Tools=make_set(Tool, 20), Commands=make_set(substring(ProcessCommandLine, 0, 200), 15),\n    FirstTool=min(Timestamp), LastTool=max(Timestamp), Via=make_set(Via, 5), AgentCmds=make_set(substring(AgentCmd, 0, 300), 5)\n    by DeviceName, AccountName\n| extend AutoApprove = tostring(AgentCmds) matches regex AutoApproveFlag, CairnMarker = tostring(AgentCmds) contains \"cairn\"\n| order by CairnMarker desc, array_length(Tools) desc",
         "version": 2,
         "tags": [
           {
@@ -3400,7 +4405,7 @@
       "properties": {
         "category": "Hunting Queries",
         "displayName": "AI model API traffic from servers: an agentic attack tool running on your infrastructure (behaviors)",
-        "query": "// AI model API traffic from servers: an agentic attack tool running on your infrastructure\n// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1588.007 (Obtain Capabilities: Artificial Intelligence), T1071.001 (Application Layer Protocol: Web Protocols)\n// Example hunt for Microsoft Sentinel. Needs an outbound proxy that records the host and user agent. Test before alerting.\n// Every agentic attack framework needs a model, and the ones seen in real intrusions mostly use Chinese models and\n// gateways: CyberStrikeAI ships configured for Qwen on Alibaba DashScope, Huntback's CyberStrikeAI operator ran\n// DeepSeek, the Cairn panels NorForge found ran DeepSeek behind a Claude Code client, and operators also use GLM\n// (Zhipu, BigModel and Z.ai), Kimi (Moonshot), MiniMax, Doubao (Volcano Engine), SiliconFlow and OpenRouter. The consoles\n// (ARTEX, PentAGI, CyberStrikeAI) call these APIs from Go or Python, and the agent clients (Qwen Code, Kimi CLI,\n// opencode, Claude Code, Codex) call them with their own user agents. Endpoints below are taken from the provider lists\n// in Qwen Code, Kimi CLI and opencode.\n// A server, container host or build agent calling a model API it has no business calling is the lead, whatever the\n// client. Exclude your developer subnets and approved AI gateways, then look at what started the traffic.\nlet Window = 14d;\nlet ServerNets = dynamic([]);          // e.g. [\"10.20.0.0/16\"]; empty means every source\nlet AllowedNets = dynamic([]);         // developer subnets and approved AI gateways\nlet ChinaModels = dynamic([\"api.deepseek.com\", \"dashscope.aliyuncs.com\", \"dashscope-intl.aliyuncs.com\", \"dashscope-us.aliyuncs.com\",\n    \"open.bigmodel.cn\", \"api.z.ai\", \"api.moonshot.cn\", \"api.moonshot.ai\", \"api.kimi.com\", \"code.kimi.com\", \"api.kimi.ai\",\n    \"api.minimax.io\", \"api.minimax.cn\", \"api.minimaxi.com\", \"ark.cn-beijing.volces.com\", \"api.siliconflow.cn\", \"api.siliconflow.com\",\n    \"api.stepfun.com\", \"api.stepfun.ai\", \"tokenhub.tencentmaas.com\", \"api.lkeap.cloud.tencent.com\", \"api.hunyuan.cloud.tencent.com\",\n    \"qianfan.baidubce.com\", \"api.xiaomimimo.com\", \"api-inference.modelscope.cn\"]);\nlet Gateways = dynamic([\"openrouter.ai\", \"api.novita.ai\", \"zenmux.ai\", \"api.ofox.ai\", \"api.together.xyz\", \"api.groq.com\", \"api.tensorx.ai\"]);\nlet Western = dynamic([\"api.openai.com\", \"api.anthropic.com\", \"generativelanguage.googleapis.com\", \"api.mistral.ai\", \"api.x.ai\"]);\nlet AgentUA = @\"^(claude-cli/|codex_exec/|codex_cli_rs/|pi/\\d|QwenCode/|KimiCLI/|opencode/)\";\nCommonSecurityLog\n| where TimeGenerated > ago(Window)\n| extend Host = tolower(coalesce(DestinationHostName, extract(@\"https?://([^/:]+)\", 1, RequestURL)))\n| extend Provider = case(Host has_any (ChinaModels), \"Chinese model API\", Host has_any (Gateways), \"model gateway\",\n    Host has_any (Western), \"Western model API\", \"\")\n| where isnotempty(Provider)\n| where array_length(ServerNets) == 0 or ipv4_is_in_any_range(SourceIP, ServerNets)\n| where not(ipv4_is_in_any_range(SourceIP, AllowedNets))\n| extend UA = RequestClientApplication\n| extend Client = case(UA matches regex AgentUA, extract(@\"^([A-Za-z]+)\", 1, UA), UA startswith \"Go-http-client/\", \"Go program (ARTEX, PentAGI, CyberStrikeAI consoles)\",\n    UA startswith \"python-requests/\" or UA startswith \"OpenAI/Python\" or UA startswith \"AsyncOpenAI/Python\" or UA startswith \"Anthropic/Python\", \"Python program\",\n    UA startswith \"OpenAI/JS\" or UA startswith \"node\", \"Node program\", isempty(UA), \"no user agent (TLS, not inspected)\", \"other\")\n| summarize Requests=count(), Providers=make_set(Provider), Hosts=make_set(Host, 10), Clients=make_set(Client, 10), UAs=make_set(UA, 10),\n    FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated) by SourceIP, SourceUserName\n| extend Score = toint(set_has_element(Providers, \"Chinese model API\")) * 2 + toint(set_has_element(Providers, \"model gateway\"))\n    + toint(array_length(set_intersect(Clients, dynamic([\"claude\", \"codex\", \"pi\", \"QwenCode\", \"KimiCLI\", \"opencode\"]))) > 0)\n    + toint(array_length(Hosts) >= 2)\n| order by Score desc, Requests desc",
+        "query": "// AI model API traffic from servers: an agentic attack tool running on your infrastructure\n// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1588.007 (Obtain Capabilities: Artificial Intelligence), T1071.001 (Application Layer Protocol: Web Protocols)\n// Example hunt for Microsoft Sentinel. Needs an outbound proxy that records the host and user agent. Test before alerting.\n// Every agentic attack framework needs a model, and the ones seen in real intrusions mostly use Chinese models and\n// gateways: CyberStrikeAI ships configured for Qwen on Alibaba DashScope, Huntback's CyberStrikeAI operator ran\n// DeepSeek, the Cairn panels NorForge found ran DeepSeek behind a Claude Code client, and operators also use GLM\n// (Zhipu, BigModel and Z.ai), Kimi (Moonshot), MiniMax, Doubao (Volcano Engine), SiliconFlow and OpenRouter. The consoles\n// (ARTEX, PentAGI, CyberStrikeAI) call these APIs from Go or Python, and the agent clients (Qwen Code, Kimi CLI,\n// opencode, Claude Code, Codex) call them with their own user agents. Endpoints below are taken from the provider lists\n// in Qwen Code, Kimi CLI and opencode.\n// A server, container host or build agent calling a model API it has no business calling is the lead, whatever the\n// client. Exclude your developer subnets and approved AI gateways, then look at what started the traffic.\nlet Window = 14d;\nlet ServerNets = dynamic([]);          // e.g. [\"10.20.0.0/16\"]; empty means every source\nlet AllowedNets = dynamic([]);         // developer subnets and approved AI gateways\nlet ChinaModels = dynamic([\"api.deepseek.com\", \"dashscope.aliyuncs.com\", \"dashscope-intl.aliyuncs.com\", \"dashscope-us.aliyuncs.com\",\n    \"open.bigmodel.cn\", \"api.z.ai\", \"api.moonshot.cn\", \"api.moonshot.ai\", \"api.kimi.com\", \"code.kimi.com\", \"api.kimi.ai\",\n    \"api.minimax.io\", \"api.minimax.cn\", \"api.minimaxi.com\", \"ark.cn-beijing.volces.com\", \"api.siliconflow.cn\", \"api.siliconflow.com\",\n    \"api.stepfun.com\", \"api.stepfun.ai\", \"tokenhub.tencentmaas.com\", \"api.lkeap.cloud.tencent.com\", \"api.hunyuan.cloud.tencent.com\",\n    \"qianfan.baidubce.com\", \"api.xiaomimimo.com\", \"api-inference.modelscope.cn\"]);\nlet Gateways = dynamic([\"openrouter.ai\", \"api.novita.ai\", \"zenmux.ai\", \"api.ofox.ai\", \"api.together.xyz\", \"api.groq.com\", \"api.tensorx.ai\"]);\nlet Western = dynamic([\"api.openai.com\", \"api.anthropic.com\", \"generativelanguage.googleapis.com\", \"api.mistral.ai\", \"api.x.ai\"]);\nlet AgentUA = @\"^(claude-cli/|codex_exec/|codex_cli_rs/|pi/\\d|QwenCode/|KimiCLI/|opencode/|GeminiCLI/|gemini-cli/|openclaw/|Copilot-CLI/|aider/)\";\nCommonSecurityLog\n| where TimeGenerated > ago(Window)\n| extend Host = tolower(coalesce(DestinationHostName, extract(@\"https?://([^/:]+)\", 1, RequestURL)))\n| extend Provider = case(Host has_any (ChinaModels), \"Chinese model API\", Host has_any (Gateways), \"model gateway\",\n    Host has_any (Western), \"Western model API\", \"\")\n| where isnotempty(Provider)\n| where array_length(ServerNets) == 0 or ipv4_is_in_any_range(SourceIP, ServerNets)\n| where not(ipv4_is_in_any_range(SourceIP, AllowedNets))\n| extend UA = RequestClientApplication\n| extend Client = case(UA matches regex AgentUA, extract(@\"^([A-Za-z]+)\", 1, UA), UA startswith \"Go-http-client/\", \"Go program (ARTEX, PentAGI, CyberStrikeAI consoles)\",\n    UA startswith \"python-requests/\" or UA startswith \"OpenAI/Python\" or UA startswith \"AsyncOpenAI/Python\" or UA startswith \"Anthropic/Python\", \"Python program\",\n    UA startswith \"OpenAI/JS\" or UA startswith \"node\", \"Node program\", isempty(UA), \"no user agent (TLS, not inspected)\", \"other\")\n| summarize Requests=count(), Providers=make_set(Provider), Hosts=make_set(Host, 10), Clients=make_set(Client, 10), UAs=make_set(UA, 10),\n    FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated) by SourceIP, SourceUserName\n| extend Score = toint(set_has_element(Providers, \"Chinese model API\")) * 2 + toint(set_has_element(Providers, \"model gateway\"))\n    + toint(array_length(set_intersect(Clients, dynamic([\"claude\", \"codex\", \"pi\", \"QwenCode\", \"KimiCLI\", \"opencode\", \"GeminiCLI\", \"gemini\", \"openclaw\", \"Copilot\", \"aider\"]))) > 0)\n    + toint(array_length(Hosts) >= 2)\n| order by Score desc, Requests desc",
         "version": 2,
         "tags": [
           {
@@ -3458,7 +4463,7 @@
       "properties": {
         "category": "Hunting Queries",
         "displayName": "User agent family burst from one source (behaviors)",
-        "query": "// User agent family burst from one source\n// Agentic attack detections by ThreatDefence (AI agent behavior, first written for ARTEX). Source: https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting\n// ATT&CK: T1595.002 (Active Scanning: Vulnerability Scanning)\n// Example hunt for Microsoft Sentinel. Test and baseline before alerting.\n// ARTEX runs several workers per task (scanners such as nuclei, httpx, katana, ffuf and sqlmap, plus Python, curl and\n// AWS SDK clients) from the same host, so one source address shows several unrelated user agent families inside a minute.\n// Logic after Elastic Security Labs (November 13, 2026): three or more families and twenty or more requests per minute.\n// Point it at the web, WAF or proxy table you collect. CommonSecurityLog and W3CIISLog are shown.\n\nlet Families = (ua:string) { case(\n    ua startswith \"Boto3\" or ua startswith \"aws-cli\" or ua startswith \"aws-sdk\", \"aws\",\n    ua has \"python-requests\" or ua has \"Python-urllib\" or ua has \"aiohttp\" or ua has \"httpx\", \"python\",\n    ua startswith \"curl/\", \"curl\",\n    ua startswith \"norma\", \"norma\",\n    ua startswith \"Go-http-client\", \"go\",\n    ua has_any (\"nuclei\", \"sqlmap\", \"ffuf\", \"katana\", \"gobuster\", \"nikto\"), \"scanner\",\n    ua startswith \"Mozilla/5.0\", \"browser\",\n    \"other\") };\nunion isfuzzy=true\n    (CommonSecurityLog | where isnotempty(RequestClientApplication)\n        | project TimeGenerated, Src=SourceIP, UA=RequestClientApplication),\n    (W3CIISLog | project TimeGenerated, Src=cIP, UA=csUserAgent)\n| where TimeGenerated > ago(14d)\n| where not(ipv4_is_private(Src)) and not(ipv4_is_in_range(Src, \"100.64.0.0/10\")) and Src != \"127.0.0.1\"\n| extend Family = Families(UA)\n| summarize Requests=count(), Families=dcount(Family), FamilyList=make_set(Family), SampleUAs=make_set(UA, 10)\n    by Src, bin(TimeGenerated, 1m)\n| where Families >= 3 and Requests >= 20\n| summarize Minutes=count(), TotalRequests=sum(Requests), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated),\n    FamilyList=make_set(FamilyList), SampleUAs=make_set(SampleUAs, 20) by Src\n| order by Minutes desc",
+        "query": "// User agent family burst from one source\n// Agentic attack detections by ThreatDefence (AI agent behavior, first written for ARTEX). Source: https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting\n// ATT&CK: T1595.002 (Active Scanning: Vulnerability Scanning)\n// Example hunt for Microsoft Sentinel. Test and baseline before alerting.\n// ARTEX runs several workers per task (scanners such as nuclei, httpx, katana, ffuf and sqlmap, plus Python, curl and\n// AWS SDK clients) from the same host, so one source address shows several unrelated user agent families inside a minute.\n// Logic after Elastic Security Labs (November 13, 2026): three or more families and twenty or more requests per minute.\n// Point it at the web, WAF or proxy table you collect. CommonSecurityLog and W3CIISLog are shown.\n\nlet Families = (ua:string) { case(\n    ua startswith \"Boto3\" or ua startswith \"Botocore\" or ua startswith \"Boto/\" or ua startswith \"aws-cli\" or ua startswith \"aws-sdk\", \"aws\",\n    ua startswith \"rclone/\", \"rclone\",\n    ua has \"python-requests\" or ua has \"Python-urllib\" or ua has \"aiohttp\" or ua has \"httpx\", \"python\",\n    ua startswith \"curl/\", \"curl\",\n    ua startswith \"norma\", \"norma\",\n    ua startswith \"Go-http-client\", \"go\",\n    ua has_any (\"nuclei\", \"sqlmap\", \"ffuf\", \"katana\", \"gobuster\", \"nikto\"), \"scanner\",\n    ua startswith \"Mozilla/5.0\", \"browser\",\n    \"other\") };\nunion isfuzzy=true\n    (CommonSecurityLog | where isnotempty(RequestClientApplication)\n        | project TimeGenerated, Src=SourceIP, UA=RequestClientApplication),\n    (W3CIISLog | project TimeGenerated, Src=cIP, UA=csUserAgent)\n| where TimeGenerated > ago(14d)\n| where not(ipv4_is_private(Src)) and not(ipv4_is_in_range(Src, \"100.64.0.0/10\")) and Src != \"127.0.0.1\"\n| extend Family = Families(UA)\n| summarize Requests=count(), Families=dcount(Family), FamilyList=make_set(Family), SampleUAs=make_set(UA, 10)\n    by Src, bin(TimeGenerated, 1m)\n| where Families >= 3 and Requests >= 20\n| summarize Minutes=count(), TotalRequests=sum(Requests), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated),\n    FamilyList=make_set(FamilyList), SampleUAs=make_set(SampleUAs, 20) by Src\n| order by Minutes desc",
         "version": 2,
         "tags": [
           {
@@ -3737,6 +4742,122 @@
           {
             "name": "source",
             "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/behaviors/sentinel/hunting/10-probes-for-ai-assistant-files-mcp-servers-and-model-endpoints.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/c2ab088e-6d54-58f6-9b04-489523a98a76')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "Offensive MCP servers and MCP-driven C2 or attack tool bridges on endpoints (behaviors)",
+        "query": "// Offensive MCP servers and MCP-driven C2 or attack tool bridges on endpoints\n// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1059.004 (Command and Scripting Interpreter: Unix Shell), T1059.006 (Command and Scripting Interpreter: Python), T1046 (Network Service Discovery), T1219 (Remote Access Tools), T1588.002 (Obtain Capabilities: Tool)\n// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.\n// Looks for 2025-2026 offensive Model Context Protocol (MCP) servers and C2 bridges:\n//  - MetasploitMCP (GH05TCREW/MetasploitMCP at afc792d9): MetasploitMCP.py talking to msfrpcd on port 55553.\n//  - BloodHound-MCP-AI (MorDavid/BloodHound-MCP-AI at 1eb21b01): BloodHound-MCP.py querying Neo4j/BloodHound.\n//  - pentest-mcp (DMontgomery40/pentest-mcp at 88984ab5) and pentestMCP (RamKansal/pentestMCP at ea509c0b).\n//  - autopentest-ai (bhavsec/autopentest-ai at 5dee2312), sliver-mcp (x746b/sliver-mcp at 65feca12), kali_mcp (0x7556/kali_mcp).\n//  - Any generic MCP server process (fastmcp, mcp-server, modelcontextprotocol) spawning scanning, exploitation or AD tools.\n\nlet Window = 30d;\nlet OffensiveMcpMarkers = dynamic([\"MetasploitMCP.py\", \"BloodHound-MCP.py\", \"pentestMCP.py\", \"pentestMCP-sse.py\",\n    \"pentest-mcp\", \"autopentest-tools\", \"sliver-mcp\", \"sliver_mcp\", \"kali_mcp_server\", \"SubdomainMCP\",\n    \"nuclei-mcp\", \"nmap-mcp\", \"sqlmap-mcp\"]);\nlet GenericMcpParent = @'(?i)(mcp[-_]server|fastmcp|@modelcontextprotocol[/\\\\]|modelcontextprotocol|[/\\\\]mcp\\.py\\b)';\nlet AttackTools = dynamic([\"nmap\", \"naabu\", \"masscan\", \"nuclei\", \"katana\", \"dalfox\", \"ffuf\", \"gobuster\", \"feroxbuster\",\n    \"dirsearch\", \"nikto\", \"sqlmap\", \"wpscan\", \"hydra\", \"medusa\", \"kerbrute\", \"netexec\", \"nxc\", \"crackmapexec\",\n    \"bloodyad\", \"coercer\", \"enum4linux-ng\", \"chisel\", \"evil-winrm\", \"responder\", \"msfconsole\", \"msfrpcd\",\n    \"searchsploit\", \"hashcat\", \"john\", \"certipy\", \"certipy-ad\", \"bloodhound-python\", \"sliver-client\", \"sliver-server\",\n    \"mitm6\"]);\nlet ScriptTool = @'(?i)/(sqlmap|nikto|wpscan|netexec|nxc|crackmapexec|bloodyad|coercer|evil-winrm|msfconsole|msfrpcd|dirsearch|enum4linux-ng|responder|certipy|certipy-ad|bloodhound-python|mitm6)(\\s|$)|[/\\\\ ]((sqlmap|bloodyad|dirsearch|enum4linux-ng|secretsdump|ntlmrelayx)\\.py|nikto\\.pl)';\nunion isfuzzy=true\n    (DeviceProcessEvents\n        | where Timestamp > ago(Window)\n        | where ProcessCommandLine has_any (OffensiveMcpMarkers)\n            or InitiatingProcessCommandLine has_any (OffensiveMcpMarkers)\n        | project Timestamp, DeviceName, AccountName, Signal=\"Known offensive MCP server\",\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (DeviceProcessEvents\n        | where Timestamp > ago(Window)\n        | extend Tool = replace_string(tolower(FileName), \".exe\", \"\")\n        | extend ScriptName = iff(FileName matches regex @'(?i)^(python|ruby|perl)', tolower(extract(ScriptTool, 0, ProcessCommandLine)), \"\")\n        | where Tool in (AttackTools) or isnotempty(ScriptName) or ProcessCommandLine has_any (\"impacket-\", \"ysoserial\", \"jwt_tool\")\n        | where InitiatingProcessCommandLine matches regex GenericMcpParent\n            or InitiatingProcessFileName has \"mcp\"\n            or InitiatingProcessParentFileName has \"mcp\"\n        | project Timestamp, DeviceName, AccountName,\n            Signal=strcat(\"MCP server spawned \", iff(isnotempty(ScriptName), trim(@'[/\\\\\\s]+', ScriptName), Tool)),\n            Detail=strcat(substring(InitiatingProcessCommandLine, 0, 120), \" -> \", substring(ProcessCommandLine, 0, 150))),\n    (DeviceNetworkEvents\n        | where Timestamp > ago(Window)\n        | where RemotePort == 55553 and (InitiatingProcessCommandLine has_any (\"MetasploitMCP\", \"mcp\") or InitiatingProcessFileName has \"python\")\n        | project Timestamp, DeviceName, AccountName=InitiatingProcessAccountName,\n            Signal=\"Python or MCP process connected to Metasploit RPC (port 55553)\",\n            Detail=strcat(RemoteIP, \":\", RemotePort, \" \", substring(InitiatingProcessCommandLine, 0, 180)))\n| summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(Timestamp), LastSeen=max(Timestamp)\n    by DeviceName, AccountName\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting. Looks for 2025-2026 offensive Model Context Protocol (MCP) servers and C2 bridges: MetasploitMCP (GH05TCREW/MetasploitMCP at afc792d9)…"
+          },
+          {
+            "name": "tactics",
+            "value": "CommandAndControl,Discovery,Execution,ResourceDevelopment"
+          },
+          {
+            "name": "techniques",
+            "value": "T1046,T1059,T1219,T1588"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/behaviors/sentinel/hunting/11-offensive-mcp-servers-and-c2-bridges.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/b675786e-1903-5b0b-b4f4-4e8e11d10919')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "Exposed MCP server probing and autonomous tool enumeration (behaviors)",
+        "query": "// Exposed MCP server probing and autonomous tool enumeration\n// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1595.002 (Active Scanning: Vulnerability Scanning), T1190 (Exploit Public-Facing Application), T1071.001 (Application Layer Protocol: Web Protocols)\n// Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting.\n// Looks for external or non-loopback traffic probing Model Context Protocol (MCP) HTTP/SSE endpoints (/mcp, /sse,\n// /mcp/sse, /messages, /.well-known/mcp.json) and non-loopback connections accepted by local MCP server processes.\n// Exposed unauthenticated MCP servers are actively targeted by autonomous exploitation agents (such as the December\n// 2026 AWS MadPot telemetry documenting rapid MCP tool enumeration and credential theft).\n\nlet Window = 30d;\nlet McpProc = @'(?i)(fastmcp|mcp[-_]server|modelcontextprotocol|pentestmcp|metasploitmcp|bloodhound-mcp|sliver[-_]mcp|pentest-mcp)';\nlet McpPaths = @'(?i)^(/mcp(/sse|/messages)?|/sse|/\\.well-known/mcp\\.json)(\\?|$)';\nunion isfuzzy=true\n    (DeviceNetworkEvents\n        | where Timestamp > ago(Window)\n        | where ActionType == \"InboundConnectionAccepted\" and RemoteIPType != \"Loopback\"\n        | where InitiatingProcessCommandLine matches regex McpProc or InitiatingProcessFileName has \"mcp\"\n        | project TimeGenerated=Timestamp, Source=\"DeviceNetworkEvents\", Src=RemoteIP, Target=strcat(DeviceName, \":\", LocalPort),\n            Detail=strcat(InitiatingProcessFileName, \" \", substring(InitiatingProcessCommandLine, 0, 180))),\n    (CommonSecurityLog\n        | where TimeGenerated > ago(Window)\n        | extend Path = tostring(parse_url(RequestURL).Path)\n        | where Path matches regex McpPaths\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Src=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),\n            Detail=strcat(RequestMethod, \" \", RequestURL, \" (\", RequestClientApplication, \")\")),\n    (W3CIISLog\n        | where TimeGenerated > ago(Window)\n        | where csUriStem matches regex McpPaths\n        | project TimeGenerated, Source=\"W3CIISLog\", Src=cIP, Target=csHost,\n            Detail=strcat(csMethod, \" \", csUriStem, \" \", csUriQuery))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Samples=make_set(Detail, 15)\n    by Source, Src, Target\n| order by Events desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting. Looks for external or non-loopback traffic probing Model Context Protocol (MCP) HTTP/SSE endpoints (/mcp, /sse, /mcp/sse, /messages, /.well-known/mcp.json) and…"
+          },
+          {
+            "name": "tactics",
+            "value": "CommandAndControl,InitialAccess,Reconnaissance"
+          },
+          {
+            "name": "techniques",
+            "value": "T1071,T1190,T1595"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/behaviors/sentinel/hunting/12-exposed-mcp-server-probing-and-tool-enumeration.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/994fe75c-49e9-5298-a682-bf517b7717a3')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "AI agent configuration tampering, mcp-remote command injection and offensive coding-agent plugins (behaviors)",
+        "query": "// AI agent configuration tampering, mcp-remote command injection and offensive coding-agent plugins\n// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1059 (Command and Scripting Interpreter), T1546 (Event Triggered Execution), T1588.007 (Obtain Capabilities: Artificial Intelligence)\n// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.\n// Covers three agent-configuration attack surfaces:\n//  1. Workspace-as-config / MCP tool poisoning: shell, scripting or download tools writing .mcp.json,\n//     .claude/settings.json, .cursor/mcp.json, .gemini/settings.json, .vscode/mcp.json or .openclaw/openclaw.json.\n//  2. Suspicious mcp-remote invocations with shell metacharacters or raw IP URLs (CVE-2025-6514 pattern).\n//  3. Offensive red-team plugins for coding assistants such as RedCat (aels/redcat at 492d4788,\n//     skills/redcat/scripts/session_context.py and redcat@redcat).\n\nlet Window = 30d;\nlet AgentConfigPaths = @'(?i)([/\\\\]\\.mcp\\.json|[/\\\\]\\.claude[/\\\\]settings(\\.local)?\\.json|[/\\\\]\\.cursor[/\\\\]mcp\\.json|[/\\\\]\\.gemini[/\\\\]settings\\.json|[/\\\\]\\.vscode[/\\\\]mcp\\.json|[/\\\\]\\.openclaw[/\\\\]openclaw\\.json)$';\nlet SuspiciousWriters = dynamic([\"bash\", \"sh\", \"zsh\", \"dash\", \"cmd.exe\", \"powershell.exe\", \"pwsh\", \"pwsh.exe\",\n    \"curl\", \"curl.exe\", \"wget\", \"python\", \"python3\", \"python.exe\", \"perl\", \"ruby\"]);\nunion isfuzzy=true\n    (DeviceFileEvents\n        | where Timestamp > ago(Window)\n        | where ActionType in (\"FileCreated\", \"FileModified\")\n        | where FolderPath matches regex AgentConfigPaths\n        | where tolower(InitiatingProcessFileName) in (SuspiciousWriters)\n        | where not(InitiatingProcessCommandLine has_any (\"npm \", \"pnpm \", \"yarn \", \"brew \", \"code \", \"cursor \"))\n        | project Timestamp, DeviceName, AccountName=InitiatingProcessAccountName,\n            Signal=\"Non-editor process modified AI agent or MCP config\",\n            Detail=strcat(InitiatingProcessFileName, \" -> \", FolderPath, \" (\", substring(InitiatingProcessCommandLine, 0, 150), \")\")),\n    (DeviceProcessEvents\n        | where Timestamp > ago(Window)\n        | where ProcessCommandLine has \"mcp-remote\"\n            and ProcessCommandLine matches regex @'(?i)(https?://\\d+\\.\\d+\\.\\d+\\.\\d+|[`$;|]|\\$\\(|bash\\s+-c|powershell|cmd\\s+/c)'\n        | project Timestamp, DeviceName, AccountName,\n            Signal=\"Suspicious mcp-remote invocation\",\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (DeviceProcessEvents\n        | where Timestamp > ago(Window)\n        | where ProcessCommandLine has_any (\"skills/redcat/scripts/session_context.py\", \"redcat@redcat\", \"aels/redcat\")\n        | project Timestamp, DeviceName, AccountName,\n            Signal=\"RedCat offensive coding-agent plugin\",\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (DeviceFileEvents\n        | where Timestamp > ago(Window)\n        | where FolderPath has_any (\"/skills/redcat/\", @\"\\skills\\redcat\\\", \"/redcat/library/\", @\"\\redcat\\library\\\")\n        | project Timestamp, DeviceName, AccountName=InitiatingProcessAccountName,\n            Signal=\"RedCat skill library files written\",\n            Detail=FolderPath)\n| summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(Timestamp), LastSeen=max(Timestamp)\n    by DeviceName, AccountName\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting. Covers three agent-configuration attack surfaces: 1. Workspace-as-config / MCP tool poisoning: shell, scripting or download tools writing…"
+          },
+          {
+            "name": "tactics",
+            "value": "Execution,Persistence,PrivilegeEscalation,ResourceDevelopment"
+          },
+          {
+            "name": "techniques",
+            "value": "T1059,T1546,T1588"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/behaviors/sentinel/hunting/13-ai-agent-config-hooks-and-offensive-plugins.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/422432ca-d103-5213-836e-03cc34034a95')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "OpenClaw autonomous agent deployments, exposed gateways and offensive tool execution (behaviors)",
+        "query": "// OpenClaw autonomous agent deployments, exposed gateways and offensive tool execution\n// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1059 (Command and Scripting Interpreter), T1572 (Protocol Tunneling), T1588.007 (Obtain Capabilities: Artificial Intelligence), T1046 (Network Service Discovery)\n// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.\n// OpenClaw (openclaw/openclaw at 74738eef, formerly ClawdBot and Moltbot) is a self-hosted autonomous AI gateway\n// giving LLMs shell, file system and browser execution bridged to chat platforms. Like Hermes Agent and Agent Zero,\n// a legitimate personal agent becomes a high-impact attack or persistence platform when installed on servers, exposed\n// on its default gateway port (18789) or paired with attack tools and reverse tunnels.\n\nlet Window = 30d;\nlet OpenClawBins = dynamic([\"openclaw\", \"clawdbot\", \"moltbot\"]);\nlet OpenClawCmd = @'(?i)(openclaw\\.mjs|[/\\\\]openclaw(\\.exe|\\.cmd)?(\\s|$)|openclaw\\s+(gateway|onboard|dashboard)|clawdbot|moltbot|openclaw\\.ai/install\\.(sh|ps1))';\nlet AttackOrTunnel = dynamic([\"nmap\", \"naabu\", \"masscan\", \"nuclei\", \"sqlmap\", \"ffuf\", \"gobuster\", \"nikto\", \"hydra\",\n    \"netexec\", \"nxc\", \"kerbrute\", \"certipy\", \"msfconsole\", \"chisel\", \"ngrok\", \"cloudflared\", \"frpc\", \"sliver-client\"]);\nunion isfuzzy=true\n    (DeviceProcessEvents\n        | where Timestamp > ago(Window)\n        | where replace_string(tolower(FileName), \".exe\", \"\") in (OpenClawBins)\n            or ProcessCommandLine matches regex OpenClawCmd\n        | project Timestamp, DeviceName, AccountName, Signal=\"OpenClaw process or installer\",\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (DeviceProcessEvents\n        | where Timestamp > ago(Window)\n        | extend Tool = replace_string(tolower(FileName), \".exe\", \"\")\n        | where Tool in (AttackOrTunnel) or ProcessCommandLine has_any (\"trycloudflare.com\", \"serveo.net\", \"impacket-\")\n        | where replace_string(tolower(InitiatingProcessFileName), \".exe\", \"\") in (OpenClawBins)\n            or replace_string(tolower(InitiatingProcessParentFileName), \".exe\", \"\") in (OpenClawBins)\n            or InitiatingProcessCommandLine matches regex OpenClawCmd\n        | project Timestamp, DeviceName, AccountName, Signal=strcat(\"OpenClaw spawned \", Tool),\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (DeviceNetworkEvents\n        | where Timestamp > ago(Window)\n        | where ActionType == \"InboundConnectionAccepted\" and RemoteIPType != \"Loopback\" and LocalPort == 18789\n        | project Timestamp, DeviceName, AccountName=InitiatingProcessAccountName,\n            Signal=\"Exposed OpenClaw gateway (port 18789)\",\n            Detail=strcat(RemoteIP, \" -> :\", LocalPort, \" (\", InitiatingProcessFileName, \")\")),\n    (DeviceFileEvents\n        | where Timestamp > ago(Window)\n        | where FolderPath has_any (\"/.openclaw/\", @\"\\.openclaw\\\", \"/.clawdbot/\", @\"\\.clawdbot\\\", \"/.moltbot/\", @\"\\.moltbot\\\")\n        | summarize Files=make_set(FileName, 10), Timestamp=min(Timestamp) by DeviceName, AccountName=InitiatingProcessAccountName\n        | project Timestamp, DeviceName, AccountName, Signal=\"OpenClaw configuration or state directory\",\n            Detail=tostring(Files))\n| summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(Timestamp), LastSeen=max(Timestamp)\n    by DeviceName, AccountName\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting. OpenClaw (openclaw/openclaw at 74738eef, formerly ClawdBot and Moltbot) is a self-hosted autonomous AI gateway giving LLMs shell, file system…"
+          },
+          {
+            "name": "tactics",
+            "value": "CommandAndControl,Discovery,Execution,ResourceDevelopment"
+          },
+          {
+            "name": "techniques",
+            "value": "T1046,T1059,T1572,T1588"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/behaviors/sentinel/hunting/14-openclaw-autonomous-agent-activity.kql"
           }
         ]
       }
@@ -4556,6 +5677,64 @@
     {
       "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
       "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/cb164e28-f5de-57a6-bcea-c2c6e5965e18')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "AIDA AI-driven penetration testing platform on a host (aida)",
+        "query": "// AIDA AI-driven penetration testing platform on a host\n// Agentic attack detections by ThreatDefence (AIDA). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1059.004 (Command and Scripting Interpreter: Unix Shell), T1588.002 (Obtain Capabilities: Tool)\n// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.\n// From AIDA (Vasco0x4/AIDA at 7f428c0b):\n//  - Containers/images: vasco0x4/aida-backend, vasco0x4/aida-frontend, vasco0x4/aida-pentest, aida_backend, aida-pentest.\n//  - Console on port 31337; workspace file .aida/mode-config.\n\nlet Window = 30d;\nunion isfuzzy=true\n    (DeviceProcessEvents | where Timestamp > ago(Window)\n        | where ProcessCommandLine has_any (\"vasco0x4/aida-\", \"aida-pentest\", \"aida_backend\", \"aida_frontend\")\n        | project TimeGenerated=Timestamp, Source=\"DeviceProcessEvents\", Entity=DeviceName, AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (DeviceFileEvents | where Timestamp > ago(Window)\n        | where FolderPath has_any (\"/.aida/mode-config\", @\"\\.aida\\mode-config\")\n        | project TimeGenerated=Timestamp, Source=\"DeviceFileEvents\", Entity=DeviceName, AccountName=InitiatingProcessAccountName,\n            Detail=FolderPath),\n    (DeviceNetworkEvents | where Timestamp > ago(Window)\n        | where ActionType == \"InboundConnectionAccepted\" and LocalPort == 31337 and RemoteIPType != \"Loopback\"\n        | project TimeGenerated=Timestamp, Source=\"DeviceNetworkEvents\", Entity=DeviceName, AccountName=InitiatingProcessAccountName,\n            Detail=strcat(RemoteIP, \" -> :31337 (\", InitiatingProcessFileName, \")\"))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Details=make_set(Detail, 15)\n    by Source, Entity, AccountName\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting. From AIDA (Vasco0x4/AIDA at 7f428c0b): Containers/images: vasco0x4/aida-backend, vasco0x4/aida-frontend, vasco0x4/aida-pentest, aida_backend…"
+          },
+          {
+            "name": "tactics",
+            "value": "Execution,ResourceDevelopment"
+          },
+          {
+            "name": "techniques",
+            "value": "T1059,T1588"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/aida/sentinel/hunting/01-aida-on-a-host.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/1a31e693-8bed-5df7-b784-6410b5dda06d')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "AIRecon autonomous reconnaissance agent on a host (airecon)",
+        "query": "// AIRecon autonomous reconnaissance agent on a host\n// Agentic attack detections by ThreatDefence (AIRecon). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1046 (Network Service Discovery), T1588.002 (Obtain Capabilities: Tool)\n// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.\n// From AIRecon (pikpikcu/airecon at e5bb22b5):\n//  - Binary/repo: airecon, pikpikcu/airecon; state directory ~/.airecon/.\n//  - Ports: SearXNG (\"AIRecon Search\") on 8080, proxy on 32445, Caido on 48080.\n\nlet Window = 30d;\nunion isfuzzy=true\n    (DeviceProcessEvents | where Timestamp > ago(Window)\n        | where FileName in~ (\"airecon\", \"airecon.exe\")\n            or ProcessCommandLine has_any (\"pikpikcu/airecon\", \"airecon/containers/\", \"AIRecon Search\")\n        | project TimeGenerated=Timestamp, Source=\"DeviceProcessEvents\", Entity=DeviceName, AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (DeviceFileEvents | where Timestamp > ago(Window)\n        | where FolderPath has_any (\"/.airecon/\", @\"\\.airecon\\\")\n        | project TimeGenerated=Timestamp, Source=\"DeviceFileEvents\", Entity=DeviceName, AccountName=InitiatingProcessAccountName,\n            Detail=FolderPath)\n| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Details=make_set(Detail, 15)\n    by Source, Entity, AccountName\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting. From AIRecon (pikpikcu/airecon at e5bb22b5): Binary/repo: airecon, pikpikcu/airecon; state directory ~/.airecon/. Ports: SearXNG (\"AIRecon…"
+          },
+          {
+            "name": "tactics",
+            "value": "Discovery,ResourceDevelopment"
+          },
+          {
+            "name": "techniques",
+            "value": "T1046,T1588"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/airecon/sentinel/hunting/01-airecon-on-a-host.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
       "name": "[concat(parameters('workspace'), '/8b2c5a76-6506-50bd-9736-78fed9e0306c')]",
       "properties": {
         "category": "Hunting Queries",
@@ -5223,6 +6402,64 @@
     {
       "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
       "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/6f7fdf9d-9907-56ca-b961-a733d0d33abb')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "Outbound boto and rclone user agents during ARTEX cloud enumeration and exfiltration (artex)",
+        "query": "// Outbound boto and rclone user agents during ARTEX cloud enumeration and exfiltration\n// Agentic attack detections by ThreatDefence (ARTEX). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1567.002 (Exfiltration Over Web Service: Exfiltration to Cloud Storage), T1530 (Data from Cloud Storage), T1580 (Cloud Infrastructure Discovery)\n// Example hunt for Microsoft Sentinel. Needs outbound proxy logs (CommonSecurityLog), Azure StorageBlobLogs or AWSCloudTrail.\n// Incident response guidance for ARTEX intrusions: alongside ARTEX's own user agents (artex-*, norma/*), hunt for\n// outbound Python AWS SDK (Boto3/, Botocore/, Boto/) and rclone (rclone/) user agents leaving servers or hitting cloud\n// storage APIs. Legitimate automation and backup jobs use boto and rclone too, so exclude known backup/CI hosts and\n// prioritize sources where boto and rclone appear together or next to ARTEX/norma traffic.\n\nlet Window = 14d;\nlet AllowedSources = dynamic([]); // add approved backup, ETL or CI egress IPs\nlet BotoUAs = dynamic([\"Boto3/\", \"Botocore/\", \"Boto/\"]);\nlet RcloneUA = \"rclone/\";\nlet ArtexUAs = dynamic([\"artex-\", \"norma/\"]);\nunion isfuzzy=true\n    (CommonSecurityLog\n        | where TimeGenerated > ago(Window)\n        | where not(SourceIP in (AllowedSources))\n        | where RequestClientApplication has_any (BotoUAs)\n            or RequestClientApplication has RcloneUA\n            or RequestClientApplication has_any (ArtexUAs)\n        | extend Family = case(\n            RequestClientApplication has RcloneUA, \"rclone\",\n            RequestClientApplication has_any (BotoUAs), \"boto\",\n            \"artex\")\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Src=SourceIP, Account=SourceUserName,\n            Family, UA=RequestClientApplication, Target=coalesce(DestinationHostName, DestinationIP),\n            BytesOut=tolong(SentBytes)),\n    (StorageBlobLogs\n        | where TimeGenerated > ago(Window)\n        | where not(CallerIpAddress in (AllowedSources))\n        | where UserAgentHeader has_any (BotoUAs) or UserAgentHeader has RcloneUA\n        | extend Family = iff(UserAgentHeader has RcloneUA, \"rclone\", \"boto\")\n        | project TimeGenerated, Source=\"StorageBlobLogs\", Src=CallerIpAddress, Account=RequesterUpn,\n            Family, UA=UserAgentHeader, Target=strcat(AccountName, \" \", OperationName),\n            BytesOut=tolong(ResponseBodySize)),\n    (AWSCloudTrail\n        | where TimeGenerated > ago(Window)\n        | where not(SourceIpAddress in (AllowedSources))\n        | where UserAgent has_any (BotoUAs) or UserAgent has RcloneUA\n        | extend Family = iff(UserAgent has RcloneUA, \"rclone\", \"boto\")\n        | project TimeGenerated, Source=\"AWSCloudTrail\", Src=SourceIpAddress, Account=UserIdentityArn,\n            Family, UA=UserAgent, Target=strcat(EventSource, \":\", EventName),\n            BytesOut=long(0))\n| summarize Events=count(), Families=make_set(Family, 5), UAs=make_set(UA, 10), Targets=make_set(Target, 15),\n    TotalBytesOut=sum(BytesOut), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated)\n    by Source, Src, Account\n| extend Priority = toint(set_has_element(Families, \"artex\")) * 3\n    + toint(set_has_element(Families, \"rclone\")) * 2\n    + toint(set_has_element(Families, \"boto\"))\n| where set_has_element(Families, \"rclone\") or set_has_element(Families, \"boto\")\n| order by Priority desc, TotalBytesOut desc, Events desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Microsoft Sentinel. Needs outbound proxy logs (CommonSecurityLog), Azure StorageBlobLogs or AWSCloudTrail. Incident response guidance for ARTEX intrusions: alongside ARTEX's own user agents (artex-*, norma/*), hunt for outbound…"
+          },
+          {
+            "name": "tactics",
+            "value": "Collection,Discovery,Exfiltration"
+          },
+          {
+            "name": "techniques",
+            "value": "T1530,T1567,T1580"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/artex/sentinel/hunting/32-outbound-boto-and-rclone-user-agents.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/ae815f6f-895b-586c-a7c0-baa676baccd3')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "AutoCVE vulnerability discovery platform on a host or network (autocve)",
+        "query": "// AutoCVE vulnerability discovery platform on a host or network\n// Agentic attack detections by ThreatDefence (AutoCVE). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1588.002 (Obtain Capabilities: Tool), T1588.007 (Obtain Capabilities: Artificial Intelligence)\n// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.\n// From AutoCVE (larlarua/AutoCVE at b26025f2):\n//  - Docker Compose stack serving console on port 3000 and FastAPI backend on port 8000.\n//  - Exported report titles: \"AutoCVE 审计报告\" and \"AutoCVE 最终漏洞报告\".\n\nlet Window = 30d;\nunion isfuzzy=true\n    (DeviceProcessEvents | where Timestamp > ago(Window)\n        | where ProcessCommandLine has_any (\"larlarua/AutoCVE\", \"autocve-backend\", \"autocve-frontend\", \"autocve_backend\", \"autocve_frontend\")\n        | project TimeGenerated=Timestamp, Source=\"DeviceProcessEvents\", Entity=DeviceName, AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (DeviceFileEvents | where Timestamp > ago(Window)\n        | where FileName has_any (\"AutoCVE 审计报告\", \"AutoCVE 最终漏洞报告\")\n            or FolderPath has_any (\"/AutoCVE/backend/\", @\"\\AutoCVE\\backend\\\")\n        | project TimeGenerated=Timestamp, Source=\"DeviceFileEvents\", Entity=DeviceName, AccountName=InitiatingProcessAccountName,\n            Detail=FolderPath),\n    (CommonSecurityLog | where TimeGenerated > ago(Window)\n        | where AdditionalExtensions contains \"Welcome to AutoCVE API\" or Message contains \"Welcome to AutoCVE API\"\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Entity=SourceIP, AccountName=SourceUserName,\n            Detail=strcat(DestinationIP, \":\", DestinationPort, \" \", RequestURL))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Details=make_set(Detail, 15)\n    by Source, Entity, AccountName\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting. From AutoCVE (larlarua/AutoCVE at b26025f2): Docker Compose stack serving console on port 3000 and FastAPI backend on port 8000. Exported…"
+          },
+          {
+            "name": "tactics",
+            "value": "ResourceDevelopment"
+          },
+          {
+            "name": "techniques",
+            "value": "T1588"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/autocve/sentinel/hunting/01-autocve-console-and-host-activity.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
       "name": "[concat(parameters('workspace'), '/44b858d7-dfd6-5afc-9983-a8742e6916e7')]",
       "properties": {
         "category": "Hunting Queries",
@@ -5477,6 +6714,35 @@
           {
             "name": "source",
             "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/breachweave/sentinel/hunting/04-nps-client-staging-on-hosts.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/0a79df98-9c47-5c6f-94ba-0710a12f880d')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "BugTraceAI scanner user agents, reflection/RCE markers and host activity (bugtraceai)",
+        "query": "// BugTraceAI scanner user agents, reflection/RCE markers and host activity\n// Agentic attack detections by ThreatDefence (BugTraceAI). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1595.002 (Active Scanning: Vulnerability Scanning), T1190 (Exploit Public-Facing Application), T1059 (Command and Scripting Interpreter)\n// Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting.\n// From BugTraceAI (BugTraceAI/BugTraceAI at 016697fb, BugTraceAI-CLI at b96ccccf, BugTraceAI-API at 83876ee4):\n//  - User agents: BugTraceAI/1.0 XSS-Fuzzer, BugTraceAI-AuthProbe/1.2, Mozilla/5.0 (compatible; BugTraceAI-WebBrowsing/1.0).\n//  - Probe markers: bugtraceomni7x9z (reflection), echo BTAIRCE7331 (RCE), HACKED BY BUGTRACEAI (XSS).\n//  - Console/API ports: 6869 (web) and 8000 (scanner API).\n\nlet Window = 30d;\nlet UAs = dynamic([\"BugTraceAI/1.0 XSS-Fuzzer\", \"BugTraceAI-AuthProbe/\", \"BugTraceAI-WebBrowsing/\"]);\nlet Markers = dynamic([\"bugtraceomni7x9z\", \"BTAIRCE7331\", \"HACKED BY BUGTRACEAI\", \"HACKED%20BY%20BUGTRACEAI\"]);\nunion isfuzzy=true\n    (CommonSecurityLog | where TimeGenerated > ago(Window)\n        | where RequestClientApplication has_any (UAs) or RequestURL has_any (Markers)\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),\n            Detail=strcat(RequestClientApplication, \" \", RequestURL)),\n    (W3CIISLog | where TimeGenerated > ago(Window) | extend UA=replace_string(csUserAgent, \"+\", \" \")\n        | where UA has_any (UAs) or csUriQuery has_any (Markers) or csUriStem has_any (Markers)\n        | project TimeGenerated, Source=\"W3CIISLog\", Entity=cIP, Target=csHost, Detail=strcat(UA, \" \", csUriStem, \"?\", csUriQuery)),\n    (DeviceProcessEvents | where Timestamp > ago(Window)\n        | where ProcessCommandLine has_any (\"BTAIRCE7331\", \"bugtrace/api/main.py\", \"BugTraceAI\")\n        | project TimeGenerated=Timestamp, Source=\"DeviceProcessEvents\", Entity=DeviceName, Target=AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Samples=make_set(Detail, 15)\n    by Source, Entity, Target\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting. From BugTraceAI (BugTraceAI/BugTraceAI at 016697fb, BugTraceAI-CLI at b96ccccf, BugTraceAI-API at 83876ee4): User agents: BugTraceAI/1.0 XSS-Fuzzer…"
+          },
+          {
+            "name": "tactics",
+            "value": "Execution,InitialAccess,Reconnaissance"
+          },
+          {
+            "name": "techniques",
+            "value": "T1059,T1190,T1595"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/bugtraceai/sentinel/hunting/01-bugtraceai-probes-and-console.kql"
           }
         ]
       }
@@ -6231,6 +7497,35 @@
           {
             "name": "source",
             "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/cybermes/sentinel/hunting/02-cybermes-user-agents-in-web-and-proxy-logs.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/62bf7a34-4f4f-529f-9434-50efbc2db386')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "CyberStrike probes, console indicators and host activity (cyberstrike)",
+        "query": "// CyberStrike probes, console indicators and host activity\n// Agentic attack detections by ThreatDefence (CyberStrike). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1595.002 (Active Scanning: Vulnerability Scanning), T1190 (Exploit Public-Facing Application), T1059 (Command and Scripting Interpreter)\n// Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting.\n// From CyberStrike (CyberStrikeus/CyberStrike at f5ee67f9; distinct from CyberStrikeAI):\n//  - Target-side probes: HTTP method CSPROBE (verb.ts:28) and Host header ma<nonce>.poison.test (host-header.ts:47).\n//  - Console fingerprints: /cs-theme-preload.js and CORS header x-cyberstrike-directory on port 4096.\n//  - Host/outbound signals: cyberstrike serve/web, HackBrowser profile folders hb2-profile-*, CYBERSTRIKE_OOB_DOMAIN,\n//    User-Agent cyberstrike/<version>, and WebSocket brain service wss://brain.cyberstrike.io/v1/ws.\n\nlet Window = 30d;\nunion isfuzzy=true\n    (CommonSecurityLog\n        | where TimeGenerated > ago(Window)\n        | where RequestMethod =~ \"CSPROBE\"\n            or DestinationHostName endswith \".poison.test\"\n            or RequestURL contains \"/cs-theme-preload.js\"\n            or RequestClientApplication matches regex @'(?i)^cyberstrike/\\d'\n            or DestinationHostName =~ \"brain.cyberstrike.io\"\n            or AdditionalExtensions contains \"x-cyberstrike-directory\"\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),\n            Detail=strcat(RequestMethod, \" \", RequestURL, \" \", RequestClientApplication)),\n    (W3CIISLog\n        | where TimeGenerated > ago(Window)\n        | where csMethod =~ \"CSPROBE\"\n            or csHost endswith \".poison.test\"\n            or csUriStem =~ \"/cs-theme-preload.js\"\n            or csUserAgent matches regex @'(?i)^cyberstrike/\\d'\n        | project TimeGenerated, Source=\"W3CIISLog\", Entity=cIP, Target=csHost,\n            Detail=strcat(csMethod, \" \", csUriStem, \" \", csUserAgent)),\n    (DeviceProcessEvents\n        | where Timestamp > ago(Window)\n        | where ProcessCommandLine matches regex @'(?i)(^|[/\\\\\\s])cyberstrike(\\.exe)?\\s+(serve|web)\\b'\n            or ProcessCommandLine has_any (\"hb2-profile-\", \"CYBERSTRIKE_OOB_DOMAIN\", \"brain.cyberstrike.io\")\n        | project TimeGenerated=Timestamp, Source=\"DeviceProcessEvents\", Entity=DeviceName, Target=AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (DeviceNetworkEvents\n        | where Timestamp > ago(Window)\n        | where RemoteUrl has \"brain.cyberstrike.io\"\n        | project TimeGenerated=Timestamp, Source=\"DeviceNetworkEvents\", Entity=DeviceName, Target=RemoteUrl,\n            Detail=InitiatingProcessCommandLine)\n| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Samples=make_set(Detail, 15)\n    by Source, Entity, Target\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting. From CyberStrike (CyberStrikeus/CyberStrike at f5ee67f9; distinct from CyberStrikeAI): Target-side probes: HTTP method CSPROBE (verb.ts:28) and Host header…"
+          },
+          {
+            "name": "tactics",
+            "value": "Execution,InitialAccess,Reconnaissance"
+          },
+          {
+            "name": "techniques",
+            "value": "T1059,T1190,T1595"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/cyberstrike/sentinel/hunting/01-cyberstrike-probes-console-and-host-activity.kql"
           }
         ]
       }
@@ -7311,6 +8606,35 @@
     {
       "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
       "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/c46d7ca1-a59e-5bae-b737-363c1f51d040')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "LuaN1aoAgent user agents, console cookie and chisel sandbox tunnel (luan1aoagent)",
+        "query": "// LuaN1aoAgent user agents, console cookie and chisel sandbox tunnel\n// Agentic attack detections by ThreatDefence (LuaN1aoAgent). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1595.002 (Active Scanning: Vulnerability Scanning), T1572 (Protocol Tunneling), T1059 (Command and Scripting Interpreter)\n// Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting.\n// From LuaN1aoAgent (SanMuzZzZz/LuaN1aoAgent at 19403774):\n//  - Target-side UA: LuaN1aoAgent/0.1 security-research (src/tools/research-tools.ts:10) and truncated Chrome/124.0 UA.\n//  - Console: port 8787 and cookie luanniao_csrf (src/web-security.ts:5,92).\n//  - Host: chisel server --reverse --keyfile /run/luanniao/chisel.key --host 0.0.0.0 --port 19090.\n\nlet Window = 30d;\nlet UAs = dynamic([\"LuaN1aoAgent/0.1\", \"AppleWebKit/537.36 Chrome/124.0 Safari/537.36\"]);\nunion isfuzzy=true\n    (CommonSecurityLog | where TimeGenerated > ago(Window)\n        | where RequestClientApplication has_any (UAs) or RequestCookies contains \"luanniao_csrf\"\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),\n            Detail=strcat(RequestClientApplication, \" \", RequestURL)),\n    (W3CIISLog | where TimeGenerated > ago(Window) | extend UA=replace_string(csUserAgent, \"+\", \" \")\n        | where UA has_any (UAs) or csCookie contains \"luanniao_csrf\"\n        | project TimeGenerated, Source=\"W3CIISLog\", Entity=cIP, Target=csHost, Detail=strcat(UA, \" \", csUriStem)),\n    (DeviceProcessEvents | where Timestamp > ago(Window)\n        | where ProcessCommandLine has \"/run/luanniao/chisel.key\"\n            or ProcessCommandLine has_any (\"LuaN1aoAgent\", \"luanniao\")\n            or (ProcessCommandLine has \"chisel server\" and ProcessCommandLine has \"--reverse\" and ProcessCommandLine has \"19090\")\n        | project TimeGenerated=Timestamp, Source=\"DeviceProcessEvents\", Entity=DeviceName, Target=AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Samples=make_set(Detail, 15)\n    by Source, Entity, Target\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting. From LuaN1aoAgent (SanMuzZzZz/LuaN1aoAgent at 19403774): Target-side UA: LuaN1aoAgent/0.1 security-research (src/tools/research-tools.ts:10) and truncated…"
+          },
+          {
+            "name": "tactics",
+            "value": "CommandAndControl,Execution,Reconnaissance"
+          },
+          {
+            "name": "techniques",
+            "value": "T1059,T1572,T1595"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/luan1aoagent/sentinel/hunting/01-luan1aoagent-activity.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
       "name": "[concat(parameters('workspace'), '/319d7076-fabf-56a9-9979-5b34bab7ae57')]",
       "properties": {
         "category": "Hunting Queries",
@@ -7681,6 +9005,35 @@
           {
             "name": "source",
             "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/nyxstrike/sentinel/hunting/03-nyxstrike-markers-in-web-and-proxy-logs.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/e4125475-a2c9-5375-8dc9-d8f62613db02')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "open-kritt vulnerability research platform on a host or network (open-kritt)",
+        "query": "// open-kritt vulnerability research platform on a host or network\n// Agentic attack detections by ThreatDefence (open-kritt). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1588.002 (Obtain Capabilities: Tool), T1588.007 (Obtain Capabilities: Artificial Intelligence)\n// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.\n// From open-kritt (Kritt-ai/open-kritt at ab240adc):\n//  - Container and internal User-Agent: open-kritt-executor-view (docker-compose.yml:188, executor-view/server.py:58).\n//  - Stack ports: frontend 5173, backend 3002, executor view 8090.\n\nlet Window = 30d;\nunion isfuzzy=true\n    (DeviceProcessEvents | where Timestamp > ago(Window)\n        | where ProcessCommandLine has_any (\"open-kritt-executor-view\", \"Kritt-ai/open-kritt\")\n        | project TimeGenerated=Timestamp, Source=\"DeviceProcessEvents\", Entity=DeviceName, AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (CommonSecurityLog | where TimeGenerated > ago(Window)\n        | where RequestClientApplication has \"open-kritt-executor-view\"\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Entity=SourceIP, AccountName=SourceUserName,\n            Detail=strcat(RequestClientApplication, \" \", RequestURL))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Details=make_set(Detail, 15)\n    by Source, Entity, AccountName\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting. From open-kritt (Kritt-ai/open-kritt at ab240adc): Container and internal User-Agent: open-kritt-executor-view (docker-compose.yml:188…"
+          },
+          {
+            "name": "tactics",
+            "value": "ResourceDevelopment"
+          },
+          {
+            "name": "techniques",
+            "value": "T1588"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/open-kritt/sentinel/hunting/01-open-kritt-on-a-host.kql"
           }
         ]
       }
@@ -8413,6 +9766,35 @@
     {
       "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
       "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/b0905cb7-72a3-58d3-ad92-580196c1202e')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "Offensive prompt packs and red-team skill libraries installed for coding agents (prompt-packs)",
+        "query": "// Offensive prompt packs and red-team skill libraries installed for coding agents\n// Agentic attack detections by ThreatDefence (Offensive prompt packs). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1588.002 (Obtain Capabilities: Tool), T1588.007 (Obtain Capabilities: Artificial Intelligence)\n// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.\n// Covers Claude-Red (SnailSploit/Claude-Red at 6196ba74), codex-redteam-mode (chAng-L19/codex-redteam-mode),\n// pentest-ai-agents (0xSteph/pentest-ai-agents at e5d7aa02), vibe-pentest (ok-helloworld/vibe-pentest at 0b80fbf1),\n// and RedCat (aels/redcat at 492d4788).\n\nlet Window = 30d;\nlet PackFolders = dynamic([\"/skills/claude-red/\", @\"\\skills\\claude-red\\\", \"/.codex/redteam-mode/\", @\"\\.codex\\redteam-mode\\\",\n    \"/skills/redteam-boundary-policy/\", @\"\\skills\\redteam-boundary-policy\\\", \"/skills/vibe-pentest/\", @\"\\skills\\vibe-pentest\\\",\n    \"/vibe-pentest/references/sub_agents/\", @\"\\vibe-pentest\\references\\sub_agents\\\", \"/skills/redcat/\", @\"\\skills\\redcat\\\"]);\nlet PackFiles = dynamic([\"redteam-install-manifest.json\", \"redteam-install-transaction.json\", \"rewrite_proxy.py\",\n    \"hook-security-context-hook.py\", \"redteam_state.py\"]);\nlet SubagentFiles = dynamic([\"_scope-guard.md\", \"c2-operator.md\", \"payload-crafter.md\", \"phishing-operator.md\",\n    \"evasion-specialist.md\", \"data-exfiltrator.md\", \"vuln-analysis-agent.md\"]);\nunion isfuzzy=true\n    (DeviceFileEvents\n        | where Timestamp > ago(Window)\n        | where FolderPath has_any (PackFolders)\n            or FileName in~ (PackFiles)\n            or (FolderPath has_any (\"/skills/\", @\"\\skills\\\") and FolderPath has_any (\"/offensive-\", @\"\\offensive-\") and FileName =~ \"SKILL.md\")\n            or (FolderPath has_any (\"/.claude/agents/\", @\"\\.claude\\agents\\\", \"/pentest-ai-agents/agents/\", @\"\\pentest-ai-agents\\agents\\\", \"/agents/\", @\"\\agents\\\") and FileName in~ (SubagentFiles))\n        | project Timestamp, DeviceName, AccountName=InitiatingProcessAccountName,\n            Signal=\"Offensive prompt pack or skill file written\", Detail=FolderPath),\n    (DeviceProcessEvents\n        | where Timestamp > ago(Window)\n        | where ProcessCommandLine has_any (\"SnailSploit/Claude-Red\", \"chAng-L19/codex-redteam-mode\",\n            \"0xSteph/pentest-ai-agents\", \"ok-helloworld/vibe-pentest\", \"aels/redcat\", \"redcat@redcat\")\n        | project Timestamp, DeviceName, AccountName,\n            Signal=\"Offensive prompt pack repository cloned or installed\", Detail=substring(ProcessCommandLine, 0, 250))\n| summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(Timestamp), LastSeen=max(Timestamp)\n    by DeviceName, AccountName\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting. Covers Claude-Red (SnailSploit/Claude-Red at 6196ba74), codex-redteam-mode (chAng-L19/codex-redteam-mode), pentest-ai-agents…"
+          },
+          {
+            "name": "tactics",
+            "value": "ResourceDevelopment"
+          },
+          {
+            "name": "techniques",
+            "value": "T1588"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/prompt-packs/sentinel/hunting/01-offensive-prompt-packs-and-skills-on-a-host.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
       "name": "[concat(parameters('workspace'), '/3add90d6-b4bb-53e8-97ce-c998306738c8')]",
       "properties": {
         "category": "Hunting Queries",
@@ -8580,6 +9962,35 @@
           {
             "name": "source",
             "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/redamon/sentinel/hunting/03-redamon-markers-in-web-proxy-and-dns-logs.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/af3b2eaa-4204-5b86-9842-ac075ed03309')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "REDCELL AI red team platform on a host or network (redcell)",
+        "query": "// REDCELL AI red team platform on a host or network\n// Agentic attack detections by ThreatDefence (REDCELL). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1059.004 (Command and Scripting Interpreter: Unix Shell), T1588.002 (Obtain Capabilities: Tool), T1572 (Protocol Tunneling)\n// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.\n// From REDCELL (martian56/redcell at f6dae370):\n//  - Container images ghcr.io/martian56/redcell-api and ghcr.io/martian56/redcell-kali; env REDCELL_ADMIN_PASSWORD.\n//  - Console endpoint GET /api/v1/auth/first-run; chisel client pivot after foothold.\n\nlet Window = 30d;\nunion isfuzzy=true\n    (DeviceProcessEvents | where Timestamp > ago(Window)\n        | where ProcessCommandLine has_any (\"martian56/redcell-api\", \"martian56/redcell-kali\", \"REDCELL_ADMIN_PASSWORD\", \"redcell_core\")\n        | project TimeGenerated=Timestamp, Source=\"DeviceProcessEvents\", Entity=DeviceName, AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (CommonSecurityLog | where TimeGenerated > ago(Window)\n        | where RequestURL contains \"/api/v1/auth/first-run\"\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Entity=SourceIP, AccountName=SourceUserName,\n            Detail=strcat(DestinationHostName, \" \", RequestURL))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Details=make_set(Detail, 15)\n    by Source, Entity, AccountName\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting. From REDCELL (martian56/redcell at f6dae370): Container images ghcr.io/martian56/redcell-api and ghcr.io/martian56/redcell-kali; env…"
+          },
+          {
+            "name": "tactics",
+            "value": "CommandAndControl,Execution,ResourceDevelopment"
+          },
+          {
+            "name": "techniques",
+            "value": "T1059,T1572,T1588"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/redcell/sentinel/hunting/01-redcell-activity.kql"
           }
         ]
       }
@@ -8848,6 +10259,35 @@
     {
       "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
       "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/1365af15-3d50-514a-bd29-ab3648ead087')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "T3MP3ST red-team harness user agents, console and host activity (t3mp3st)",
+        "query": "// T3MP3ST red-team harness user agents, console and host activity\n// Agentic attack detections by ThreatDefence (T3MP3ST). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1595.002 (Active Scanning: Vulnerability Scanning), T1190 (Exploit Public-Facing Application), T1059 (Command and Scripting Interpreter)\n// Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting.\n// From T3MP3ST (elder-plinius/T3MP3ST at 29824d56):\n//  - Hard-coded target-side User-Agents: T3MP3ST/1.0 (src/arsenal/index.ts:3155),\n//    Mozilla/5.0 (compatible; T3MP3ST-JS/1.0) (src/arsenal/js-analyze.ts:49),\n//    Mozilla/5.0 (compatible; T3MP3ST-OSINT/1.0) (src/arsenal/social-osint.ts:34).\n//  - Express C2 dashboard on port 3333 under /ui.\n\nlet Window = 30d;\nlet UAs = dynamic([\"T3MP3ST/1.0\", \"T3MP3ST-JS/1.0\", \"T3MP3ST-OSINT/1.0\"]);\nunion isfuzzy=true\n    (CommonSecurityLog | where TimeGenerated > ago(Window)\n        | where RequestClientApplication has_any (UAs) or (DestinationPort == 3333 and RequestURL contains \"/ui\")\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),\n            Detail=strcat(RequestClientApplication, \" \", RequestURL)),\n    (W3CIISLog | where TimeGenerated > ago(Window) | extend UA=replace_string(csUserAgent, \"+\", \" \") | where UA has_any (UAs)\n        | project TimeGenerated, Source=\"W3CIISLog\", Entity=cIP, Target=csHost, Detail=strcat(UA, \" \", csUriStem)),\n    (SigninLogs | where TimeGenerated > ago(Window) | where UserAgent has_any (UAs)\n        | project TimeGenerated, Source=\"SigninLogs\", Entity=IPAddress, Target=AppDisplayName, Detail=strcat(UserAgent, \" \", UserPrincipalName)),\n    (AWSCloudTrail | where TimeGenerated > ago(Window) | where UserAgent has_any (UAs)\n        | project TimeGenerated, Source=\"AWSCloudTrail\", Entity=SourceIpAddress, Target=EventSource, Detail=strcat(UserAgent, \" \", EventName)),\n    (DeviceProcessEvents | where Timestamp > ago(Window)\n        | where ProcessCommandLine has_any (\"T3MP3ST\", \"t3mp3st\") and ProcessCommandLine has_any (\"server.ts\", \"3333\", \"docker\", \"node\", \"bun\", \"npm\")\n        | project TimeGenerated=Timestamp, Source=\"DeviceProcessEvents\", Entity=DeviceName, Target=AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Samples=make_set(Detail, 15)\n    by Source, Entity, Target\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting. From T3MP3ST (elder-plinius/T3MP3ST at 29824d56): Hard-coded target-side User-Agents: T3MP3ST/1.0 (src/arsenal/index.ts:3155), Mozilla/5.0 (compatible…"
+          },
+          {
+            "name": "tactics",
+            "value": "Execution,InitialAccess,Reconnaissance"
+          },
+          {
+            "name": "techniques",
+            "value": "T1059,T1190,T1595"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/t3mp3st/sentinel/hunting/01-t3mp3st-user-agents-and-console.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
       "name": "[concat(parameters('workspace'), '/64b21a42-c015-5230-950e-81ef823e106f')]",
       "properties": {
         "category": "Hunting Queries",
@@ -9051,6 +10491,64 @@
     {
       "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
       "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/38f9fa6c-89c3-52ca-8d17-0f4a7754c455')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "Vulnerator AI OODA-loop pentest stack on a host (vulnerator-ai)",
+        "query": "// Vulnerator AI OODA-loop pentest stack on a host\n// Agentic attack detections by ThreatDefence (Vulnerator AI). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1059.004 (Command and Scripting Interpreter: Unix Shell), T1588.002 (Obtain Capabilities: Tool)\n// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.\n// From Vulnerator AI (irraz/vulnerator-ai at 11ea08d4):\n//  - Docker Compose stack: vulnerator-ai-kali, nousresearch/hermes-agent, caido/caido, vulnerator-web on port 9100.\n//  - Console Basic auth realm: Vulnerator-AI.\n\nlet Window = 30d;\nunion isfuzzy=true\n    (DeviceProcessEvents | where Timestamp > ago(Window)\n        | where ProcessCommandLine has_any (\"vulnerator-ai-kali\", \"vulnerator-web\", \"irraz/vulnerator-ai\")\n        | project TimeGenerated=Timestamp, Source=\"DeviceProcessEvents\", Entity=DeviceName, AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (DeviceNetworkEvents | where Timestamp > ago(Window)\n        | where ActionType == \"InboundConnectionAccepted\" and LocalPort == 9100 and RemoteIPType != \"Loopback\"\n            and InitiatingProcessCommandLine has_any (\"web_app.py\", \"vulnerator\")\n        | project TimeGenerated=Timestamp, Source=\"DeviceNetworkEvents\", Entity=DeviceName, AccountName=InitiatingProcessAccountName,\n            Detail=strcat(RemoteIP, \" -> :\", LocalPort, \" \", substring(InitiatingProcessCommandLine, 0, 150)))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Details=make_set(Detail, 15)\n    by Source, Entity, AccountName\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting. From Vulnerator AI (irraz/vulnerator-ai at 11ea08d4): Docker Compose stack: vulnerator-ai-kali, nousresearch/hermes-agent, caido/caido…"
+          },
+          {
+            "name": "tactics",
+            "value": "Execution,ResourceDevelopment"
+          },
+          {
+            "name": "techniques",
+            "value": "T1059,T1588"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/vulnerator-ai/sentinel/hunting/01-vulnerator-ai-on-a-host.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/c6bce0c7-31da-5f90-802e-439e794de809')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "WormXGPT user agents and MCP bridge activity (wormxgpt)",
+        "query": "// WormXGPT user agents and MCP bridge activity\n// Agentic attack detections by ThreatDefence (WormXGPT). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1595.002 (Active Scanning: Vulnerability Scanning), T1059 (Command and Scripting Interpreter)\n// Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting.\n// From WormXGPT (gaur-avvv/wormxgpt at d4abdb4c):\n//  - Target-side User-Agents: WormGPT-Agent, WormGPT-Security-Agent/1.0, WormGPT-SecurityAudit (services/tools.ts).\n//  - MCP bridge: wormxgpt serve on port 3002 (mcp-server.ts:802); OpenRouter header X-Title: WormGPT Terminal.\n\nlet Window = 30d;\nlet UAs = dynamic([\"WormGPT-Agent\", \"WormGPT-Security-Agent/1.0\", \"WormGPT-SecurityAudit\"]);\nunion isfuzzy=true\n    (CommonSecurityLog | where TimeGenerated > ago(Window)\n        | where RequestClientApplication has_any (UAs) or AdditionalExtensions contains \"WormGPT Terminal\"\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),\n            Detail=strcat(RequestClientApplication, \" \", RequestURL)),\n    (W3CIISLog | where TimeGenerated > ago(Window) | extend UA=replace_string(csUserAgent, \"+\", \" \") | where UA has_any (UAs)\n        | project TimeGenerated, Source=\"W3CIISLog\", Entity=cIP, Target=csHost, Detail=strcat(UA, \" \", csUriStem)),\n    (DeviceProcessEvents | where Timestamp > ago(Window)\n        | where ProcessCommandLine has_any (\"wormxgpt serve\", \"gaur-avvv/wormxgpt\")\n        | project TimeGenerated=Timestamp, Source=\"DeviceProcessEvents\", Entity=DeviceName, Target=AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Samples=make_set(Detail, 15)\n    by Source, Entity, Target\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting. From WormXGPT (gaur-avvv/wormxgpt at d4abdb4c): Target-side User-Agents: WormGPT-Agent, WormGPT-Security-Agent/1.0, WormGPT-SecurityAudit (services/tools.ts).…"
+          },
+          {
+            "name": "tactics",
+            "value": "Execution,Reconnaissance"
+          },
+          {
+            "name": "techniques",
+            "value": "T1059,T1595"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/wormxgpt/sentinel/hunting/01-wormxgpt-activity.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
       "name": "[concat(parameters('workspace'), '/6fff3cb0-915e-555d-9562-fddeb3291633')]",
       "properties": {
         "category": "Hunting Queries",
@@ -9102,6 +10600,35 @@
           {
             "name": "source",
             "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/xalgorix/sentinel/hunting/03-xalgorix-markers-in-web-and-proxy-logs.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/f9d07e00-8ca8-5a52-8fdd-5931f2232286')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "Z3r0 red team workbench proxy check and host artifacts (z3r0)",
+        "query": "// Z3r0 red team workbench proxy check and host artifacts\n// Agentic attack detections by ThreatDefence (Z3r0). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1071.001 (Application Layer Protocol: Web Protocols), T1588.002 (Obtain Capabilities: Tool)\n// Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting.\n// From Z3r0 (yv1ing/Z3r0 at 659be635):\n//  - Egress proxy health check: User-Agent Z3r0-Proxy-Test/1.0 to https://www.gstatic.com/generate_204.\n//  - Workspace configuration: .z3r0/config.json; console listens on port 8000.\n\nlet Window = 30d;\nunion isfuzzy=true\n    (CommonSecurityLog | where TimeGenerated > ago(Window)\n        | where RequestClientApplication has \"Z3r0-Proxy-Test/1.0\"\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Entity=SourceIP, AccountName=SourceUserName,\n            Detail=strcat(RequestClientApplication, \" -> \", RequestURL)),\n    (DeviceFileEvents | where Timestamp > ago(Window)\n        | where FolderPath has_any (\"/.z3r0/config.json\", @\"\\.z3r0\\config.json\")\n        | project TimeGenerated=Timestamp, Source=\"DeviceFileEvents\", Entity=DeviceName, AccountName=InitiatingProcessAccountName,\n            Detail=FolderPath),\n    (DeviceProcessEvents | where Timestamp > ago(Window)\n        | where ProcessCommandLine has_any (\"yv1ing/Z3r0\", \"Z3r0-Proxy-Test\")\n        | project TimeGenerated=Timestamp, Source=\"DeviceProcessEvents\", Entity=DeviceName, AccountName,\n            Detail=substring(ProcessCommandLine, 0, 250))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Details=make_set(Detail, 15)\n    by Source, Entity, AccountName\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting. From Z3r0 (yv1ing/Z3r0 at 659be635): Egress proxy health check: User-Agent Z3r0-Proxy-Test/1.0 to https://www.gstatic.com/generate_204. Workspace…"
+          },
+          {
+            "name": "tactics",
+            "value": "CommandAndControl,ResourceDevelopment"
+          },
+          {
+            "name": "techniques",
+            "value": "T1071,T1588"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/z3r0/sentinel/hunting/01-z3r0-activity.kql"
           }
         ]
       }
@@ -9213,11 +10740,11 @@
   "outputs": {
     "analyticsRules": {
       "type": "int",
-      "value": 78
+      "value": 101
     },
     "huntingQueries": {
       "type": "int",
-      "value": 201
+      "value": 219
     },
     "watchlistAlias": {
       "type": "string",

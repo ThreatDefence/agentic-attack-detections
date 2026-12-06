@@ -1,0 +1,28 @@
+// LuaN1aoAgent user agents, console cookie and chisel sandbox tunnel
+// Agentic attack detections by ThreatDefence (LuaN1aoAgent). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1595.002 (Active Scanning: Vulnerability Scanning), T1572 (Protocol Tunneling), T1059 (Command and Scripting Interpreter)
+// Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting.
+// From LuaN1aoAgent (SanMuzZzZz/LuaN1aoAgent at 19403774):
+//  - Target-side UA: LuaN1aoAgent/0.1 security-research (src/tools/research-tools.ts:10) and truncated Chrome/124.0 UA.
+//  - Console: port 8787 and cookie luanniao_csrf (src/web-security.ts:5,92).
+//  - Host: chisel server --reverse --keyfile /run/luanniao/chisel.key --host 0.0.0.0 --port 19090.
+
+let Window = 30d;
+let UAs = dynamic(["LuaN1aoAgent/0.1", "AppleWebKit/537.36 Chrome/124.0 Safari/537.36"]);
+union isfuzzy=true
+    (CommonSecurityLog | where TimeGenerated > ago(Window)
+        | where RequestClientApplication has_any (UAs) or RequestCookies contains "luanniao_csrf"
+        | project TimeGenerated, Source="CommonSecurityLog", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),
+            Detail=strcat(RequestClientApplication, " ", RequestURL)),
+    (W3CIISLog | where TimeGenerated > ago(Window) | extend UA=replace_string(csUserAgent, "+", " ")
+        | where UA has_any (UAs) or csCookie contains "luanniao_csrf"
+        | project TimeGenerated, Source="W3CIISLog", Entity=cIP, Target=csHost, Detail=strcat(UA, " ", csUriStem)),
+    (DeviceProcessEvents | where Timestamp > ago(Window)
+        | where ProcessCommandLine has "/run/luanniao/chisel.key"
+            or ProcessCommandLine has_any ("LuaN1aoAgent", "luanniao")
+            or (ProcessCommandLine has "chisel server" and ProcessCommandLine has "--reverse" and ProcessCommandLine has "19090")
+        | project TimeGenerated=Timestamp, Source="DeviceProcessEvents", Entity=DeviceName, Target=AccountName,
+            Detail=substring(ProcessCommandLine, 0, 250))
+| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Samples=make_set(Detail, 15)
+    by Source, Entity, Target
+| order by LastSeen desc

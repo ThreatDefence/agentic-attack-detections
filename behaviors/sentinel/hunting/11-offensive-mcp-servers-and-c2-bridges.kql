@@ -1,0 +1,49 @@
+// Offensive MCP servers and MCP-driven C2 or attack tool bridges on endpoints
+// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1059.004 (Command and Scripting Interpreter: Unix Shell), T1059.006 (Command and Scripting Interpreter: Python), T1046 (Network Service Discovery), T1219 (Remote Access Tools), T1588.002 (Obtain Capabilities: Tool)
+// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.
+// Looks for 2025-2026 offensive Model Context Protocol (MCP) servers and C2 bridges:
+//  - MetasploitMCP (GH05TCREW/MetasploitMCP at afc792d9): MetasploitMCP.py talking to msfrpcd on port 55553.
+//  - BloodHound-MCP-AI (MorDavid/BloodHound-MCP-AI at 1eb21b01): BloodHound-MCP.py querying Neo4j/BloodHound.
+//  - pentest-mcp (DMontgomery40/pentest-mcp at 88984ab5) and pentestMCP (RamKansal/pentestMCP at ea509c0b).
+//  - autopentest-ai (bhavsec/autopentest-ai at 5dee2312), sliver-mcp (x746b/sliver-mcp at 65feca12), kali_mcp (0x7556/kali_mcp).
+//  - Any generic MCP server process (fastmcp, mcp-server, modelcontextprotocol) spawning scanning, exploitation or AD tools.
+
+let Window = 30d;
+let OffensiveMcpMarkers = dynamic(["MetasploitMCP.py", "BloodHound-MCP.py", "pentestMCP.py", "pentestMCP-sse.py",
+    "pentest-mcp", "autopentest-tools", "sliver-mcp", "sliver_mcp", "kali_mcp_server", "SubdomainMCP",
+    "nuclei-mcp", "nmap-mcp", "sqlmap-mcp"]);
+let GenericMcpParent = @'(?i)(mcp[-_]server|fastmcp|@modelcontextprotocol[/\\]|modelcontextprotocol|[/\\]mcp\.py\b)';
+let AttackTools = dynamic(["nmap", "naabu", "masscan", "nuclei", "katana", "dalfox", "ffuf", "gobuster", "feroxbuster",
+    "dirsearch", "nikto", "sqlmap", "wpscan", "hydra", "medusa", "kerbrute", "netexec", "nxc", "crackmapexec",
+    "bloodyad", "coercer", "enum4linux-ng", "chisel", "evil-winrm", "responder", "msfconsole", "msfrpcd",
+    "searchsploit", "hashcat", "john", "certipy", "certipy-ad", "bloodhound-python", "sliver-client", "sliver-server",
+    "mitm6"]);
+let ScriptTool = @'(?i)/(sqlmap|nikto|wpscan|netexec|nxc|crackmapexec|bloodyad|coercer|evil-winrm|msfconsole|msfrpcd|dirsearch|enum4linux-ng|responder|certipy|certipy-ad|bloodhound-python|mitm6)(\s|$)|[/\\ ]((sqlmap|bloodyad|dirsearch|enum4linux-ng|secretsdump|ntlmrelayx)\.py|nikto\.pl)';
+union isfuzzy=true
+    (DeviceProcessEvents
+        | where Timestamp > ago(Window)
+        | where ProcessCommandLine has_any (OffensiveMcpMarkers)
+            or InitiatingProcessCommandLine has_any (OffensiveMcpMarkers)
+        | project Timestamp, DeviceName, AccountName, Signal="Known offensive MCP server",
+            Detail=substring(ProcessCommandLine, 0, 250)),
+    (DeviceProcessEvents
+        | where Timestamp > ago(Window)
+        | extend Tool = replace_string(tolower(FileName), ".exe", "")
+        | extend ScriptName = iff(FileName matches regex @'(?i)^(python|ruby|perl)', tolower(extract(ScriptTool, 0, ProcessCommandLine)), "")
+        | where Tool in (AttackTools) or isnotempty(ScriptName) or ProcessCommandLine has_any ("impacket-", "ysoserial", "jwt_tool")
+        | where InitiatingProcessCommandLine matches regex GenericMcpParent
+            or InitiatingProcessFileName has "mcp"
+            or InitiatingProcessParentFileName has "mcp"
+        | project Timestamp, DeviceName, AccountName,
+            Signal=strcat("MCP server spawned ", iff(isnotempty(ScriptName), trim(@'[/\\\s]+', ScriptName), Tool)),
+            Detail=strcat(substring(InitiatingProcessCommandLine, 0, 120), " -> ", substring(ProcessCommandLine, 0, 150))),
+    (DeviceNetworkEvents
+        | where Timestamp > ago(Window)
+        | where RemotePort == 55553 and (InitiatingProcessCommandLine has_any ("MetasploitMCP", "mcp") or InitiatingProcessFileName has "python")
+        | project Timestamp, DeviceName, AccountName=InitiatingProcessAccountName,
+            Signal="Python or MCP process connected to Metasploit RPC (port 55553)",
+            Detail=strcat(RemoteIP, ":", RemotePort, " ", substring(InitiatingProcessCommandLine, 0, 180)))
+| summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(Timestamp), LastSeen=max(Timestamp)
+    by DeviceName, AccountName
+| order by LastSeen desc

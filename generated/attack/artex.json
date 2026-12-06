@@ -1,5 +1,5 @@
 {
- "description": "130 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "132 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -155,9 +155,9 @@
    "techniqueID": "T1505.003"
   },
   {
-   "comment": "Suricata: 3800021 TD ARTEX placeholder object name in S3 or storage probe",
+   "comment": "KQL hunt: Outbound boto and rclone user agents during ARTEX cloud enumeration and exfiltration; Sentinel analytics: ARTEX post-exploitation outbound rclone or correlated boto user agents; Suricata: 3800021 TD ARTEX placeholder object name in S3 or storage probe",
    "enabled": true,
-   "score": 1,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1530"
   },
@@ -169,6 +169,13 @@
    "techniqueID": "T1552.001"
   },
   {
+   "comment": "KQL hunt: Outbound boto and rclone user agents during ARTEX cloud enumeration and exfiltration; Sentinel analytics: ARTEX post-exploitation outbound rclone or correlated boto user agents",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1567.002"
+  },
+  {
    "comment": "Sigma: BLOODALCHEMY Loader Files Written",
    "enabled": true,
    "score": 1,
@@ -176,9 +183,9 @@
    "techniqueID": "T1574.001"
   },
   {
-   "comment": "KQL hunt: AntiFox intrusion pattern: an IIS web shell, web.config theft, then AWS enumeration from hosting infrastructure; Sigma: ARTEX User Agent in AWS CloudTrail",
+   "comment": "KQL hunt: AntiFox intrusion pattern: an IIS web shell, web.config theft, then AWS enumeration from hosting infrastructure; KQL hunt: Outbound boto and rclone user agents during ARTEX cloud enumeration and exfiltration; Sentinel analytics: ARTEX post-exploitation outbound rclone or correlated boto user agents; Sigma: ARTEX User Agent in AWS CloudTrail",
    "enabled": true,
-   "score": 2,
+   "score": 4,
    "showSubtechniques": true,
    "techniqueID": "T1580"
   },

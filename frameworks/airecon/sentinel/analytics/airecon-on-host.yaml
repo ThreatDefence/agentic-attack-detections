@@ -1,0 +1,34 @@
+id: 63d65e9a-e4b9-58ed-a7d1-f53ede085d23
+name: AIRecon autonomous reconnaissance agent on a host
+description: |
+  Detects AIRecon (pikpikcu/airecon at e5bb22b5), an autonomous reconnaissance agent driving a Kali Docker sandbox from
+  a local Ollama model with its own SearXNG instance, via its binary/process markers or ~/.airecon/ state folder.
+  Agentic attack detections by ThreatDefence (AIRecon): https://github.com/ThreatDefence/agentic-attack-detections
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Discovery
+  - Execution
+relevantTechniques:
+  - T1046
+  - T1059
+query: |
+  let Procs = DeviceProcessEvents
+      | where TimeGenerated > ago(1h)
+      | where FileName in~ ("airecon", "airecon.exe")
+          or ProcessCommandLine has_any ("pikpikcu/airecon", "airecon/containers/", "AIRecon Search")
+      | project TimeGenerated, DeviceName, AccountName, Detail=substring(ProcessCommandLine, 0, 250);
+  let Files = DeviceFileEvents
+      | where TimeGenerated > ago(1h)
+      | where FolderPath has_any ("/.airecon/", @"\.airecon\")
+      | project TimeGenerated, DeviceName, AccountName=InitiatingProcessAccountName, Detail=FolderPath;
+  union isfuzzy=true Procs, Files
+  | summarize Events=count(), Details=make_set(Detail, 15), FirstSeen=min(TimeGenerated) by DeviceName, AccountName
+version: 1.0.0
+kind: Scheduled

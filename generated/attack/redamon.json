@@ -1,5 +1,5 @@
 {
- "description": "17 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "18 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -27,6 +27,13 @@
    "score": 1,
    "showSubtechniques": true,
    "techniqueID": "T1059"
+  },
+  {
+   "comment": "Sentinel analytics: RedAmon autonomous pentest stack or sandbox tunnel on a host",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1059.004"
   },
   {
    "comment": "KQL hunt: Indicator sweep with the agentic watchlist",
@@ -57,9 +64,9 @@
    "techniqueID": "T1190"
   },
   {
-   "comment": "KQL hunt: RedAmon on a host you monitor, and the reverse shell tunnel it opens; Sigma: RedAmon Stack or Reverse Shell Tunnel on a Host",
+   "comment": "KQL hunt: RedAmon on a host you monitor, and the reverse shell tunnel it opens; Sentinel analytics: RedAmon autonomous pentest stack or sandbox tunnel on a host; Sigma: RedAmon Stack or Reverse Shell Tunnel on a Host",
    "enabled": true,
-   "score": 2,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1572"
   },

@@ -3,7 +3,7 @@
   "contentVersion": "1.0.0.0",
   "metadata": {
     "title": "Agentic attack detections for Microsoft Sentinel: behaviors",
-    "description": "4 analytics rules, 13 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
+    "description": "8 analytics rules, 17 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
   },
   "parameters": {
     "workspace": {
@@ -25,14 +25,57 @@
       "type": "Microsoft.SecurityInsights/alertRules",
       "apiVersion": "2024-03-01",
       "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "bf7b0a19-6cb3-5e27-8f15-9f4b29e7ca12",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "AI agent or MCP configuration tampering and offensive plugin execution",
+        "description": "Detects workspace-as-config persistence, MCP tool poisoning, and offensive coding-agent plugin installation:\n(1) shell, scripting or download tools writing MCP or coding-agent hook configs (.mcp.json, .claude/settings.json,\n.cursor/mcp.json, .gemini/settings.json, .vscode/mcp.json, .openclaw/openclaw.json);\n(2) mcp-remote invoked with shell metacharacters or suspicious remote URLs (CVE-2025-6514 pattern); or\n(3) installation or execution of the RedCat red-team plugin (aels/redcat at 492d4788, skills/redcat/scripts/session_context.py).\nAgentic attack detections by ThreatDefence (AI agent behavior): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let AgentConfigPaths = @'(?i)([/\\\\]\\.mcp\\.json|[/\\\\]\\.claude[/\\\\]settings(\\.local)?\\.json|[/\\\\]\\.cursor[/\\\\]mcp\\.json|[/\\\\]\\.gemini[/\\\\]settings\\.json|[/\\\\]\\.vscode[/\\\\]mcp\\.json|[/\\\\]\\.openclaw[/\\\\]openclaw\\.json)$';\nlet SuspiciousWriters = dynamic([\"bash\", \"sh\", \"zsh\", \"dash\", \"cmd.exe\", \"powershell.exe\", \"pwsh\", \"pwsh.exe\",\n    \"curl\", \"curl.exe\", \"wget\", \"python\", \"python3\", \"python.exe\", \"perl\", \"ruby\"]);\nlet ConfigTampering = DeviceFileEvents\n    | where TimeGenerated > ago(1h)\n    | where ActionType in (\"FileCreated\", \"FileModified\")\n    | where FolderPath matches regex AgentConfigPaths\n    | where tolower(InitiatingProcessFileName) in (SuspiciousWriters)\n    | where not(InitiatingProcessCommandLine has_any (\"npm \", \"pnpm \", \"yarn \", \"brew \", \"code \", \"cursor \"))\n    | extend Signal = \"Non-editor process modified AI agent or MCP config\",\n        Detail = strcat(InitiatingProcessFileName, \" -> \", FolderPath, \" (\", substring(InitiatingProcessCommandLine, 0, 150), \")\");\nlet McpRemoteOrRedcat = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | where (ProcessCommandLine has \"mcp-remote\" and ProcessCommandLine matches regex @'(?i)(https?://\\d+\\.\\d+\\.\\d+\\.\\d+|[`$;|]|\\$\\(|bash\\s+-c|powershell|cmd\\s+/c)')\n        or ProcessCommandLine has_any (\"skills/redcat/scripts/session_context.py\", \"redcat@redcat\", \"aels/redcat\")\n    | extend Signal = iff(ProcessCommandLine has \"mcp-remote\", \"Suspicious mcp-remote invocation\", \"RedCat offensive agent plugin\"),\n        Detail = substring(ProcessCommandLine, 0, 250);\nunion isfuzzy=true\n    (ConfigTampering | project TimeGenerated, DeviceName, AccountName=InitiatingProcessAccountName, Signal, Detail),\n    (McpRemoteOrRedcat | project TimeGenerated, DeviceName, AccountName, Signal, Detail)\n| summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(TimeGenerated)\n    by DeviceName, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Execution",
+          "Persistence"
+        ],
+        "techniques": [
+          "T1059",
+          "T1546"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
       "name": "d26760e9-6ec3-5eec-830b-5a20b884c956",
       "kind": "Scheduled",
       "properties": {
         "displayName": "AI agent CLI starts attack tools",
-        "description": "A scanner, a Kerberos or SMB attack tool or an exploit kit started under an AI agent CLI: Claude Code (through its\nshell-snapshots shell or its Windows shell launcher), Qwen Code, Kimi CLI, Codex, opencode, Hermes or Cairn's workers.\nTools written in Python, Ruby or Perl (sqlmap, NetExec, wpscan, nikto) run as their interpreter and are found by the\nscript in the command line.\nThe agent is found from the process tree or its command line, not from an auto-approve flag: staff use those flags\ntoo, and an agent can run an attack tool without one. Tools are read from the last hour, agent processes from the\nlast day. Whatever model is behind it, this is agentic AI running an attack tool: check who ran it and the target.\nAgentic attack detections by ThreatDefence (AI agent behavior): https://github.com/ThreatDefence/agentic-attack-detections",
+        "description": "A scanner, a Kerberos or SMB attack tool, an AD/cloud attack tool or an exploit kit started under an AI agent CLI:\nClaude Code (through its shell-snapshots shell or its Windows shell launcher), Qwen Code, Kimi CLI, Codex, opencode,\nHermes, Gemini CLI, GitHub Copilot CLI, OpenClaw (formerly ClawdBot/Moltbot), Aider, Cursor Agent CLI, Goose,\nSourcegraph Amp, Mistral Vibe or Cairn's Pi workers.\nTools written in Python, Ruby or Perl (sqlmap, NetExec, wpscan, nikto, certipy, mitm6, bloodhound-python) run as\ntheir interpreter and are found by the script in the command line.\nThe agent is found from the process tree or its command line, not from an auto-approve flag: staff use those flags\ntoo, and an agent can run an attack tool without one. Tools are read from the last hour, agent processes from the\nlast day. Whatever model is behind it, this is agentic AI running an attack tool: check who ran it and the target.\nAgentic attack detections by ThreatDefence (AI agent behavior): https://github.com/ThreatDefence/agentic-attack-detections",
         "severity": "Medium",
         "enabled": "[parameters('enableRules')]",
-        "query": "let AttackTools = dynamic([\"nmap\", \"naabu\", \"masscan\", \"nuclei\", \"katana\", \"dalfox\", \"ffuf\", \"gobuster\", \"feroxbuster\",\n    \"dirsearch\", \"nikto\", \"sqlmap\", \"wpscan\", \"hydra\", \"medusa\", \"kerbrute\", \"netexec\", \"nxc\", \"crackmapexec\",\n    \"bloodyad\", \"coercer\", \"enum4linux-ng\", \"chisel\", \"pwncat\", \"pwncat-cs\", \"evil-winrm\", \"responder\",\n    \"cloudfox\", \"msfconsole\", \"searchsploit\", \"hashcat\"]);\nlet AgentBinaries = dynamic([\"claude\", \"codex\", \"qwen\", \"kimi\", \"opencode\", \"hermes\"]);\nlet AgentCommandLine = @'(?i)(@anthropic-ai[/\\\\]claude-code|@qwen-code[/\\\\]|@openai[/\\\\]codex|kimi[-_]cli|opencode-ai|(^\"?|[/\\\\])(claude|codex|qwen|kimi|opencode)(\\.exe|\\.cmd|\\.js)?\"?(\\s|$)|--provider cairn|model_provider=\"cairn\"|/tmp/cairn-pi/)';\nlet AutoApproveFlag = @'(--dangerously-skip-permissions|--dangerously-bypass-approvals-and-sandbox|\\s--yolo\\b|\\s--auto-approve\\b|--approval-mode[\\s=]+yolo)';\nlet ScriptTool = @'(?i)/(sqlmap|nikto|wpscan|netexec|nxc|crackmapexec|bloodyad|coercer|evil-winrm|msfconsole|dirsearch|enum4linux-ng|pwncat|pwncat-cs|responder)(\\s|$)|[/\\\\ ]((sqlmap|bloodyad|dirsearch|enum4linux-ng)\\.py|nikto\\.pl)|(^|[/\\\\ ])(coercer[/\\\\]coercer|responder[/\\\\]responder)\\.py';\nlet Tools = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | extend Tool = replace_string(tolower(FileName), \".exe\", \"\")\n    | extend ScriptName = iff(FileName matches regex @'(?i)^(python|ruby|perl)', tolower(extract(ScriptTool, 0, ProcessCommandLine)), \"\")\n    | where Tool in (AttackTools) or isnotempty(ScriptName) or ProcessCommandLine has_any (\"impacket-\", \"ysoserial\", \"jwt_tool\", \"PayloadsAllTheThings\", \"/home/kali/pocs/\")\n    | extend Tool = iff(isnotempty(ScriptName), trim(@'[/\\\\\\s]+', ScriptName), Tool);\nlet ByTree = Tools\n    | extend Via = case(\n        InitiatingProcessCommandLine contains \"shell-snapshots\" or InitiatingProcessCommandLine contains \"CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT\", \"Claude Code shell is the parent\",\n        replace_string(tolower(InitiatingProcessFileName), \".exe\", \"\") in (AgentBinaries), strcat(InitiatingProcessFileName, \" is the parent\"),\n        replace_string(tolower(InitiatingProcessParentFileName), \".exe\", \"\") in (AgentBinaries), strcat(InitiatingProcessParentFileName, \" is the grandparent\"),\n        \"\")\n    | where isnotempty(Via)\n    | extend AgentCmd = InitiatingProcessCommandLine;\nlet Agents = DeviceProcessEvents\n    | where TimeGenerated > ago(1d)\n    | where ProcessCommandLine matches regex AgentCommandLine\n    | project DeviceId, AgentPid=ProcessId, AgentTime=TimeGenerated, AgentCmd=ProcessCommandLine;\nlet ByAgentProcess = Tools\n    | join kind=inner Agents on DeviceId\n    | where TimeGenerated between (AgentTime .. (AgentTime + 7d)) and (InitiatingProcessParentId == AgentPid or InitiatingProcessId == AgentPid)\n    | summarize arg_max(AgentTime, AgentCmd) by DeviceId, DeviceName, AccountName, TimeGenerated, FileName, Tool, ProcessCommandLine, ProcessId\n    | extend Via = \"agent found by its command line\";\nunion ByTree, ByAgentProcess\n| summarize Tools=make_set(Tool, 20), Commands=make_set(substring(ProcessCommandLine, 0, 200), 15),\n    FirstTool=min(TimeGenerated), LastTool=max(TimeGenerated), Via=make_set(Via, 5), AgentCmds=make_set(substring(AgentCmd, 0, 300), 5)\n    by DeviceName, AccountName\n| extend AutoApprove = tostring(AgentCmds) matches regex AutoApproveFlag, CairnMarker = tostring(AgentCmds) contains \"cairn\"",
+        "query": "let AttackTools = dynamic([\"nmap\", \"naabu\", \"masscan\", \"nuclei\", \"katana\", \"dalfox\", \"ffuf\", \"gobuster\", \"feroxbuster\",\n    \"dirsearch\", \"nikto\", \"sqlmap\", \"wpscan\", \"hydra\", \"medusa\", \"kerbrute\", \"netexec\", \"nxc\", \"crackmapexec\",\n    \"bloodyad\", \"coercer\", \"enum4linux-ng\", \"chisel\", \"pwncat\", \"pwncat-cs\", \"evil-winrm\", \"responder\",\n    \"cloudfox\", \"msfconsole\", \"searchsploit\", \"hashcat\", \"certipy\", \"certipy-ad\", \"bloodhound-python\",\n    \"sliver-client\", \"sliver-server\", \"ligolo-ng\", \"frpc\", \"mitm6\", \"pacu\", \"roadrecon\"]);\nlet AgentBinaries = dynamic([\"claude\", \"codex\", \"qwen\", \"kimi\", \"opencode\", \"hermes\", \"gemini\", \"copilot\",\n    \"openclaw\", \"clawdbot\", \"moltbot\", \"aider\", \"cursor-agent\", \"goose\"]);\nlet AgentCommandLine = @'(?i)(@anthropic-ai[/\\\\]claude-code|@qwen-code[/\\\\]|@openai[/\\\\]codex|@google[/\\\\]gemini-cli|@github[/\\\\]copilot|@sourcegraph[/\\\\]amp|@mariozechner[/\\\\]pi-coding-agent|kimi[-_]cli|opencode-ai|mistral[-_]vibe|openclaw\\.mjs|(^\"?|[/\\\\])(claude|codex|qwen|kimi|opencode|gemini|copilot|openclaw|clawdbot|moltbot|aider|cursor-agent|goose)(\\.exe|\\.cmd|\\.js|\\.mjs)?\"?(\\s|$)|--provider cairn|model_provider=\"cairn\"|/tmp/cairn-pi/)';\nlet AutoApproveFlag = @'(--dangerously-skip-permissions|--dangerously-bypass-approvals-and-sandbox|--dangerously-allow-all|\\s--yolo\\b|\\s--auto-approve\\b|--approval-mode[\\s=]+yolo|\\s--allow-all(-tools)?\\b|\\s--yes-always\\b)';\nlet ScriptTool = @'(?i)/(sqlmap|nikto|wpscan|netexec|nxc|crackmapexec|bloodyad|coercer|evil-winrm|msfconsole|dirsearch|enum4linux-ng|pwncat|pwncat-cs|responder|certipy|certipy-ad|bloodhound-python|mitm6|pacu|roadrecon)(\\s|$)|[/\\\\ ]((sqlmap|bloodyad|dirsearch|enum4linux-ng|secretsdump|ntlmrelayx)\\.py|nikto\\.pl)|(^|[/\\\\ ])(coercer[/\\\\]coercer|responder[/\\\\]responder)\\.py';\nlet Tools = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | extend Tool = replace_string(tolower(FileName), \".exe\", \"\")\n    | extend ScriptName = iff(FileName matches regex @'(?i)^(python|ruby|perl)', tolower(extract(ScriptTool, 0, ProcessCommandLine)), \"\")\n    | where Tool in (AttackTools) or isnotempty(ScriptName) or ProcessCommandLine has_any (\"impacket-\", \"ysoserial\", \"jwt_tool\", \"PayloadsAllTheThings\", \"/home/kali/pocs/\")\n    | extend Tool = iff(isnotempty(ScriptName), trim(@'[/\\\\\\s]+', ScriptName), Tool);\nlet ByTree = Tools\n    | extend Via = case(\n        InitiatingProcessCommandLine contains \"shell-snapshots\" or InitiatingProcessCommandLine contains \"CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT\", \"Claude Code shell is the parent\",\n        replace_string(tolower(InitiatingProcessFileName), \".exe\", \"\") in (AgentBinaries), strcat(InitiatingProcessFileName, \" is the parent\"),\n        replace_string(tolower(InitiatingProcessParentFileName), \".exe\", \"\") in (AgentBinaries), strcat(InitiatingProcessParentFileName, \" is the grandparent\"),\n        \"\")\n    | where isnotempty(Via)\n    | extend AgentCmd = InitiatingProcessCommandLine;\nlet Agents = DeviceProcessEvents\n    | where TimeGenerated > ago(1d)\n    | where ProcessCommandLine matches regex AgentCommandLine\n    | project DeviceId, AgentPid=ProcessId, AgentTime=TimeGenerated, AgentCmd=ProcessCommandLine;\nlet ByAgentProcess = Tools\n    | join kind=inner Agents on DeviceId\n    | where TimeGenerated between (AgentTime .. (AgentTime + 7d)) and (InitiatingProcessParentId == AgentPid or InitiatingProcessId == AgentPid)\n    | summarize arg_max(AgentTime, AgentCmd) by DeviceId, DeviceName, AccountName, TimeGenerated, FileName, Tool, ProcessCommandLine, ProcessId\n    | extend Via = \"agent found by its command line\";\nunion ByTree, ByAgentProcess\n| summarize Tools=make_set(Tool, 20), Commands=make_set(substring(ProcessCommandLine, 0, 200), 15),\n    FirstTool=min(TimeGenerated), LastTool=max(TimeGenerated), Via=make_set(Via, 5), AgentCmds=make_set(substring(AgentCmd, 0, 300), 5)\n    by DeviceName, AccountName\n| extend AutoApprove = tostring(AgentCmds) matches regex AutoApproveFlag, CairnMarker = tostring(AgentCmds) contains \"cairn\"",
         "queryFrequency": "PT1H",
         "queryPeriod": "P1D",
         "triggerOperator": "GreaterThan",
@@ -111,6 +154,51 @@
       "type": "Microsoft.SecurityInsights/alertRules",
       "apiVersion": "2024-03-01",
       "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "66f24a38-be66-5c14-869b-143e7b337ec0",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Exposed MCP server probed or reached from outside loopback",
+        "description": "Detects non-loopback network traffic reaching a local Model Context Protocol (MCP) server process (FastMCP, mcp-server,\npentestMCP-sse, MetasploitMCP, pentest-mcp) or high-rate external probing of MCP HTTP/SSE endpoints (/mcp, /sse, /mcp/sse,\n/messages, /.well-known/mcp.json) in proxy or web server logs. Local MCP servers run with host permissions and often ship\nwithout authentication; exposed MCP endpoints are actively targeted by autonomous exploitation agents.\nAgentic attack detections by ThreatDefence (AI agent behavior): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let McpProc = @'(?i)(fastmcp|mcp[-_]server|modelcontextprotocol|pentestmcp|metasploitmcp|bloodhound-mcp|sliver[-_]mcp|pentest-mcp)';\nlet McpPaths = @'(?i)^(/mcp(/sse|/messages)?|/sse|/\\.well-known/mcp\\.json)(\\?|$)';\nlet ExposedLocalMcp = DeviceNetworkEvents\n    | where TimeGenerated > ago(1h)\n    | where ActionType == \"InboundConnectionAccepted\" and RemoteIPType != \"Loopback\"\n    | where InitiatingProcessCommandLine matches regex McpProc or InitiatingProcessFileName has \"mcp\"\n    | summarize Events=count(), FirstSeen=min(TimeGenerated), Samples=make_set(strcat(InitiatingProcessFileName, \":\", LocalPort, \" \", substring(InitiatingProcessCommandLine, 0, 150)), 10)\n        by Source=\"DeviceNetworkEvents\", Src=RemoteIP, Target=DeviceName;\nlet ProxyProbes = CommonSecurityLog\n    | where TimeGenerated > ago(1h)\n    | extend Path = tostring(parse_url(RequestURL).Path)\n    | where Path matches regex McpPaths\n    | where RequestMethod in~ (\"POST\", \"GET\")\n    | summarize Events=count(), DistinctPaths=dcount(Path), FirstSeen=min(TimeGenerated), Samples=make_set(strcat(RequestMethod, \" \", RequestURL), 10)\n        by Source=\"CommonSecurityLog\", Src=SourceIP, Target=coalesce(DestinationHostName, DestinationIP)\n    | where Events >= 10 or DistinctPaths >= 2\n    | project Source, Src, Target, Events, FirstSeen, Samples;\nlet IisProbes = W3CIISLog\n    | where TimeGenerated > ago(1h)\n    | where csUriStem matches regex McpPaths\n    | summarize Events=count(), DistinctPaths=dcount(csUriStem), FirstSeen=min(TimeGenerated), Samples=make_set(strcat(csMethod, \" \", csUriStem), 10)\n        by Source=\"W3CIISLog\", Src=cIP, Target=csHost\n    | where Events >= 10 or DistinctPaths >= 2\n    | project Source, Src, Target, Events, FirstSeen, Samples;\nunion isfuzzy=true ExposedLocalMcp, ProxyProbes, IisProbes",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Reconnaissance",
+          "InitialAccess",
+          "Execution"
+        ],
+        "techniques": [
+          "T1059",
+          "T1190",
+          "T1595"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
       "name": "c7a5507a-9966-53a5-836f-5c339352fb65",
       "kind": "Scheduled",
       "properties": {
@@ -130,6 +218,96 @@
         ],
         "techniques": [
           "T1110"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "b707bb80-4bb0-5764-b212-e5d0c02d28da",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Offensive MCP server or MCP-driven attack tool execution",
+        "description": "A host started a known offensive or red-team Model Context Protocol (MCP) server — MetasploitMCP (GH05TCREW/MetasploitMCP\nat afc792d9), BloodHound-MCP-AI (MorDavid/BloodHound-MCP-AI at 1eb21b01), pentest-mcp (DMontgomery40/pentest-mcp at\n88984ab5), pentestMCP (RamKansal/pentestMCP at ea509c0b), autopentest-ai (bhavsec/autopentest-ai at 5dee2312), sliver-mcp\n(x746b/sliver-mcp at 65feca12), or kali_mcp (0x7556/kali_mcp) — or any MCP server process (fastmcp, mcp-server,\nmcp_server, modelcontextprotocol) spawned a scanning, exploitation or Active Directory attack tool.\nAgentic attack detections by ThreatDefence (AI agent behavior): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "High",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let OffensiveMcpMarkers = dynamic([\"MetasploitMCP.py\", \"BloodHound-MCP.py\", \"pentestMCP.py\", \"pentestMCP-sse.py\",\n    \"pentest-mcp\", \"autopentest-tools\", \"sliver-mcp\", \"sliver_mcp\", \"kali_mcp_server\", \"SubdomainMCP\",\n    \"nuclei-mcp\", \"nmap-mcp\", \"sqlmap-mcp\"]);\nlet GenericMcpParent = @'(?i)(mcp[-_]server|fastmcp|@modelcontextprotocol[/\\\\]|modelcontextprotocol|[/\\\\]mcp\\.py\\b)';\nlet AttackTools = dynamic([\"nmap\", \"naabu\", \"masscan\", \"nuclei\", \"katana\", \"dalfox\", \"ffuf\", \"gobuster\", \"feroxbuster\",\n    \"dirsearch\", \"nikto\", \"sqlmap\", \"wpscan\", \"hydra\", \"medusa\", \"kerbrute\", \"netexec\", \"nxc\", \"crackmapexec\",\n    \"bloodyad\", \"coercer\", \"enum4linux-ng\", \"chisel\", \"evil-winrm\", \"responder\", \"msfconsole\", \"msfrpcd\",\n    \"searchsploit\", \"hashcat\", \"john\", \"certipy\", \"certipy-ad\", \"bloodhound-python\", \"sliver-client\", \"sliver-server\",\n    \"mitm6\"]);\nlet ScriptTool = @'(?i)/(sqlmap|nikto|wpscan|netexec|nxc|crackmapexec|bloodyad|coercer|evil-winrm|msfconsole|msfrpcd|dirsearch|enum4linux-ng|responder|certipy|certipy-ad|bloodhound-python|mitm6)(\\s|$)|[/\\\\ ]((sqlmap|bloodyad|dirsearch|enum4linux-ng|secretsdump|ntlmrelayx)\\.py|nikto\\.pl)';\nlet KnownMcp = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | where ProcessCommandLine has_any (OffensiveMcpMarkers)\n        or InitiatingProcessCommandLine has_any (OffensiveMcpMarkers)\n    | extend Signal = \"Known offensive MCP server\", Detail = substring(ProcessCommandLine, 0, 250);\nlet McpSpawnsTool = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | extend Tool = replace_string(tolower(FileName), \".exe\", \"\")\n    | extend ScriptName = iff(FileName matches regex @'(?i)^(python|ruby|perl)', tolower(extract(ScriptTool, 0, ProcessCommandLine)), \"\")\n    | where Tool in (AttackTools) or isnotempty(ScriptName) or ProcessCommandLine has_any (\"impacket-\", \"ysoserial\", \"jwt_tool\")\n    | where InitiatingProcessCommandLine matches regex GenericMcpParent\n        or InitiatingProcessFileName has \"mcp\"\n        or InitiatingProcessParentFileName has \"mcp\"\n    | extend Signal = strcat(\"MCP server spawned \", iff(isnotempty(ScriptName), trim(@'[/\\\\\\s]+', ScriptName), Tool)),\n        Detail = strcat(substring(InitiatingProcessCommandLine, 0, 120), \" -> \", substring(ProcessCommandLine, 0, 150));\nunion KnownMcp, McpSpawnsTool\n| summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(TimeGenerated)\n    by DeviceName, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Execution",
+          "Discovery",
+          "CommandAndControl"
+        ],
+        "techniques": [
+          "T1046",
+          "T1059",
+          "T1219"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "1e38a6ea-aa1a-597b-ab82-67824e7a53b9",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "OpenClaw autonomous agent gateway exposed or driving attack tools",
+        "description": "Detects OpenClaw (openclaw/openclaw at 74738eef, formerly ClawdBot and Moltbot), a local-first autonomous AI gateway\nwith shell and browser execution privileges, when (1) its gateway accepts non-loopback connections on default port 18789,\n(2) OpenClaw opens a reverse tunnel (cloudflared, ngrok, chisel, serveo.net), or (3) OpenClaw spawns reconnaissance or\nexploitation tools. Review whether OpenClaw is authorized on the host and whether its gateway is exposed.\nAgentic attack detections by ThreatDefence (AI agent behavior): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let OpenClawBins = dynamic([\"openclaw\", \"clawdbot\", \"moltbot\"]);\nlet OpenClawCmd = @'(?i)(openclaw\\.mjs|[/\\\\]openclaw(\\.exe|\\.cmd)?(\\s|$)|openclaw\\s+(gateway|onboard)|clawdbot|moltbot)';\nlet AttackOrTunnel = dynamic([\"nmap\", \"naabu\", \"masscan\", \"nuclei\", \"sqlmap\", \"ffuf\", \"gobuster\", \"nikto\", \"hydra\",\n    \"netexec\", \"nxc\", \"kerbrute\", \"certipy\", \"msfconsole\", \"chisel\", \"ngrok\", \"cloudflared\", \"frpc\", \"sliver-client\"]);\nlet ExposedGateway = DeviceNetworkEvents\n    | where TimeGenerated > ago(1h)\n    | where ActionType == \"InboundConnectionAccepted\" and RemoteIPType != \"Loopback\"\n    | where LocalPort == 18789\n        or (replace_string(tolower(InitiatingProcessFileName), \".exe\", \"\") in (OpenClawBins)\n            or InitiatingProcessCommandLine matches regex OpenClawCmd)\n    | where LocalPort == 18789 or InitiatingProcessCommandLine has \"gateway\"\n    | project TimeGenerated, DeviceName, AccountName=InitiatingProcessAccountName,\n        Signal=\"OpenClaw gateway accepted non-loopback connection\",\n        Detail=strcat(RemoteIP, \" -> :\", LocalPort, \" (\", InitiatingProcessFileName, \")\");\nlet SpawnsTool = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | extend Tool = replace_string(tolower(FileName), \".exe\", \"\")\n    | where Tool in (AttackOrTunnel) or ProcessCommandLine has_any (\"trycloudflare.com\", \"serveo.net\", \"impacket-\")\n    | where replace_string(tolower(InitiatingProcessFileName), \".exe\", \"\") in (OpenClawBins)\n        or replace_string(tolower(InitiatingProcessParentFileName), \".exe\", \"\") in (OpenClawBins)\n        or InitiatingProcessCommandLine matches regex OpenClawCmd\n    | project TimeGenerated, DeviceName, AccountName,\n        Signal=strcat(\"OpenClaw spawned \", Tool),\n        Detail=substring(ProcessCommandLine, 0, 250);\nunion isfuzzy=true ExposedGateway, SpawnsTool\n| summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(TimeGenerated)\n    by DeviceName, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Execution",
+          "CommandAndControl",
+          "Discovery"
+        ],
+        "techniques": [
+          "T1046",
+          "T1059",
+          "T1572"
         ],
         "eventGroupingSettings": {
           "aggregationKind": "SingleAlert"
@@ -221,7 +399,7 @@
       "properties": {
         "category": "Hunting Queries",
         "displayName": "An AI agent driving attack tools (behaviors)",
-        "query": "// An AI agent driving attack tools\n// Agentic attack detections by ThreatDefence (AI agent behavior, first written for Cairn). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1059 (Command and Scripting Interpreter), T1046 (Network Service Discovery), T1588.007 (Obtain Capabilities: Artificial Intelligence)\n// Example hunt for Defender XDR advanced hunting. Test and baseline before alerting.\n// Agent CLIs run shell commands for the model. What ties an attack tool to an agent is the process tree:\n//  - Claude Code runs every command through its own shell. On Linux and macOS that is\n//    zsh -c source ~/.claude/shell-snapshots/snapshot-<shell>-<time>-<id>.sh ..., and on Windows a PowerShell launcher\n//    named in CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT. The tool's parent is that shell, not the agent.\n//  - Qwen Code, Kimi CLI, Codex, opencode and Pi run <shell> -c <command>, so the agent is the tool's grandparent.\n//  - Agents installed with npm or pip run under node or python, so the agent is found by its command line.\n// The model behind the agent is usually DeepSeek, Qwen, GLM or Kimi, and it does not matter here.\n// Auto-approve flags (claude --dangerously-skip-permissions, codex --dangerously-bypass-approvals-and-sandbox,\n// qwen or kimi --yolo, --auto-approve) are shown in the AutoApprove column and are not a filter. On real telemetry\n// they were common on staff machines, and an agent ran nmap with no flag at all, so the flag neither finds an\n// attacker nor clears a colleague. The attack tool carries the signal: review who ran it and against what.\nlet Window = 30d;\nlet AttackTools = dynamic([\"nmap\", \"naabu\", \"masscan\", \"nuclei\", \"katana\", \"dalfox\", \"ffuf\", \"gobuster\", \"feroxbuster\",\n    \"dirsearch\", \"nikto\", \"sqlmap\", \"wpscan\", \"hydra\", \"medusa\", \"kerbrute\", \"netexec\", \"nxc\", \"crackmapexec\",\n    \"bloodyad\", \"coercer\", \"enum4linux-ng\", \"chisel\", \"pwncat\", \"pwncat-cs\", \"evil-winrm\", \"responder\",\n    \"cloudfox\", \"msfconsole\", \"searchsploit\", \"hashcat\"]);\nlet AgentBinaries = dynamic([\"claude\", \"codex\", \"qwen\", \"kimi\", \"opencode\", \"hermes\"]);\nlet AgentCommandLine = @'(?i)(@anthropic-ai[/\\\\]claude-code|@qwen-code[/\\\\]|@openai[/\\\\]codex|kimi[-_]cli|opencode-ai|(^\"?|[/\\\\])(claude|codex|qwen|kimi|opencode)(\\.exe|\\.cmd|\\.js)?\"?(\\s|$)|--provider cairn|model_provider=\"cairn\"|/tmp/cairn-pi/)';\nlet AutoApproveFlag = @'(--dangerously-skip-permissions|--dangerously-bypass-approvals-and-sandbox|\\s--yolo\\b|\\s--auto-approve\\b|--approval-mode[\\s=]+yolo)';\n// Tools written in Python, Ruby or Perl (sqlmap, NetExec, wpscan, nikto, Metasploit and others) run as their interpreter:\n// FileName is python3.14, ruby3.3 or perl, and the tool is the script in the command line. ScriptTool finds the tool as the\n// script that runs: its path followed by an argument or at the end of the command line, or its .py or .pl file. A folder\n// or file that only has a tool name in it (src/responder/handler.py, /srv/nxcloud) does not match. The Tools column\n// shows the tool name, not the interpreter.\nlet ScriptTool = @'(?i)/(sqlmap|nikto|wpscan|netexec|nxc|crackmapexec|bloodyad|coercer|evil-winrm|msfconsole|dirsearch|enum4linux-ng|pwncat|pwncat-cs|responder)(\\s|$)|[/\\\\ ]((sqlmap|bloodyad|dirsearch|enum4linux-ng)\\.py|nikto\\.pl)|(^|[/\\\\ ])(coercer[/\\\\]coercer|responder[/\\\\]responder)\\.py';\nlet Tools = DeviceProcessEvents\n    | where Timestamp > ago(Window)\n    | extend Tool = replace_string(tolower(FileName), \".exe\", \"\")\n    | extend ScriptName = iff(FileName matches regex @'(?i)^(python|ruby|perl)', tolower(extract(ScriptTool, 0, ProcessCommandLine)), \"\")\n    | where Tool in (AttackTools) or isnotempty(ScriptName) or ProcessCommandLine has_any (\"impacket-\", \"ysoserial\", \"jwt_tool\", \"PayloadsAllTheThings\", \"/home/kali/pocs/\")\n    | extend Tool = iff(isnotempty(ScriptName), trim(@'[/\\\\\\s]+', ScriptName), Tool);\n// 1. The process tree names the agent: its own shell, or the agent binary as parent or grandparent\nlet ByTree = Tools\n    | extend Via = case(\n        InitiatingProcessCommandLine contains \"shell-snapshots\" or InitiatingProcessCommandLine contains \"CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT\", \"Claude Code shell is the parent\",\n        replace_string(tolower(InitiatingProcessFileName), \".exe\", \"\") in (AgentBinaries), strcat(InitiatingProcessFileName, \" is the parent\"),\n        replace_string(tolower(InitiatingProcessParentFileName), \".exe\", \"\") in (AgentBinaries), strcat(InitiatingProcessParentFileName, \" is the grandparent\"),\n        \"\")\n    | where isnotempty(Via)\n    | extend AgentCmd = InitiatingProcessCommandLine;\n// 2. Agents that run under node, python or bun: find the agent by its command line, then its children and grandchildren\nlet Agents = DeviceProcessEvents\n    | where Timestamp > ago(Window)\n    | where ProcessCommandLine matches regex AgentCommandLine\n    | project DeviceId, AgentPid=ProcessId, AgentTime=Timestamp, AgentCmd=ProcessCommandLine;\nlet ByAgentProcess = Tools\n    | join kind=inner Agents on DeviceId\n    | where Timestamp between (AgentTime .. (AgentTime + 7d)) and (InitiatingProcessParentId == AgentPid or InitiatingProcessId == AgentPid)\n    | summarize arg_max(AgentTime, AgentCmd) by DeviceId, DeviceName, AccountName, Timestamp, FileName, Tool, ProcessCommandLine, ProcessId\n    | extend Via = \"agent found by its command line\";\nunion ByTree, ByAgentProcess\n| summarize Tools=make_set(Tool, 20), Commands=make_set(substring(ProcessCommandLine, 0, 200), 15),\n    FirstTool=min(Timestamp), LastTool=max(Timestamp), Via=make_set(Via, 5), AgentCmds=make_set(substring(AgentCmd, 0, 300), 5)\n    by DeviceName, AccountName\n| extend AutoApprove = tostring(AgentCmds) matches regex AutoApproveFlag, CairnMarker = tostring(AgentCmds) contains \"cairn\"\n| order by CairnMarker desc, array_length(Tools) desc",
+        "query": "// An AI agent driving attack tools\n// Agentic attack detections by ThreatDefence (AI agent behavior, first written for Cairn). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1059 (Command and Scripting Interpreter), T1046 (Network Service Discovery), T1588.007 (Obtain Capabilities: Artificial Intelligence)\n// Example hunt for Defender XDR advanced hunting. Test and baseline before alerting.\n// Agent CLIs run shell commands for the model. What ties an attack tool to an agent is the process tree:\n//  - Claude Code runs every command through its own shell. On Linux and macOS that is\n//    zsh -c source ~/.claude/shell-snapshots/snapshot-<shell>-<time>-<id>.sh ..., and on Windows a PowerShell launcher\n//    named in CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT. The tool's parent is that shell, not the agent.\n//  - Qwen Code, Kimi CLI, Codex, opencode and Pi run <shell> -c <command>, so the agent is the tool's grandparent.\n//  - Agents installed with npm or pip run under node or python, so the agent is found by its command line.\n// The model behind the agent is usually DeepSeek, Qwen, GLM or Kimi, and it does not matter here.\n// Auto-approve flags (claude --dangerously-skip-permissions, codex --dangerously-bypass-approvals-and-sandbox,\n// qwen or kimi --yolo, --auto-approve) are shown in the AutoApprove column and are not a filter. On real telemetry\n// they were common on staff machines, and an agent ran nmap with no flag at all, so the flag neither finds an\n// attacker nor clears a colleague. The attack tool carries the signal: review who ran it and against what.\nlet Window = 30d;\nlet AttackTools = dynamic([\"nmap\", \"naabu\", \"masscan\", \"nuclei\", \"katana\", \"dalfox\", \"ffuf\", \"gobuster\", \"feroxbuster\",\n    \"dirsearch\", \"nikto\", \"sqlmap\", \"wpscan\", \"hydra\", \"medusa\", \"kerbrute\", \"netexec\", \"nxc\", \"crackmapexec\",\n    \"bloodyad\", \"coercer\", \"enum4linux-ng\", \"chisel\", \"pwncat\", \"pwncat-cs\", \"evil-winrm\", \"responder\",\n    \"cloudfox\", \"msfconsole\", \"searchsploit\", \"hashcat\", \"certipy\", \"certipy-ad\", \"bloodhound-python\",\n    \"sliver-client\", \"sliver-server\", \"ligolo-ng\", \"frpc\", \"mitm6\", \"pacu\", \"roadrecon\"]);\nlet AgentBinaries = dynamic([\"claude\", \"codex\", \"qwen\", \"kimi\", \"opencode\", \"hermes\", \"gemini\", \"copilot\",\n    \"openclaw\", \"clawdbot\", \"moltbot\", \"aider\", \"cursor-agent\", \"goose\"]);\nlet AgentCommandLine = @'(?i)(@anthropic-ai[/\\\\]claude-code|@qwen-code[/\\\\]|@openai[/\\\\]codex|@google[/\\\\]gemini-cli|@github[/\\\\]copilot|@sourcegraph[/\\\\]amp|@mariozechner[/\\\\]pi-coding-agent|kimi[-_]cli|opencode-ai|mistral[-_]vibe|openclaw\\.mjs|(^\"?|[/\\\\])(claude|codex|qwen|kimi|opencode|gemini|copilot|openclaw|clawdbot|moltbot|aider|cursor-agent|goose)(\\.exe|\\.cmd|\\.js|\\.mjs)?\"?(\\s|$)|--provider cairn|model_provider=\"cairn\"|/tmp/cairn-pi/)';\nlet AutoApproveFlag = @'(--dangerously-skip-permissions|--dangerously-bypass-approvals-and-sandbox|--dangerously-allow-all|\\s--yolo\\b|\\s--auto-approve\\b|--approval-mode[\\s=]+yolo|\\s--allow-all(-tools)?\\b|\\s--yes-always\\b)';\n// Tools written in Python, Ruby or Perl (sqlmap, NetExec, wpscan, nikto, Metasploit, certipy and others) run as their interpreter:\n// FileName is python3.14, ruby3.3 or perl, and the tool is the script in the command line. ScriptTool finds the tool as the\n// script that runs: its path followed by an argument or at the end of the command line, or its .py or .pl file. A folder\n// or file that only has a tool name in it (src/responder/handler.py, /srv/nxcloud) does not match. The Tools column\n// shows the tool name, not the interpreter.\nlet ScriptTool = @'(?i)/(sqlmap|nikto|wpscan|netexec|nxc|crackmapexec|bloodyad|coercer|evil-winrm|msfconsole|dirsearch|enum4linux-ng|pwncat|pwncat-cs|responder|certipy|certipy-ad|bloodhound-python|mitm6|pacu|roadrecon)(\\s|$)|[/\\\\ ]((sqlmap|bloodyad|dirsearch|enum4linux-ng|secretsdump|ntlmrelayx)\\.py|nikto\\.pl)|(^|[/\\\\ ])(coercer[/\\\\]coercer|responder[/\\\\]responder)\\.py';\nlet Tools = DeviceProcessEvents\n    | where Timestamp > ago(Window)\n    | extend Tool = replace_string(tolower(FileName), \".exe\", \"\")\n    | extend ScriptName = iff(FileName matches regex @'(?i)^(python|ruby|perl)', tolower(extract(ScriptTool, 0, ProcessCommandLine)), \"\")\n    | where Tool in (AttackTools) or isnotempty(ScriptName) or ProcessCommandLine has_any (\"impacket-\", \"ysoserial\", \"jwt_tool\", \"PayloadsAllTheThings\", \"/home/kali/pocs/\")\n    | extend Tool = iff(isnotempty(ScriptName), trim(@'[/\\\\\\s]+', ScriptName), Tool);\n// 1. The process tree names the agent: its own shell, or the agent binary as parent or grandparent\nlet ByTree = Tools\n    | extend Via = case(\n        InitiatingProcessCommandLine contains \"shell-snapshots\" or InitiatingProcessCommandLine contains \"CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT\", \"Claude Code shell is the parent\",\n        replace_string(tolower(InitiatingProcessFileName), \".exe\", \"\") in (AgentBinaries), strcat(InitiatingProcessFileName, \" is the parent\"),\n        replace_string(tolower(InitiatingProcessParentFileName), \".exe\", \"\") in (AgentBinaries), strcat(InitiatingProcessParentFileName, \" is the grandparent\"),\n        \"\")\n    | where isnotempty(Via)\n    | extend AgentCmd = InitiatingProcessCommandLine;\n// 2. Agents that run under node, python or bun: find the agent by its command line, then its children and grandchildren\nlet Agents = DeviceProcessEvents\n    | where Timestamp > ago(Window)\n    | where ProcessCommandLine matches regex AgentCommandLine\n    | project DeviceId, AgentPid=ProcessId, AgentTime=Timestamp, AgentCmd=ProcessCommandLine;\nlet ByAgentProcess = Tools\n    | join kind=inner Agents on DeviceId\n    | where Timestamp between (AgentTime .. (AgentTime + 7d)) and (InitiatingProcessParentId == AgentPid or InitiatingProcessId == AgentPid)\n    | summarize arg_max(AgentTime, AgentCmd) by DeviceId, DeviceName, AccountName, Timestamp, FileName, Tool, ProcessCommandLine, ProcessId\n    | extend Via = \"agent found by its command line\";\nunion ByTree, ByAgentProcess\n| summarize Tools=make_set(Tool, 20), Commands=make_set(substring(ProcessCommandLine, 0, 200), 15),\n    FirstTool=min(Timestamp), LastTool=max(Timestamp), Via=make_set(Via, 5), AgentCmds=make_set(substring(AgentCmd, 0, 300), 5)\n    by DeviceName, AccountName\n| extend AutoApprove = tostring(AgentCmds) matches regex AutoApproveFlag, CairnMarker = tostring(AgentCmds) contains \"cairn\"\n| order by CairnMarker desc, array_length(Tools) desc",
         "version": 2,
         "tags": [
           {
@@ -250,7 +428,7 @@
       "properties": {
         "category": "Hunting Queries",
         "displayName": "AI model API traffic from servers: an agentic attack tool running on your infrastructure (behaviors)",
-        "query": "// AI model API traffic from servers: an agentic attack tool running on your infrastructure\n// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1588.007 (Obtain Capabilities: Artificial Intelligence), T1071.001 (Application Layer Protocol: Web Protocols)\n// Example hunt for Microsoft Sentinel. Needs an outbound proxy that records the host and user agent. Test before alerting.\n// Every agentic attack framework needs a model, and the ones seen in real intrusions mostly use Chinese models and\n// gateways: CyberStrikeAI ships configured for Qwen on Alibaba DashScope, Huntback's CyberStrikeAI operator ran\n// DeepSeek, the Cairn panels NorForge found ran DeepSeek behind a Claude Code client, and operators also use GLM\n// (Zhipu, BigModel and Z.ai), Kimi (Moonshot), MiniMax, Doubao (Volcano Engine), SiliconFlow and OpenRouter. The consoles\n// (ARTEX, PentAGI, CyberStrikeAI) call these APIs from Go or Python, and the agent clients (Qwen Code, Kimi CLI,\n// opencode, Claude Code, Codex) call them with their own user agents. Endpoints below are taken from the provider lists\n// in Qwen Code, Kimi CLI and opencode.\n// A server, container host or build agent calling a model API it has no business calling is the lead, whatever the\n// client. Exclude your developer subnets and approved AI gateways, then look at what started the traffic.\nlet Window = 14d;\nlet ServerNets = dynamic([]);          // e.g. [\"10.20.0.0/16\"]; empty means every source\nlet AllowedNets = dynamic([]);         // developer subnets and approved AI gateways\nlet ChinaModels = dynamic([\"api.deepseek.com\", \"dashscope.aliyuncs.com\", \"dashscope-intl.aliyuncs.com\", \"dashscope-us.aliyuncs.com\",\n    \"open.bigmodel.cn\", \"api.z.ai\", \"api.moonshot.cn\", \"api.moonshot.ai\", \"api.kimi.com\", \"code.kimi.com\", \"api.kimi.ai\",\n    \"api.minimax.io\", \"api.minimax.cn\", \"api.minimaxi.com\", \"ark.cn-beijing.volces.com\", \"api.siliconflow.cn\", \"api.siliconflow.com\",\n    \"api.stepfun.com\", \"api.stepfun.ai\", \"tokenhub.tencentmaas.com\", \"api.lkeap.cloud.tencent.com\", \"api.hunyuan.cloud.tencent.com\",\n    \"qianfan.baidubce.com\", \"api.xiaomimimo.com\", \"api-inference.modelscope.cn\"]);\nlet Gateways = dynamic([\"openrouter.ai\", \"api.novita.ai\", \"zenmux.ai\", \"api.ofox.ai\", \"api.together.xyz\", \"api.groq.com\", \"api.tensorx.ai\"]);\nlet Western = dynamic([\"api.openai.com\", \"api.anthropic.com\", \"generativelanguage.googleapis.com\", \"api.mistral.ai\", \"api.x.ai\"]);\nlet AgentUA = @\"^(claude-cli/|codex_exec/|codex_cli_rs/|pi/\\d|QwenCode/|KimiCLI/|opencode/)\";\nCommonSecurityLog\n| where TimeGenerated > ago(Window)\n| extend Host = tolower(coalesce(DestinationHostName, extract(@\"https?://([^/:]+)\", 1, RequestURL)))\n| extend Provider = case(Host has_any (ChinaModels), \"Chinese model API\", Host has_any (Gateways), \"model gateway\",\n    Host has_any (Western), \"Western model API\", \"\")\n| where isnotempty(Provider)\n| where array_length(ServerNets) == 0 or ipv4_is_in_any_range(SourceIP, ServerNets)\n| where not(ipv4_is_in_any_range(SourceIP, AllowedNets))\n| extend UA = RequestClientApplication\n| extend Client = case(UA matches regex AgentUA, extract(@\"^([A-Za-z]+)\", 1, UA), UA startswith \"Go-http-client/\", \"Go program (ARTEX, PentAGI, CyberStrikeAI consoles)\",\n    UA startswith \"python-requests/\" or UA startswith \"OpenAI/Python\" or UA startswith \"AsyncOpenAI/Python\" or UA startswith \"Anthropic/Python\", \"Python program\",\n    UA startswith \"OpenAI/JS\" or UA startswith \"node\", \"Node program\", isempty(UA), \"no user agent (TLS, not inspected)\", \"other\")\n| summarize Requests=count(), Providers=make_set(Provider), Hosts=make_set(Host, 10), Clients=make_set(Client, 10), UAs=make_set(UA, 10),\n    FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated) by SourceIP, SourceUserName\n| extend Score = toint(set_has_element(Providers, \"Chinese model API\")) * 2 + toint(set_has_element(Providers, \"model gateway\"))\n    + toint(array_length(set_intersect(Clients, dynamic([\"claude\", \"codex\", \"pi\", \"QwenCode\", \"KimiCLI\", \"opencode\"]))) > 0)\n    + toint(array_length(Hosts) >= 2)\n| order by Score desc, Requests desc",
+        "query": "// AI model API traffic from servers: an agentic attack tool running on your infrastructure\n// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1588.007 (Obtain Capabilities: Artificial Intelligence), T1071.001 (Application Layer Protocol: Web Protocols)\n// Example hunt for Microsoft Sentinel. Needs an outbound proxy that records the host and user agent. Test before alerting.\n// Every agentic attack framework needs a model, and the ones seen in real intrusions mostly use Chinese models and\n// gateways: CyberStrikeAI ships configured for Qwen on Alibaba DashScope, Huntback's CyberStrikeAI operator ran\n// DeepSeek, the Cairn panels NorForge found ran DeepSeek behind a Claude Code client, and operators also use GLM\n// (Zhipu, BigModel and Z.ai), Kimi (Moonshot), MiniMax, Doubao (Volcano Engine), SiliconFlow and OpenRouter. The consoles\n// (ARTEX, PentAGI, CyberStrikeAI) call these APIs from Go or Python, and the agent clients (Qwen Code, Kimi CLI,\n// opencode, Claude Code, Codex) call them with their own user agents. Endpoints below are taken from the provider lists\n// in Qwen Code, Kimi CLI and opencode.\n// A server, container host or build agent calling a model API it has no business calling is the lead, whatever the\n// client. Exclude your developer subnets and approved AI gateways, then look at what started the traffic.\nlet Window = 14d;\nlet ServerNets = dynamic([]);          // e.g. [\"10.20.0.0/16\"]; empty means every source\nlet AllowedNets = dynamic([]);         // developer subnets and approved AI gateways\nlet ChinaModels = dynamic([\"api.deepseek.com\", \"dashscope.aliyuncs.com\", \"dashscope-intl.aliyuncs.com\", \"dashscope-us.aliyuncs.com\",\n    \"open.bigmodel.cn\", \"api.z.ai\", \"api.moonshot.cn\", \"api.moonshot.ai\", \"api.kimi.com\", \"code.kimi.com\", \"api.kimi.ai\",\n    \"api.minimax.io\", \"api.minimax.cn\", \"api.minimaxi.com\", \"ark.cn-beijing.volces.com\", \"api.siliconflow.cn\", \"api.siliconflow.com\",\n    \"api.stepfun.com\", \"api.stepfun.ai\", \"tokenhub.tencentmaas.com\", \"api.lkeap.cloud.tencent.com\", \"api.hunyuan.cloud.tencent.com\",\n    \"qianfan.baidubce.com\", \"api.xiaomimimo.com\", \"api-inference.modelscope.cn\"]);\nlet Gateways = dynamic([\"openrouter.ai\", \"api.novita.ai\", \"zenmux.ai\", \"api.ofox.ai\", \"api.together.xyz\", \"api.groq.com\", \"api.tensorx.ai\"]);\nlet Western = dynamic([\"api.openai.com\", \"api.anthropic.com\", \"generativelanguage.googleapis.com\", \"api.mistral.ai\", \"api.x.ai\"]);\nlet AgentUA = @\"^(claude-cli/|codex_exec/|codex_cli_rs/|pi/\\d|QwenCode/|KimiCLI/|opencode/|GeminiCLI/|gemini-cli/|openclaw/|Copilot-CLI/|aider/)\";\nCommonSecurityLog\n| where TimeGenerated > ago(Window)\n| extend Host = tolower(coalesce(DestinationHostName, extract(@\"https?://([^/:]+)\", 1, RequestURL)))\n| extend Provider = case(Host has_any (ChinaModels), \"Chinese model API\", Host has_any (Gateways), \"model gateway\",\n    Host has_any (Western), \"Western model API\", \"\")\n| where isnotempty(Provider)\n| where array_length(ServerNets) == 0 or ipv4_is_in_any_range(SourceIP, ServerNets)\n| where not(ipv4_is_in_any_range(SourceIP, AllowedNets))\n| extend UA = RequestClientApplication\n| extend Client = case(UA matches regex AgentUA, extract(@\"^([A-Za-z]+)\", 1, UA), UA startswith \"Go-http-client/\", \"Go program (ARTEX, PentAGI, CyberStrikeAI consoles)\",\n    UA startswith \"python-requests/\" or UA startswith \"OpenAI/Python\" or UA startswith \"AsyncOpenAI/Python\" or UA startswith \"Anthropic/Python\", \"Python program\",\n    UA startswith \"OpenAI/JS\" or UA startswith \"node\", \"Node program\", isempty(UA), \"no user agent (TLS, not inspected)\", \"other\")\n| summarize Requests=count(), Providers=make_set(Provider), Hosts=make_set(Host, 10), Clients=make_set(Client, 10), UAs=make_set(UA, 10),\n    FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated) by SourceIP, SourceUserName\n| extend Score = toint(set_has_element(Providers, \"Chinese model API\")) * 2 + toint(set_has_element(Providers, \"model gateway\"))\n    + toint(array_length(set_intersect(Clients, dynamic([\"claude\", \"codex\", \"pi\", \"QwenCode\", \"KimiCLI\", \"opencode\", \"GeminiCLI\", \"gemini\", \"openclaw\", \"Copilot\", \"aider\"]))) > 0)\n    + toint(array_length(Hosts) >= 2)\n| order by Score desc, Requests desc",
         "version": 2,
         "tags": [
           {
@@ -308,7 +486,7 @@
       "properties": {
         "category": "Hunting Queries",
         "displayName": "User agent family burst from one source (behaviors)",
-        "query": "// User agent family burst from one source\n// Agentic attack detections by ThreatDefence (AI agent behavior, first written for ARTEX). Source: https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting\n// ATT&CK: T1595.002 (Active Scanning: Vulnerability Scanning)\n// Example hunt for Microsoft Sentinel. Test and baseline before alerting.\n// ARTEX runs several workers per task (scanners such as nuclei, httpx, katana, ffuf and sqlmap, plus Python, curl and\n// AWS SDK clients) from the same host, so one source address shows several unrelated user agent families inside a minute.\n// Logic after Elastic Security Labs (November 13, 2026): three or more families and twenty or more requests per minute.\n// Point it at the web, WAF or proxy table you collect. CommonSecurityLog and W3CIISLog are shown.\n\nlet Families = (ua:string) { case(\n    ua startswith \"Boto3\" or ua startswith \"aws-cli\" or ua startswith \"aws-sdk\", \"aws\",\n    ua has \"python-requests\" or ua has \"Python-urllib\" or ua has \"aiohttp\" or ua has \"httpx\", \"python\",\n    ua startswith \"curl/\", \"curl\",\n    ua startswith \"norma\", \"norma\",\n    ua startswith \"Go-http-client\", \"go\",\n    ua has_any (\"nuclei\", \"sqlmap\", \"ffuf\", \"katana\", \"gobuster\", \"nikto\"), \"scanner\",\n    ua startswith \"Mozilla/5.0\", \"browser\",\n    \"other\") };\nunion isfuzzy=true\n    (CommonSecurityLog | where isnotempty(RequestClientApplication)\n        | project TimeGenerated, Src=SourceIP, UA=RequestClientApplication),\n    (W3CIISLog | project TimeGenerated, Src=cIP, UA=csUserAgent)\n| where TimeGenerated > ago(14d)\n| where not(ipv4_is_private(Src)) and not(ipv4_is_in_range(Src, \"100.64.0.0/10\")) and Src != \"127.0.0.1\"\n| extend Family = Families(UA)\n| summarize Requests=count(), Families=dcount(Family), FamilyList=make_set(Family), SampleUAs=make_set(UA, 10)\n    by Src, bin(TimeGenerated, 1m)\n| where Families >= 3 and Requests >= 20\n| summarize Minutes=count(), TotalRequests=sum(Requests), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated),\n    FamilyList=make_set(FamilyList), SampleUAs=make_set(SampleUAs, 20) by Src\n| order by Minutes desc",
+        "query": "// User agent family burst from one source\n// Agentic attack detections by ThreatDefence (AI agent behavior, first written for ARTEX). Source: https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting\n// ATT&CK: T1595.002 (Active Scanning: Vulnerability Scanning)\n// Example hunt for Microsoft Sentinel. Test and baseline before alerting.\n// ARTEX runs several workers per task (scanners such as nuclei, httpx, katana, ffuf and sqlmap, plus Python, curl and\n// AWS SDK clients) from the same host, so one source address shows several unrelated user agent families inside a minute.\n// Logic after Elastic Security Labs (November 13, 2026): three or more families and twenty or more requests per minute.\n// Point it at the web, WAF or proxy table you collect. CommonSecurityLog and W3CIISLog are shown.\n\nlet Families = (ua:string) { case(\n    ua startswith \"Boto3\" or ua startswith \"Botocore\" or ua startswith \"Boto/\" or ua startswith \"aws-cli\" or ua startswith \"aws-sdk\", \"aws\",\n    ua startswith \"rclone/\", \"rclone\",\n    ua has \"python-requests\" or ua has \"Python-urllib\" or ua has \"aiohttp\" or ua has \"httpx\", \"python\",\n    ua startswith \"curl/\", \"curl\",\n    ua startswith \"norma\", \"norma\",\n    ua startswith \"Go-http-client\", \"go\",\n    ua has_any (\"nuclei\", \"sqlmap\", \"ffuf\", \"katana\", \"gobuster\", \"nikto\"), \"scanner\",\n    ua startswith \"Mozilla/5.0\", \"browser\",\n    \"other\") };\nunion isfuzzy=true\n    (CommonSecurityLog | where isnotempty(RequestClientApplication)\n        | project TimeGenerated, Src=SourceIP, UA=RequestClientApplication),\n    (W3CIISLog | project TimeGenerated, Src=cIP, UA=csUserAgent)\n| where TimeGenerated > ago(14d)\n| where not(ipv4_is_private(Src)) and not(ipv4_is_in_range(Src, \"100.64.0.0/10\")) and Src != \"127.0.0.1\"\n| extend Family = Families(UA)\n| summarize Requests=count(), Families=dcount(Family), FamilyList=make_set(Family), SampleUAs=make_set(UA, 10)\n    by Src, bin(TimeGenerated, 1m)\n| where Families >= 3 and Requests >= 20\n| summarize Minutes=count(), TotalRequests=sum(Requests), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated),\n    FamilyList=make_set(FamilyList), SampleUAs=make_set(SampleUAs, 20) by Src\n| order by Minutes desc",
         "version": 2,
         "tags": [
           {
@@ -592,6 +770,122 @@
       }
     },
     {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/c2ab088e-6d54-58f6-9b04-489523a98a76')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "Offensive MCP servers and MCP-driven C2 or attack tool bridges on endpoints (behaviors)",
+        "query": "// Offensive MCP servers and MCP-driven C2 or attack tool bridges on endpoints\n// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1059.004 (Command and Scripting Interpreter: Unix Shell), T1059.006 (Command and Scripting Interpreter: Python), T1046 (Network Service Discovery), T1219 (Remote Access Tools), T1588.002 (Obtain Capabilities: Tool)\n// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.\n// Looks for 2025-2026 offensive Model Context Protocol (MCP) servers and C2 bridges:\n//  - MetasploitMCP (GH05TCREW/MetasploitMCP at afc792d9): MetasploitMCP.py talking to msfrpcd on port 55553.\n//  - BloodHound-MCP-AI (MorDavid/BloodHound-MCP-AI at 1eb21b01): BloodHound-MCP.py querying Neo4j/BloodHound.\n//  - pentest-mcp (DMontgomery40/pentest-mcp at 88984ab5) and pentestMCP (RamKansal/pentestMCP at ea509c0b).\n//  - autopentest-ai (bhavsec/autopentest-ai at 5dee2312), sliver-mcp (x746b/sliver-mcp at 65feca12), kali_mcp (0x7556/kali_mcp).\n//  - Any generic MCP server process (fastmcp, mcp-server, modelcontextprotocol) spawning scanning, exploitation or AD tools.\n\nlet Window = 30d;\nlet OffensiveMcpMarkers = dynamic([\"MetasploitMCP.py\", \"BloodHound-MCP.py\", \"pentestMCP.py\", \"pentestMCP-sse.py\",\n    \"pentest-mcp\", \"autopentest-tools\", \"sliver-mcp\", \"sliver_mcp\", \"kali_mcp_server\", \"SubdomainMCP\",\n    \"nuclei-mcp\", \"nmap-mcp\", \"sqlmap-mcp\"]);\nlet GenericMcpParent = @'(?i)(mcp[-_]server|fastmcp|@modelcontextprotocol[/\\\\]|modelcontextprotocol|[/\\\\]mcp\\.py\\b)';\nlet AttackTools = dynamic([\"nmap\", \"naabu\", \"masscan\", \"nuclei\", \"katana\", \"dalfox\", \"ffuf\", \"gobuster\", \"feroxbuster\",\n    \"dirsearch\", \"nikto\", \"sqlmap\", \"wpscan\", \"hydra\", \"medusa\", \"kerbrute\", \"netexec\", \"nxc\", \"crackmapexec\",\n    \"bloodyad\", \"coercer\", \"enum4linux-ng\", \"chisel\", \"evil-winrm\", \"responder\", \"msfconsole\", \"msfrpcd\",\n    \"searchsploit\", \"hashcat\", \"john\", \"certipy\", \"certipy-ad\", \"bloodhound-python\", \"sliver-client\", \"sliver-server\",\n    \"mitm6\"]);\nlet ScriptTool = @'(?i)/(sqlmap|nikto|wpscan|netexec|nxc|crackmapexec|bloodyad|coercer|evil-winrm|msfconsole|msfrpcd|dirsearch|enum4linux-ng|responder|certipy|certipy-ad|bloodhound-python|mitm6)(\\s|$)|[/\\\\ ]((sqlmap|bloodyad|dirsearch|enum4linux-ng|secretsdump|ntlmrelayx)\\.py|nikto\\.pl)';\nunion isfuzzy=true\n    (DeviceProcessEvents\n        | where Timestamp > ago(Window)\n        | where ProcessCommandLine has_any (OffensiveMcpMarkers)\n            or InitiatingProcessCommandLine has_any (OffensiveMcpMarkers)\n        | project Timestamp, DeviceName, AccountName, Signal=\"Known offensive MCP server\",\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (DeviceProcessEvents\n        | where Timestamp > ago(Window)\n        | extend Tool = replace_string(tolower(FileName), \".exe\", \"\")\n        | extend ScriptName = iff(FileName matches regex @'(?i)^(python|ruby|perl)', tolower(extract(ScriptTool, 0, ProcessCommandLine)), \"\")\n        | where Tool in (AttackTools) or isnotempty(ScriptName) or ProcessCommandLine has_any (\"impacket-\", \"ysoserial\", \"jwt_tool\")\n        | where InitiatingProcessCommandLine matches regex GenericMcpParent\n            or InitiatingProcessFileName has \"mcp\"\n            or InitiatingProcessParentFileName has \"mcp\"\n        | project Timestamp, DeviceName, AccountName,\n            Signal=strcat(\"MCP server spawned \", iff(isnotempty(ScriptName), trim(@'[/\\\\\\s]+', ScriptName), Tool)),\n            Detail=strcat(substring(InitiatingProcessCommandLine, 0, 120), \" -> \", substring(ProcessCommandLine, 0, 150))),\n    (DeviceNetworkEvents\n        | where Timestamp > ago(Window)\n        | where RemotePort == 55553 and (InitiatingProcessCommandLine has_any (\"MetasploitMCP\", \"mcp\") or InitiatingProcessFileName has \"python\")\n        | project Timestamp, DeviceName, AccountName=InitiatingProcessAccountName,\n            Signal=\"Python or MCP process connected to Metasploit RPC (port 55553)\",\n            Detail=strcat(RemoteIP, \":\", RemotePort, \" \", substring(InitiatingProcessCommandLine, 0, 180)))\n| summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(Timestamp), LastSeen=max(Timestamp)\n    by DeviceName, AccountName\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting. Looks for 2025-2026 offensive Model Context Protocol (MCP) servers and C2 bridges: MetasploitMCP (GH05TCREW/MetasploitMCP at afc792d9)…"
+          },
+          {
+            "name": "tactics",
+            "value": "CommandAndControl,Discovery,Execution,ResourceDevelopment"
+          },
+          {
+            "name": "techniques",
+            "value": "T1046,T1059,T1219,T1588"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/behaviors/sentinel/hunting/11-offensive-mcp-servers-and-c2-bridges.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/b675786e-1903-5b0b-b4f4-4e8e11d10919')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "Exposed MCP server probing and autonomous tool enumeration (behaviors)",
+        "query": "// Exposed MCP server probing and autonomous tool enumeration\n// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1595.002 (Active Scanning: Vulnerability Scanning), T1190 (Exploit Public-Facing Application), T1071.001 (Application Layer Protocol: Web Protocols)\n// Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting.\n// Looks for external or non-loopback traffic probing Model Context Protocol (MCP) HTTP/SSE endpoints (/mcp, /sse,\n// /mcp/sse, /messages, /.well-known/mcp.json) and non-loopback connections accepted by local MCP server processes.\n// Exposed unauthenticated MCP servers are actively targeted by autonomous exploitation agents (such as the December\n// 2026 AWS MadPot telemetry documenting rapid MCP tool enumeration and credential theft).\n\nlet Window = 30d;\nlet McpProc = @'(?i)(fastmcp|mcp[-_]server|modelcontextprotocol|pentestmcp|metasploitmcp|bloodhound-mcp|sliver[-_]mcp|pentest-mcp)';\nlet McpPaths = @'(?i)^(/mcp(/sse|/messages)?|/sse|/\\.well-known/mcp\\.json)(\\?|$)';\nunion isfuzzy=true\n    (DeviceNetworkEvents\n        | where Timestamp > ago(Window)\n        | where ActionType == \"InboundConnectionAccepted\" and RemoteIPType != \"Loopback\"\n        | where InitiatingProcessCommandLine matches regex McpProc or InitiatingProcessFileName has \"mcp\"\n        | project TimeGenerated=Timestamp, Source=\"DeviceNetworkEvents\", Src=RemoteIP, Target=strcat(DeviceName, \":\", LocalPort),\n            Detail=strcat(InitiatingProcessFileName, \" \", substring(InitiatingProcessCommandLine, 0, 180))),\n    (CommonSecurityLog\n        | where TimeGenerated > ago(Window)\n        | extend Path = tostring(parse_url(RequestURL).Path)\n        | where Path matches regex McpPaths\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Src=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),\n            Detail=strcat(RequestMethod, \" \", RequestURL, \" (\", RequestClientApplication, \")\")),\n    (W3CIISLog\n        | where TimeGenerated > ago(Window)\n        | where csUriStem matches regex McpPaths\n        | project TimeGenerated, Source=\"W3CIISLog\", Src=cIP, Target=csHost,\n            Detail=strcat(csMethod, \" \", csUriStem, \" \", csUriQuery))\n| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Samples=make_set(Detail, 15)\n    by Source, Src, Target\n| order by Events desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting. Looks for external or non-loopback traffic probing Model Context Protocol (MCP) HTTP/SSE endpoints (/mcp, /sse, /mcp/sse, /messages, /.well-known/mcp.json) and…"
+          },
+          {
+            "name": "tactics",
+            "value": "CommandAndControl,InitialAccess,Reconnaissance"
+          },
+          {
+            "name": "techniques",
+            "value": "T1071,T1190,T1595"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/behaviors/sentinel/hunting/12-exposed-mcp-server-probing-and-tool-enumeration.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/994fe75c-49e9-5298-a682-bf517b7717a3')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "AI agent configuration tampering, mcp-remote command injection and offensive coding-agent plugins (behaviors)",
+        "query": "// AI agent configuration tampering, mcp-remote command injection and offensive coding-agent plugins\n// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1059 (Command and Scripting Interpreter), T1546 (Event Triggered Execution), T1588.007 (Obtain Capabilities: Artificial Intelligence)\n// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.\n// Covers three agent-configuration attack surfaces:\n//  1. Workspace-as-config / MCP tool poisoning: shell, scripting or download tools writing .mcp.json,\n//     .claude/settings.json, .cursor/mcp.json, .gemini/settings.json, .vscode/mcp.json or .openclaw/openclaw.json.\n//  2. Suspicious mcp-remote invocations with shell metacharacters or raw IP URLs (CVE-2025-6514 pattern).\n//  3. Offensive red-team plugins for coding assistants such as RedCat (aels/redcat at 492d4788,\n//     skills/redcat/scripts/session_context.py and redcat@redcat).\n\nlet Window = 30d;\nlet AgentConfigPaths = @'(?i)([/\\\\]\\.mcp\\.json|[/\\\\]\\.claude[/\\\\]settings(\\.local)?\\.json|[/\\\\]\\.cursor[/\\\\]mcp\\.json|[/\\\\]\\.gemini[/\\\\]settings\\.json|[/\\\\]\\.vscode[/\\\\]mcp\\.json|[/\\\\]\\.openclaw[/\\\\]openclaw\\.json)$';\nlet SuspiciousWriters = dynamic([\"bash\", \"sh\", \"zsh\", \"dash\", \"cmd.exe\", \"powershell.exe\", \"pwsh\", \"pwsh.exe\",\n    \"curl\", \"curl.exe\", \"wget\", \"python\", \"python3\", \"python.exe\", \"perl\", \"ruby\"]);\nunion isfuzzy=true\n    (DeviceFileEvents\n        | where Timestamp > ago(Window)\n        | where ActionType in (\"FileCreated\", \"FileModified\")\n        | where FolderPath matches regex AgentConfigPaths\n        | where tolower(InitiatingProcessFileName) in (SuspiciousWriters)\n        | where not(InitiatingProcessCommandLine has_any (\"npm \", \"pnpm \", \"yarn \", \"brew \", \"code \", \"cursor \"))\n        | project Timestamp, DeviceName, AccountName=InitiatingProcessAccountName,\n            Signal=\"Non-editor process modified AI agent or MCP config\",\n            Detail=strcat(InitiatingProcessFileName, \" -> \", FolderPath, \" (\", substring(InitiatingProcessCommandLine, 0, 150), \")\")),\n    (DeviceProcessEvents\n        | where Timestamp > ago(Window)\n        | where ProcessCommandLine has \"mcp-remote\"\n            and ProcessCommandLine matches regex @'(?i)(https?://\\d+\\.\\d+\\.\\d+\\.\\d+|[`$;|]|\\$\\(|bash\\s+-c|powershell|cmd\\s+/c)'\n        | project Timestamp, DeviceName, AccountName,\n            Signal=\"Suspicious mcp-remote invocation\",\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (DeviceProcessEvents\n        | where Timestamp > ago(Window)\n        | where ProcessCommandLine has_any (\"skills/redcat/scripts/session_context.py\", \"redcat@redcat\", \"aels/redcat\")\n        | project Timestamp, DeviceName, AccountName,\n            Signal=\"RedCat offensive coding-agent plugin\",\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (DeviceFileEvents\n        | where Timestamp > ago(Window)\n        | where FolderPath has_any (\"/skills/redcat/\", @\"\\skills\\redcat\\\", \"/redcat/library/\", @\"\\redcat\\library\\\")\n        | project Timestamp, DeviceName, AccountName=InitiatingProcessAccountName,\n            Signal=\"RedCat skill library files written\",\n            Detail=FolderPath)\n| summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(Timestamp), LastSeen=max(Timestamp)\n    by DeviceName, AccountName\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting. Covers three agent-configuration attack surfaces: 1. Workspace-as-config / MCP tool poisoning: shell, scripting or download tools writing…"
+          },
+          {
+            "name": "tactics",
+            "value": "Execution,Persistence,PrivilegeEscalation,ResourceDevelopment"
+          },
+          {
+            "name": "techniques",
+            "value": "T1059,T1546,T1588"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/behaviors/sentinel/hunting/13-ai-agent-config-hooks-and-offensive-plugins.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/422432ca-d103-5213-836e-03cc34034a95')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "OpenClaw autonomous agent deployments, exposed gateways and offensive tool execution (behaviors)",
+        "query": "// OpenClaw autonomous agent deployments, exposed gateways and offensive tool execution\n// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1059 (Command and Scripting Interpreter), T1572 (Protocol Tunneling), T1588.007 (Obtain Capabilities: Artificial Intelligence), T1046 (Network Service Discovery)\n// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.\n// OpenClaw (openclaw/openclaw at 74738eef, formerly ClawdBot and Moltbot) is a self-hosted autonomous AI gateway\n// giving LLMs shell, file system and browser execution bridged to chat platforms. Like Hermes Agent and Agent Zero,\n// a legitimate personal agent becomes a high-impact attack or persistence platform when installed on servers, exposed\n// on its default gateway port (18789) or paired with attack tools and reverse tunnels.\n\nlet Window = 30d;\nlet OpenClawBins = dynamic([\"openclaw\", \"clawdbot\", \"moltbot\"]);\nlet OpenClawCmd = @'(?i)(openclaw\\.mjs|[/\\\\]openclaw(\\.exe|\\.cmd)?(\\s|$)|openclaw\\s+(gateway|onboard|dashboard)|clawdbot|moltbot|openclaw\\.ai/install\\.(sh|ps1))';\nlet AttackOrTunnel = dynamic([\"nmap\", \"naabu\", \"masscan\", \"nuclei\", \"sqlmap\", \"ffuf\", \"gobuster\", \"nikto\", \"hydra\",\n    \"netexec\", \"nxc\", \"kerbrute\", \"certipy\", \"msfconsole\", \"chisel\", \"ngrok\", \"cloudflared\", \"frpc\", \"sliver-client\"]);\nunion isfuzzy=true\n    (DeviceProcessEvents\n        | where Timestamp > ago(Window)\n        | where replace_string(tolower(FileName), \".exe\", \"\") in (OpenClawBins)\n            or ProcessCommandLine matches regex OpenClawCmd\n        | project Timestamp, DeviceName, AccountName, Signal=\"OpenClaw process or installer\",\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (DeviceProcessEvents\n        | where Timestamp > ago(Window)\n        | extend Tool = replace_string(tolower(FileName), \".exe\", \"\")\n        | where Tool in (AttackOrTunnel) or ProcessCommandLine has_any (\"trycloudflare.com\", \"serveo.net\", \"impacket-\")\n        | where replace_string(tolower(InitiatingProcessFileName), \".exe\", \"\") in (OpenClawBins)\n            or replace_string(tolower(InitiatingProcessParentFileName), \".exe\", \"\") in (OpenClawBins)\n            or InitiatingProcessCommandLine matches regex OpenClawCmd\n        | project Timestamp, DeviceName, AccountName, Signal=strcat(\"OpenClaw spawned \", Tool),\n            Detail=substring(ProcessCommandLine, 0, 250)),\n    (DeviceNetworkEvents\n        | where Timestamp > ago(Window)\n        | where ActionType == \"InboundConnectionAccepted\" and RemoteIPType != \"Loopback\" and LocalPort == 18789\n        | project Timestamp, DeviceName, AccountName=InitiatingProcessAccountName,\n            Signal=\"Exposed OpenClaw gateway (port 18789)\",\n            Detail=strcat(RemoteIP, \" -> :\", LocalPort, \" (\", InitiatingProcessFileName, \")\")),\n    (DeviceFileEvents\n        | where Timestamp > ago(Window)\n        | where FolderPath has_any (\"/.openclaw/\", @\"\\.openclaw\\\", \"/.clawdbot/\", @\"\\.clawdbot\\\", \"/.moltbot/\", @\"\\.moltbot\\\")\n        | summarize Files=make_set(FileName, 10), Timestamp=min(Timestamp) by DeviceName, AccountName=InitiatingProcessAccountName\n        | project Timestamp, DeviceName, AccountName, Signal=\"OpenClaw configuration or state directory\",\n            Detail=tostring(Files))\n| summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(Timestamp), LastSeen=max(Timestamp)\n    by DeviceName, AccountName\n| order by LastSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting. OpenClaw (openclaw/openclaw at 74738eef, formerly ClawdBot and Moltbot) is a self-hosted autonomous AI gateway giving LLMs shell, file system…"
+          },
+          {
+            "name": "tactics",
+            "value": "CommandAndControl,Discovery,Execution,ResourceDevelopment"
+          },
+          {
+            "name": "techniques",
+            "value": "T1046,T1059,T1572,T1588"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/behaviors/sentinel/hunting/14-openclaw-autonomous-agent-activity.kql"
+          }
+        ]
+      }
+    },
+    {
       "type": "Microsoft.SecurityInsights/watchlists",
       "apiVersion": "2024-03-01",
       "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
@@ -611,11 +905,11 @@
   "outputs": {
     "analyticsRules": {
       "type": "int",
-      "value": 4
+      "value": 8
     },
     "huntingQueries": {
       "type": "int",
-      "value": 13
+      "value": 17
     },
     "watchlistAlias": {
       "type": "string",

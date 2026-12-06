@@ -1,0 +1,56 @@
+id: 66f24a38-be66-5c14-869b-143e7b337ec0
+name: Exposed MCP server probed or reached from outside loopback
+description: |
+  Detects non-loopback network traffic reaching a local Model Context Protocol (MCP) server process (FastMCP, mcp-server,
+  pentestMCP-sse, MetasploitMCP, pentest-mcp) or high-rate external probing of MCP HTTP/SSE endpoints (/mcp, /sse, /mcp/sse,
+  /messages, /.well-known/mcp.json) in proxy or web server logs. Local MCP servers run with host permissions and often ship
+  without authentication; exposed MCP endpoints are actively targeted by autonomous exploitation agents.
+  Agentic attack detections by ThreatDefence (AI agent behavior): https://github.com/ThreatDefence/agentic-attack-detections
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes: []
+  - connectorId: CefAma
+    dataTypes: []
+  - connectorId: AzureMonitor(IIS)
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Reconnaissance
+  - InitialAccess
+  - Execution
+relevantTechniques:
+  - T1595.002
+  - T1190
+  - T1059
+query: |
+  let McpProc = @'(?i)(fastmcp|mcp[-_]server|modelcontextprotocol|pentestmcp|metasploitmcp|bloodhound-mcp|sliver[-_]mcp|pentest-mcp)';
+  let McpPaths = @'(?i)^(/mcp(/sse|/messages)?|/sse|/\.well-known/mcp\.json)(\?|$)';
+  let ExposedLocalMcp = DeviceNetworkEvents
+      | where TimeGenerated > ago(1h)
+      | where ActionType == "InboundConnectionAccepted" and RemoteIPType != "Loopback"
+      | where InitiatingProcessCommandLine matches regex McpProc or InitiatingProcessFileName has "mcp"
+      | summarize Events=count(), FirstSeen=min(TimeGenerated), Samples=make_set(strcat(InitiatingProcessFileName, ":", LocalPort, " ", substring(InitiatingProcessCommandLine, 0, 150)), 10)
+          by Source="DeviceNetworkEvents", Src=RemoteIP, Target=DeviceName;
+  let ProxyProbes = CommonSecurityLog
+      | where TimeGenerated > ago(1h)
+      | extend Path = tostring(parse_url(RequestURL).Path)
+      | where Path matches regex McpPaths
+      | where RequestMethod in~ ("POST", "GET")
+      | summarize Events=count(), DistinctPaths=dcount(Path), FirstSeen=min(TimeGenerated), Samples=make_set(strcat(RequestMethod, " ", RequestURL), 10)
+          by Source="CommonSecurityLog", Src=SourceIP, Target=coalesce(DestinationHostName, DestinationIP)
+      | where Events >= 10 or DistinctPaths >= 2
+      | project Source, Src, Target, Events, FirstSeen, Samples;
+  let IisProbes = W3CIISLog
+      | where TimeGenerated > ago(1h)
+      | where csUriStem matches regex McpPaths
+      | summarize Events=count(), DistinctPaths=dcount(csUriStem), FirstSeen=min(TimeGenerated), Samples=make_set(strcat(csMethod, " ", csUriStem), 10)
+          by Source="W3CIISLog", Src=cIP, Target=csHost
+      | where Events >= 10 or DistinctPaths >= 2
+      | project Source, Src, Target, Events, FirstSeen, Samples;
+  union isfuzzy=true ExposedLocalMcp, ProxyProbes, IisProbes
+version: 1.0.0
+kind: Scheduled

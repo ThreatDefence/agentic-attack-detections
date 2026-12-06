@@ -1,0 +1,2 @@
+{"name": "LuaN1aoAgent chisel reverse server with fixed keyfile", "expected": true, "rows": {"DeviceProcessEvents": [{"DeviceName": "{case}", "AccountName": "root", "FileName": "chisel", "ProcessCommandLine": "chisel server --reverse --keyfile /run/luanniao/chisel.key --host 0.0.0.0 --port 19090", "_ago": "10m"}]}}
+{"name": "unrelated SSH tunnel", "expected": false, "rows": {"DeviceProcessEvents": [{"DeviceName": "{case}", "AccountName": "dev", "FileName": "ssh", "ProcessCommandLine": "ssh -L 8080:localhost:80 bastion", "_ago": "10m"}]}}

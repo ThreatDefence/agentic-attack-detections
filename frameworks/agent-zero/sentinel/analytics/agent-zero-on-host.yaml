@@ -1,0 +1,42 @@
+id: c321a450-c857-56a1-9311-0ab559f56ab3
+name: Agent Zero container, UI or hacker profile activity on a host
+description: |
+  A host started Agent Zero (agent0ai/agent-zero), its self_update_manager.py docker-run-ui launcher, or /a0/run_ui.py /
+  /a0/run_tunnel.py, or sent requests with the agent-zero/ user agent. GTIG reported threat-actor experimentation with
+  Agent Zero, which ships with a Kali base and an opt-in hacker profile and can publish its unauthenticated UI over
+  serveo.net, trycloudflare.com or devtunnels.ms.
+  Agentic attack detections by ThreatDefence (Agent Zero): https://github.com/ThreatDefence/agentic-attack-detections
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes: []
+  - connectorId: CefAma
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - CommandAndControl
+relevantTechniques:
+  - T1059.004
+  - T1572
+query: |
+  let HostProc = DeviceProcessEvents
+      | where TimeGenerated > ago(1h)
+      | where ProcessCommandLine contains "agent0ai/agent-zero"
+          or ProcessCommandLine contains "self_update_manager.py docker-run-ui"
+          or ProcessCommandLine matches regex @'/a0/(run_ui|run_tunnel)\.py'
+      | project TimeGenerated, Entity=DeviceName, AccountName, Signal="Agent Zero container or UI",
+          Detail=substring(ProcessCommandLine, 0, 250);
+  let ProxyUA = CommonSecurityLog
+      | where TimeGenerated > ago(1h)
+      | where RequestClientApplication startswith "agent-zero/"
+      | project TimeGenerated, Entity=SourceIP, AccountName=SourceUserName, Signal="Agent Zero user agent",
+          Detail=strcat(RequestClientApplication, " -> ", DestinationHostName);
+  union isfuzzy=true HostProc, ProxyUA
+  | summarize Events=count(), Signals=make_set(Signal, 5), Details=make_set(Detail, 15), FirstSeen=min(TimeGenerated)
+      by Entity, AccountName
+version: 1.0.0
+kind: Scheduled

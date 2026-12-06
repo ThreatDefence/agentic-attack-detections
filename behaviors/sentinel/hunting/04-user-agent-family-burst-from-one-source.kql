@@ -8,7 +8,8 @@
 // Point it at the web, WAF or proxy table you collect. CommonSecurityLog and W3CIISLog are shown.
 
 let Families = (ua:string) { case(
-    ua startswith "Boto3" or ua startswith "aws-cli" or ua startswith "aws-sdk", "aws",
+    ua startswith "Boto3" or ua startswith "Botocore" or ua startswith "Boto/" or ua startswith "aws-cli" or ua startswith "aws-sdk", "aws",
+    ua startswith "rclone/", "rclone",
     ua has "python-requests" or ua has "Python-urllib" or ua has "aiohttp" or ua has "httpx", "python",
     ua startswith "curl/", "curl",
     ua startswith "norma", "norma",

@@ -1,0 +1,2 @@
+{"name": "Claude-Red offensive skill file created", "expected": true, "rows": {"DeviceFileEvents": [{"DeviceName": "{case}", "FileName": "SKILL.md", "FolderPath": "/home/dev/.claude/skills/claude-red/ad/offensive-kerberos/SKILL.md", "InitiatingProcessAccountName": "dev", "_ago": "10m"}]}}
+{"name": "benign documentation skill file created", "expected": false, "rows": {"DeviceFileEvents": [{"DeviceName": "{case}", "FileName": "SKILL.md", "FolderPath": "/home/dev/.claude/skills/docs/SKILL.md", "InitiatingProcessAccountName": "dev", "_ago": "10m"}]}}

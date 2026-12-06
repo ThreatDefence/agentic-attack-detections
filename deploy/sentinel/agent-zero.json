@@ -3,7 +3,7 @@
   "contentVersion": "1.0.0.0",
   "metadata": {
     "title": "Agentic attack detections for Microsoft Sentinel: agent-zero",
-    "description": "0 analytics rules, 2 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
+    "description": "1 analytics rules, 2 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
   },
   "parameters": {
     "workspace": {
@@ -21,6 +21,49 @@
     }
   },
   "resources": [
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "c321a450-c857-56a1-9311-0ab559f56ab3",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Agent Zero container, UI or hacker profile activity on a host",
+        "description": "A host started Agent Zero (agent0ai/agent-zero), its self_update_manager.py docker-run-ui launcher, or /a0/run_ui.py /\n/a0/run_tunnel.py, or sent requests with the agent-zero/ user agent. GTIG reported threat-actor experimentation with\nAgent Zero, which ships with a Kali base and an opt-in hacker profile and can publish its unauthenticated UI over\nserveo.net, trycloudflare.com or devtunnels.ms.\nAgentic attack detections by ThreatDefence (Agent Zero): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let HostProc = DeviceProcessEvents\n    | where TimeGenerated > ago(1h)\n    | where ProcessCommandLine contains \"agent0ai/agent-zero\"\n        or ProcessCommandLine contains \"self_update_manager.py docker-run-ui\"\n        or ProcessCommandLine matches regex @'/a0/(run_ui|run_tunnel)\\.py'\n    | project TimeGenerated, Entity=DeviceName, AccountName, Signal=\"Agent Zero container or UI\",\n        Detail=substring(ProcessCommandLine, 0, 250);\nlet ProxyUA = CommonSecurityLog\n    | where TimeGenerated > ago(1h)\n    | where RequestClientApplication startswith \"agent-zero/\"\n    | project TimeGenerated, Entity=SourceIP, AccountName=SourceUserName, Signal=\"Agent Zero user agent\",\n        Detail=strcat(RequestClientApplication, \" -> \", DestinationHostName);\nunion isfuzzy=true HostProc, ProxyUA\n| summarize Events=count(), Signals=make_set(Signal, 5), Details=make_set(Detail, 15), FirstSeen=min(TimeGenerated)\n    by Entity, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Execution",
+          "CommandAndControl"
+        ],
+        "techniques": [
+          "T1059",
+          "T1572"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
     {
       "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
       "apiVersion": "2020-08-01",
@@ -99,7 +142,7 @@
   "outputs": {
     "analyticsRules": {
       "type": "int",
-      "value": 0
+      "value": 1
     },
     "huntingQueries": {
       "type": "int",

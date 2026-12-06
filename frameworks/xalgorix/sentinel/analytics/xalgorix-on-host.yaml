@@ -1,0 +1,31 @@
+id: 0b27f439-d1bd-58d2-ac44-99eae2f3eb61
+name: Xalgorix autonomous pentest binary or shell wrapper on a host
+description: |
+  A host started Xalgorix (xalgorix/xalgorix), its container image (xalgord/xalgorix), or commands executed through its
+  agent shell wrapper (XALGORIX_WORKSPACE=, __xalgorix_resolve_path, xalgorix-scan-init). Xalgorix tests web applications
+  and APIs without approval steps and re-exploits each finding.
+  Agentic attack detections by ThreatDefence (Xalgorix): https://github.com/ThreatDefence/agentic-attack-detections
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - Discovery
+relevantTechniques:
+  - T1059.004
+  - T1046
+query: |
+  let Wrapper = dynamic(["XALGORIX_WORKSPACE=", "__xalgorix_resolve_path", "xalgorix-scan-init", "xalgord/xalgorix",
+      "xalgorix --web"]);
+  DeviceProcessEvents
+  | where TimeGenerated > ago(1h)
+  | where FileName =~ "xalgorix" or ProcessCommandLine has_any (Wrapper)
+  | summarize Events=count(), Commands=make_set(substring(ProcessCommandLine, 0, 250), 15), FirstSeen=min(TimeGenerated)
+      by DeviceName, AccountName
+version: 1.0.0
+kind: Scheduled

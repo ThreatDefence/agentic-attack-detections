@@ -1,0 +1,22 @@
+// Vulnerator AI OODA-loop pentest stack on a host
+// Agentic attack detections by ThreatDefence (Vulnerator AI). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1059.004 (Command and Scripting Interpreter: Unix Shell), T1588.002 (Obtain Capabilities: Tool)
+// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.
+// From Vulnerator AI (irraz/vulnerator-ai at 11ea08d4):
+//  - Docker Compose stack: vulnerator-ai-kali, nousresearch/hermes-agent, caido/caido, vulnerator-web on port 9100.
+//  - Console Basic auth realm: Vulnerator-AI.
+
+let Window = 30d;
+union isfuzzy=true
+    (DeviceProcessEvents | where Timestamp > ago(Window)
+        | where ProcessCommandLine has_any ("vulnerator-ai-kali", "vulnerator-web", "irraz/vulnerator-ai")
+        | project TimeGenerated=Timestamp, Source="DeviceProcessEvents", Entity=DeviceName, AccountName,
+            Detail=substring(ProcessCommandLine, 0, 250)),
+    (DeviceNetworkEvents | where Timestamp > ago(Window)
+        | where ActionType == "InboundConnectionAccepted" and LocalPort == 9100 and RemoteIPType != "Loopback"
+            and InitiatingProcessCommandLine has_any ("web_app.py", "vulnerator")
+        | project TimeGenerated=Timestamp, Source="DeviceNetworkEvents", Entity=DeviceName, AccountName=InitiatingProcessAccountName,
+            Detail=strcat(RemoteIP, " -> :", LocalPort, " ", substring(InitiatingProcessCommandLine, 0, 150)))
+| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Details=make_set(Detail, 15)
+    by Source, Entity, AccountName
+| order by LastSeen desc

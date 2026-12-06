@@ -1,0 +1,2 @@
+{"name": "RedCat skill files written to disk", "expected": true, "rows": {"DeviceFileEvents": [{"DeviceName": "{case}", "ActionType": "FileCreated", "FolderPath": "/home/dev/.claude/plugins/redcat/skills/redcat/SKILL.md", "InitiatingProcessAccountName": "dev", "_ago": "10m"}]}}
+{"name": "ordinary README written by editor", "expected": false, "rows": {"DeviceFileEvents": [{"DeviceName": "{case}", "ActionType": "FileModified", "FolderPath": "/home/dev/proj/README.md", "InitiatingProcessFileName": "code", "InitiatingProcessAccountName": "dev", "_ago": "10m"}]}}

@@ -1,0 +1,48 @@
+id: bf7b0a19-6cb3-5e27-8f15-9f4b29e7ca12
+name: AI agent or MCP configuration tampering and offensive plugin execution
+description: |
+  Detects workspace-as-config persistence, MCP tool poisoning, and offensive coding-agent plugin installation:
+  (1) shell, scripting or download tools writing MCP or coding-agent hook configs (.mcp.json, .claude/settings.json,
+  .cursor/mcp.json, .gemini/settings.json, .vscode/mcp.json, .openclaw/openclaw.json);
+  (2) mcp-remote invoked with shell metacharacters or suspicious remote URLs (CVE-2025-6514 pattern); or
+  (3) installation or execution of the RedCat red-team plugin (aels/redcat at 492d4788, skills/redcat/scripts/session_context.py).
+  Agentic attack detections by ThreatDefence (AI agent behavior): https://github.com/ThreatDefence/agentic-attack-detections
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - Persistence
+relevantTechniques:
+  - T1059
+  - T1546
+query: |
+  let AgentConfigPaths = @'(?i)([/\\]\.mcp\.json|[/\\]\.claude[/\\]settings(\.local)?\.json|[/\\]\.cursor[/\\]mcp\.json|[/\\]\.gemini[/\\]settings\.json|[/\\]\.vscode[/\\]mcp\.json|[/\\]\.openclaw[/\\]openclaw\.json)$';
+  let SuspiciousWriters = dynamic(["bash", "sh", "zsh", "dash", "cmd.exe", "powershell.exe", "pwsh", "pwsh.exe",
+      "curl", "curl.exe", "wget", "python", "python3", "python.exe", "perl", "ruby"]);
+  let ConfigTampering = DeviceFileEvents
+      | where TimeGenerated > ago(1h)
+      | where ActionType in ("FileCreated", "FileModified")
+      | where FolderPath matches regex AgentConfigPaths
+      | where tolower(InitiatingProcessFileName) in (SuspiciousWriters)
+      | where not(InitiatingProcessCommandLine has_any ("npm ", "pnpm ", "yarn ", "brew ", "code ", "cursor "))
+      | extend Signal = "Non-editor process modified AI agent or MCP config",
+          Detail = strcat(InitiatingProcessFileName, " -> ", FolderPath, " (", substring(InitiatingProcessCommandLine, 0, 150), ")");
+  let McpRemoteOrRedcat = DeviceProcessEvents
+      | where TimeGenerated > ago(1h)
+      | where (ProcessCommandLine has "mcp-remote" and ProcessCommandLine matches regex @'(?i)(https?://\d+\.\d+\.\d+\.\d+|[`$;|]|\$\(|bash\s+-c|powershell|cmd\s+/c)')
+          or ProcessCommandLine has_any ("skills/redcat/scripts/session_context.py", "redcat@redcat", "aels/redcat")
+      | extend Signal = iff(ProcessCommandLine has "mcp-remote", "Suspicious mcp-remote invocation", "RedCat offensive agent plugin"),
+          Detail = substring(ProcessCommandLine, 0, 250);
+  union isfuzzy=true
+      (ConfigTampering | project TimeGenerated, DeviceName, AccountName=InitiatingProcessAccountName, Signal, Detail),
+      (McpRemoteOrRedcat | project TimeGenerated, DeviceName, AccountName, Signal, Detail)
+  | summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(TimeGenerated)
+      by DeviceName, AccountName
+version: 1.0.0
+kind: Scheduled

@@ -1,0 +1,34 @@
+id: 6658597e-0d6d-5c51-8f39-6333093c4504
+name: AIDA AI-driven penetration testing platform on a host
+description: |
+  Detects AIDA (Vasco0x4/AIDA at 7f428c0b), an AI penetration testing platform running tools in its aida-pentest
+  container or Exegol with its console on port 31337, via its container/image names (vasco0x4/aida-backend,
+  vasco0x4/aida-frontend, vasco0x4/aida-pentest, aida_backend, aida-pentest) or workspace file (.aida/mode-config).
+  Agentic attack detections by ThreatDefence (AIDA): https://github.com/ThreatDefence/agentic-attack-detections
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - ResourceDevelopment
+relevantTechniques:
+  - T1059.004
+  - T1588.002
+query: |
+  let Procs = DeviceProcessEvents
+      | where TimeGenerated > ago(1h)
+      | where ProcessCommandLine has_any ("vasco0x4/aida-", "aida-pentest", "aida_backend", "aida_frontend")
+      | project TimeGenerated, DeviceName, AccountName, Detail=substring(ProcessCommandLine, 0, 250);
+  let Files = DeviceFileEvents
+      | where TimeGenerated > ago(1h)
+      | where FolderPath has_any ("/.aida/mode-config", @"\.aida\mode-config")
+      | project TimeGenerated, DeviceName, AccountName=InitiatingProcessAccountName, Detail=FolderPath;
+  union isfuzzy=true Procs, Files
+  | summarize Events=count(), Details=make_set(Detail, 15), FirstSeen=min(TimeGenerated) by DeviceName, AccountName
+version: 1.0.0
+kind: Scheduled

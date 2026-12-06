@@ -1,0 +1,35 @@
+id: e509be97-0af0-550a-a9f5-b1560f8a2350
+name: RedAmon autonomous pentest stack or sandbox tunnel on a host
+description: |
+  A host started RedAmon (samugit83/redamon) containers or scripts (redamon-kali, redamon-agent, redamon-webapp,
+  redamon-recon-, redamon-docker-broker, redamon-httpx-, redamon-nuclei-, /opt/mcp_servers/run_servers.py,
+  /opt/mcp_servers/tunnel_manager.py, redamon.sh) or opened its reverse-shell tunnel pattern (chisel client with
+  R:4444:localhost:4444 or ngrok tcp 4444).
+  Agentic attack detections by ThreatDefence (RedAmon): https://github.com/ThreatDefence/agentic-attack-detections
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - CommandAndControl
+relevantTechniques:
+  - T1059.004
+  - T1572
+query: |
+  let Stack = dynamic(["redamon-kali", "redamon-agent", "redamon-webapp", "redamon-recon-", "redamon-docker-broker",
+      "redamon-httpx-", "redamon-nuclei-", "/opt/mcp_servers/run_servers.py", "/opt/mcp_servers/tunnel_manager.py",
+      "redamon.sh "]);
+  DeviceProcessEvents
+  | where TimeGenerated > ago(1h)
+  | where ProcessCommandLine has_any (Stack)
+      or (ProcessCommandLine has "chisel client" and ProcessCommandLine has "R:4444:localhost:4444")
+      or ProcessCommandLine has "ngrok tcp 4444"
+  | summarize Events=count(), Commands=make_set(substring(ProcessCommandLine, 0, 250), 15), FirstSeen=min(TimeGenerated)
+      by DeviceName, AccountName
+version: 1.0.0
+kind: Scheduled

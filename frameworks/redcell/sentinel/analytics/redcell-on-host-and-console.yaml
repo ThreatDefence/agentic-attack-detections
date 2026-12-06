@@ -1,0 +1,36 @@
+id: 91a0639c-b456-532d-abb7-a8e7d8d4ff3d
+name: REDCELL AI red team platform container or console activity
+description: |
+  Detects REDCELL (martian56/redcell at f6dae370), a LangGraph penetration testing platform running tools in a Kali
+  container with chisel pivoting, via its container images (martian56/redcell-api, martian56/redcell-kali), environment
+  variable (REDCELL_ADMIN_PASSWORD), or first-run console endpoint (/api/v1/auth/first-run).
+  Agentic attack detections by ThreatDefence (REDCELL): https://github.com/ThreatDefence/agentic-attack-detections
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes: []
+  - connectorId: CefAma
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - ResourceDevelopment
+relevantTechniques:
+  - T1059.004
+  - T1588.002
+query: |
+  union isfuzzy=true
+      (DeviceProcessEvents | where TimeGenerated > ago(1h)
+          | where ProcessCommandLine has_any ("martian56/redcell-api", "martian56/redcell-kali", "REDCELL_ADMIN_PASSWORD", "redcell_core")
+          | project TimeGenerated, Source="DeviceProcessEvents", Entity=DeviceName, AccountName,
+              Detail=substring(ProcessCommandLine, 0, 250)),
+      (CommonSecurityLog | where TimeGenerated > ago(1h)
+          | where RequestURL contains "/api/v1/auth/first-run" and (RequestURL has "redcell" or DestinationHostName has "redcell")
+          | project TimeGenerated, Source="CommonSecurityLog", Entity=SourceIP, AccountName=SourceUserName,
+              Detail=RequestURL)
+  | summarize Events=count(), FirstSeen=min(TimeGenerated), Details=make_set(Detail, 15) by Source, Entity, AccountName
+version: 1.0.0
+kind: Scheduled

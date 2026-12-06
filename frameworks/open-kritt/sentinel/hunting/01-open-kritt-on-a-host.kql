@@ -1,0 +1,21 @@
+// open-kritt vulnerability research platform on a host or network
+// Agentic attack detections by ThreatDefence (open-kritt). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1588.002 (Obtain Capabilities: Tool), T1588.007 (Obtain Capabilities: Artificial Intelligence)
+// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.
+// From open-kritt (Kritt-ai/open-kritt at ab240adc):
+//  - Container and internal User-Agent: open-kritt-executor-view (docker-compose.yml:188, executor-view/server.py:58).
+//  - Stack ports: frontend 5173, backend 3002, executor view 8090.
+
+let Window = 30d;
+union isfuzzy=true
+    (DeviceProcessEvents | where Timestamp > ago(Window)
+        | where ProcessCommandLine has_any ("open-kritt-executor-view", "Kritt-ai/open-kritt")
+        | project TimeGenerated=Timestamp, Source="DeviceProcessEvents", Entity=DeviceName, AccountName,
+            Detail=substring(ProcessCommandLine, 0, 250)),
+    (CommonSecurityLog | where TimeGenerated > ago(Window)
+        | where RequestClientApplication has "open-kritt-executor-view"
+        | project TimeGenerated, Source="CommonSecurityLog", Entity=SourceIP, AccountName=SourceUserName,
+            Detail=strcat(RequestClientApplication, " ", RequestURL))
+| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Details=make_set(Detail, 15)
+    by Source, Entity, AccountName
+| order by LastSeen desc

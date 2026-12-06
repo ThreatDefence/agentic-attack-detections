@@ -1,10 +1,12 @@
 id: d26760e9-6ec3-5eec-830b-5a20b884c956
 name: AI agent CLI starts attack tools
 description: |
-  A scanner, a Kerberos or SMB attack tool or an exploit kit started under an AI agent CLI: Claude Code (through its
-  shell-snapshots shell or its Windows shell launcher), Qwen Code, Kimi CLI, Codex, opencode, Hermes or Cairn's workers.
-  Tools written in Python, Ruby or Perl (sqlmap, NetExec, wpscan, nikto) run as their interpreter and are found by the
-  script in the command line.
+  A scanner, a Kerberos or SMB attack tool, an AD/cloud attack tool or an exploit kit started under an AI agent CLI:
+  Claude Code (through its shell-snapshots shell or its Windows shell launcher), Qwen Code, Kimi CLI, Codex, opencode,
+  Hermes, Gemini CLI, GitHub Copilot CLI, OpenClaw (formerly ClawdBot/Moltbot), Aider, Cursor Agent CLI, Goose,
+  Sourcegraph Amp, Mistral Vibe or Cairn's Pi workers.
+  Tools written in Python, Ruby or Perl (sqlmap, NetExec, wpscan, nikto, certipy, mitm6, bloodhound-python) run as
+  their interpreter and are found by the script in the command line.
   The agent is found from the process tree or its command line, not from an auto-approve flag: staff use those flags
   too, and an agent can run an attack tool without one. Tools are read from the last hour, agent processes from the
   last day. Whatever model is behind it, this is agentic AI running an attack tool: check who ran it and the target.
@@ -29,11 +31,13 @@ query: |
   let AttackTools = dynamic(["nmap", "naabu", "masscan", "nuclei", "katana", "dalfox", "ffuf", "gobuster", "feroxbuster",
       "dirsearch", "nikto", "sqlmap", "wpscan", "hydra", "medusa", "kerbrute", "netexec", "nxc", "crackmapexec",
       "bloodyad", "coercer", "enum4linux-ng", "chisel", "pwncat", "pwncat-cs", "evil-winrm", "responder",
-      "cloudfox", "msfconsole", "searchsploit", "hashcat"]);
-  let AgentBinaries = dynamic(["claude", "codex", "qwen", "kimi", "opencode", "hermes"]);
-  let AgentCommandLine = @'(?i)(@anthropic-ai[/\\]claude-code|@qwen-code[/\\]|@openai[/\\]codex|kimi[-_]cli|opencode-ai|(^"?|[/\\])(claude|codex|qwen|kimi|opencode)(\.exe|\.cmd|\.js)?"?(\s|$)|--provider cairn|model_provider="cairn"|/tmp/cairn-pi/)';
-  let AutoApproveFlag = @'(--dangerously-skip-permissions|--dangerously-bypass-approvals-and-sandbox|\s--yolo\b|\s--auto-approve\b|--approval-mode[\s=]+yolo)';
-  let ScriptTool = @'(?i)/(sqlmap|nikto|wpscan|netexec|nxc|crackmapexec|bloodyad|coercer|evil-winrm|msfconsole|dirsearch|enum4linux-ng|pwncat|pwncat-cs|responder)(\s|$)|[/\\ ]((sqlmap|bloodyad|dirsearch|enum4linux-ng)\.py|nikto\.pl)|(^|[/\\ ])(coercer[/\\]coercer|responder[/\\]responder)\.py';
+      "cloudfox", "msfconsole", "searchsploit", "hashcat", "certipy", "certipy-ad", "bloodhound-python",
+      "sliver-client", "sliver-server", "ligolo-ng", "frpc", "mitm6", "pacu", "roadrecon"]);
+  let AgentBinaries = dynamic(["claude", "codex", "qwen", "kimi", "opencode", "hermes", "gemini", "copilot",
+      "openclaw", "clawdbot", "moltbot", "aider", "cursor-agent", "goose"]);
+  let AgentCommandLine = @'(?i)(@anthropic-ai[/\\]claude-code|@qwen-code[/\\]|@openai[/\\]codex|@google[/\\]gemini-cli|@github[/\\]copilot|@sourcegraph[/\\]amp|@mariozechner[/\\]pi-coding-agent|kimi[-_]cli|opencode-ai|mistral[-_]vibe|openclaw\.mjs|(^"?|[/\\])(claude|codex|qwen|kimi|opencode|gemini|copilot|openclaw|clawdbot|moltbot|aider|cursor-agent|goose)(\.exe|\.cmd|\.js|\.mjs)?"?(\s|$)|--provider cairn|model_provider="cairn"|/tmp/cairn-pi/)';
+  let AutoApproveFlag = @'(--dangerously-skip-permissions|--dangerously-bypass-approvals-and-sandbox|--dangerously-allow-all|\s--yolo\b|\s--auto-approve\b|--approval-mode[\s=]+yolo|\s--allow-all(-tools)?\b|\s--yes-always\b)';
+  let ScriptTool = @'(?i)/(sqlmap|nikto|wpscan|netexec|nxc|crackmapexec|bloodyad|coercer|evil-winrm|msfconsole|dirsearch|enum4linux-ng|pwncat|pwncat-cs|responder|certipy|certipy-ad|bloodhound-python|mitm6|pacu|roadrecon)(\s|$)|[/\\ ]((sqlmap|bloodyad|dirsearch|enum4linux-ng|secretsdump|ntlmrelayx)\.py|nikto\.pl)|(^|[/\\ ])(coercer[/\\]coercer|responder[/\\]responder)\.py';
   let Tools = DeviceProcessEvents
       | where TimeGenerated > ago(1h)
       | extend Tool = replace_string(tolower(FileName), ".exe", "")
@@ -62,5 +66,5 @@ query: |
       FirstTool=min(TimeGenerated), LastTool=max(TimeGenerated), Via=make_set(Via, 5), AgentCmds=make_set(substring(AgentCmd, 0, 300), 5)
       by DeviceName, AccountName
   | extend AutoApprove = tostring(AgentCmds) matches regex AutoApproveFlag, CairnMarker = tostring(AgentCmds) contains "cairn"
-version: 2.1.0
+version: 2.2.0
 kind: Scheduled

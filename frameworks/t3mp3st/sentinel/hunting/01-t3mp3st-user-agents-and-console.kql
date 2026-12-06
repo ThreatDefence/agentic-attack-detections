@@ -1,0 +1,30 @@
+// T3MP3ST red-team harness user agents, console and host activity
+// Agentic attack detections by ThreatDefence (T3MP3ST). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1595.002 (Active Scanning: Vulnerability Scanning), T1190 (Exploit Public-Facing Application), T1059 (Command and Scripting Interpreter)
+// Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting.
+// From T3MP3ST (elder-plinius/T3MP3ST at 29824d56):
+//  - Hard-coded target-side User-Agents: T3MP3ST/1.0 (src/arsenal/index.ts:3155),
+//    Mozilla/5.0 (compatible; T3MP3ST-JS/1.0) (src/arsenal/js-analyze.ts:49),
+//    Mozilla/5.0 (compatible; T3MP3ST-OSINT/1.0) (src/arsenal/social-osint.ts:34).
+//  - Express C2 dashboard on port 3333 under /ui.
+
+let Window = 30d;
+let UAs = dynamic(["T3MP3ST/1.0", "T3MP3ST-JS/1.0", "T3MP3ST-OSINT/1.0"]);
+union isfuzzy=true
+    (CommonSecurityLog | where TimeGenerated > ago(Window)
+        | where RequestClientApplication has_any (UAs) or (DestinationPort == 3333 and RequestURL contains "/ui")
+        | project TimeGenerated, Source="CommonSecurityLog", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),
+            Detail=strcat(RequestClientApplication, " ", RequestURL)),
+    (W3CIISLog | where TimeGenerated > ago(Window) | extend UA=replace_string(csUserAgent, "+", " ") | where UA has_any (UAs)
+        | project TimeGenerated, Source="W3CIISLog", Entity=cIP, Target=csHost, Detail=strcat(UA, " ", csUriStem)),
+    (SigninLogs | where TimeGenerated > ago(Window) | where UserAgent has_any (UAs)
+        | project TimeGenerated, Source="SigninLogs", Entity=IPAddress, Target=AppDisplayName, Detail=strcat(UserAgent, " ", UserPrincipalName)),
+    (AWSCloudTrail | where TimeGenerated > ago(Window) | where UserAgent has_any (UAs)
+        | project TimeGenerated, Source="AWSCloudTrail", Entity=SourceIpAddress, Target=EventSource, Detail=strcat(UserAgent, " ", EventName)),
+    (DeviceProcessEvents | where Timestamp > ago(Window)
+        | where ProcessCommandLine has_any ("T3MP3ST", "t3mp3st") and ProcessCommandLine has_any ("server.ts", "3333", "docker", "node", "bun", "npm")
+        | project TimeGenerated=Timestamp, Source="DeviceProcessEvents", Entity=DeviceName, Target=AccountName,
+            Detail=substring(ProcessCommandLine, 0, 250))
+| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Samples=make_set(Detail, 15)
+    by Source, Entity, Target
+| order by LastSeen desc

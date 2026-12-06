@@ -1,0 +1,27 @@
+// BugTraceAI scanner user agents, reflection/RCE markers and host activity
+// Agentic attack detections by ThreatDefence (BugTraceAI). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1595.002 (Active Scanning: Vulnerability Scanning), T1190 (Exploit Public-Facing Application), T1059 (Command and Scripting Interpreter)
+// Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting.
+// From BugTraceAI (BugTraceAI/BugTraceAI at 016697fb, BugTraceAI-CLI at b96ccccf, BugTraceAI-API at 83876ee4):
+//  - User agents: BugTraceAI/1.0 XSS-Fuzzer, BugTraceAI-AuthProbe/1.2, Mozilla/5.0 (compatible; BugTraceAI-WebBrowsing/1.0).
+//  - Probe markers: bugtraceomni7x9z (reflection), echo BTAIRCE7331 (RCE), HACKED BY BUGTRACEAI (XSS).
+//  - Console/API ports: 6869 (web) and 8000 (scanner API).
+
+let Window = 30d;
+let UAs = dynamic(["BugTraceAI/1.0 XSS-Fuzzer", "BugTraceAI-AuthProbe/", "BugTraceAI-WebBrowsing/"]);
+let Markers = dynamic(["bugtraceomni7x9z", "BTAIRCE7331", "HACKED BY BUGTRACEAI", "HACKED%20BY%20BUGTRACEAI"]);
+union isfuzzy=true
+    (CommonSecurityLog | where TimeGenerated > ago(Window)
+        | where RequestClientApplication has_any (UAs) or RequestURL has_any (Markers)
+        | project TimeGenerated, Source="CommonSecurityLog", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),
+            Detail=strcat(RequestClientApplication, " ", RequestURL)),
+    (W3CIISLog | where TimeGenerated > ago(Window) | extend UA=replace_string(csUserAgent, "+", " ")
+        | where UA has_any (UAs) or csUriQuery has_any (Markers) or csUriStem has_any (Markers)
+        | project TimeGenerated, Source="W3CIISLog", Entity=cIP, Target=csHost, Detail=strcat(UA, " ", csUriStem, "?", csUriQuery)),
+    (DeviceProcessEvents | where Timestamp > ago(Window)
+        | where ProcessCommandLine has_any ("BTAIRCE7331", "bugtrace/api/main.py", "BugTraceAI")
+        | project TimeGenerated=Timestamp, Source="DeviceProcessEvents", Entity=DeviceName, Target=AccountName,
+            Detail=substring(ProcessCommandLine, 0, 250))
+| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Samples=make_set(Detail, 15)
+    by Source, Entity, Target
+| order by LastSeen desc

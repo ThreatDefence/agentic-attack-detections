@@ -1,0 +1,46 @@
+id: bd4c30d6-21f5-5ecf-b3c4-c455f2ef4131
+name: BugTraceAI scanner user agents, reflection markers or command injection probes
+description: |
+  Detects BugTraceAI (BugTraceAI/BugTraceAI at 016697fb, BugTraceAI-CLI at b96ccccf, BugTraceAI-API at 83876ee4)
+  targeting web applications via its hard-coded user agents (BugTraceAI/1.0 XSS-Fuzzer, BugTraceAI-AuthProbe/1.2,
+  BugTraceAI-WebBrowsing/1.0), reflection probe marker (bugtraceomni7x9z), command injection marker (BTAIRCE7331), or
+  XSS payload marker (HACKED BY BUGTRACEAI).
+  Agentic attack detections by ThreatDefence (BugTraceAI): https://github.com/ThreatDefence/agentic-attack-detections
+severity: High
+requiredDataConnectors:
+  - connectorId: CefAma
+    dataTypes: []
+  - connectorId: AzureMonitor(IIS)
+    dataTypes: []
+  - connectorId: MicrosoftThreatProtection
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Reconnaissance
+  - InitialAccess
+  - Execution
+relevantTechniques:
+  - T1595.002
+  - T1190
+  - T1059
+query: |
+  let UAs = dynamic(["BugTraceAI/1.0 XSS-Fuzzer", "BugTraceAI-AuthProbe/", "BugTraceAI-WebBrowsing/"]);
+  let Markers = dynamic(["bugtraceomni7x9z", "BTAIRCE7331", "HACKED BY BUGTRACEAI", "HACKED%20BY%20BUGTRACEAI"]);
+  union isfuzzy=true
+      (CommonSecurityLog | where TimeGenerated > ago(1h)
+          | where RequestClientApplication has_any (UAs) or RequestURL has_any (Markers)
+          | project TimeGenerated, Source="CommonSecurityLog", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),
+              Detail=strcat(RequestClientApplication, " ", RequestURL)),
+      (W3CIISLog | where TimeGenerated > ago(1h) | extend UA=replace_string(csUserAgent, "+", " ")
+          | where UA has_any (UAs) or csUriQuery has_any (Markers) or csUriStem has_any (Markers)
+          | project TimeGenerated, Source="W3CIISLog", Entity=cIP, Target=csHost, Detail=strcat(UA, " ", csUriStem, "?", csUriQuery)),
+      (DeviceProcessEvents | where TimeGenerated > ago(1h)
+          | where ProcessCommandLine has_any ("BTAIRCE7331", "bugtrace/api/main.py", "BugTraceAI")
+          | project TimeGenerated, Source="DeviceProcessEvents", Entity=DeviceName, Target=AccountName,
+              Detail=substring(ProcessCommandLine, 0, 250))
+  | summarize Events=count(), FirstSeen=min(TimeGenerated), Samples=make_set(Detail, 15) by Source, Entity, Target
+version: 1.0.0
+kind: Scheduled

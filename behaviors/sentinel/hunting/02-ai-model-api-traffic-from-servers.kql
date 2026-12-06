@@ -21,7 +21,7 @@ let ChinaModels = dynamic(["api.deepseek.com", "dashscope.aliyuncs.com", "dashsc
     "qianfan.baidubce.com", "api.xiaomimimo.com", "api-inference.modelscope.cn"]);
 let Gateways = dynamic(["openrouter.ai", "api.novita.ai", "zenmux.ai", "api.ofox.ai", "api.together.xyz", "api.groq.com", "api.tensorx.ai"]);
 let Western = dynamic(["api.openai.com", "api.anthropic.com", "generativelanguage.googleapis.com", "api.mistral.ai", "api.x.ai"]);
-let AgentUA = @"^(claude-cli/|codex_exec/|codex_cli_rs/|pi/\d|QwenCode/|KimiCLI/|opencode/)";
+let AgentUA = @"^(claude-cli/|codex_exec/|codex_cli_rs/|pi/\d|QwenCode/|KimiCLI/|opencode/|GeminiCLI/|gemini-cli/|openclaw/|Copilot-CLI/|aider/)";
 CommonSecurityLog
 | where TimeGenerated > ago(Window)
 | extend Host = tolower(coalesce(DestinationHostName, extract(@"https?://([^/:]+)", 1, RequestURL)))
@@ -37,6 +37,6 @@ CommonSecurityLog
 | summarize Requests=count(), Providers=make_set(Provider), Hosts=make_set(Host, 10), Clients=make_set(Client, 10), UAs=make_set(UA, 10),
     FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated) by SourceIP, SourceUserName
 | extend Score = toint(set_has_element(Providers, "Chinese model API")) * 2 + toint(set_has_element(Providers, "model gateway"))
-    + toint(array_length(set_intersect(Clients, dynamic(["claude", "codex", "pi", "QwenCode", "KimiCLI", "opencode"]))) > 0)
+    + toint(array_length(set_intersect(Clients, dynamic(["claude", "codex", "pi", "QwenCode", "KimiCLI", "opencode", "GeminiCLI", "gemini", "openclaw", "Copilot", "aider"]))) > 0)
     + toint(array_length(Hosts) >= 2)
 | order by Score desc, Requests desc

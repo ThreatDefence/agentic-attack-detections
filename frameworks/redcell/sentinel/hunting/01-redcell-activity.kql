@@ -1,0 +1,21 @@
+// REDCELL AI red team platform on a host or network
+// Agentic attack detections by ThreatDefence (REDCELL). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1059.004 (Command and Scripting Interpreter: Unix Shell), T1588.002 (Obtain Capabilities: Tool), T1572 (Protocol Tunneling)
+// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.
+// From REDCELL (martian56/redcell at f6dae370):
+//  - Container images ghcr.io/martian56/redcell-api and ghcr.io/martian56/redcell-kali; env REDCELL_ADMIN_PASSWORD.
+//  - Console endpoint GET /api/v1/auth/first-run; chisel client pivot after foothold.
+
+let Window = 30d;
+union isfuzzy=true
+    (DeviceProcessEvents | where Timestamp > ago(Window)
+        | where ProcessCommandLine has_any ("martian56/redcell-api", "martian56/redcell-kali", "REDCELL_ADMIN_PASSWORD", "redcell_core")
+        | project TimeGenerated=Timestamp, Source="DeviceProcessEvents", Entity=DeviceName, AccountName,
+            Detail=substring(ProcessCommandLine, 0, 250)),
+    (CommonSecurityLog | where TimeGenerated > ago(Window)
+        | where RequestURL contains "/api/v1/auth/first-run"
+        | project TimeGenerated, Source="CommonSecurityLog", Entity=SourceIP, AccountName=SourceUserName,
+            Detail=strcat(DestinationHostName, " ", RequestURL))
+| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Details=make_set(Detail, 15)
+    by Source, Entity, AccountName
+| order by LastSeen desc

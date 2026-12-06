@@ -1,0 +1,35 @@
+id: 782bf54b-cfac-500c-b266-ffb97059fb83
+name: open-kritt vulnerability research agent stack on a host
+description: |
+  Detects open-kritt (Kritt-ai/open-kritt at ab240adc), a self-hosted agentic vulnerability research platform, via its
+  executor-view container and internal user agent (open-kritt-executor-view) or repository markers on monitored hosts.
+  Agentic attack detections by ThreatDefence (open-kritt): https://github.com/ThreatDefence/agentic-attack-detections
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes: []
+  - connectorId: CefAma
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - ResourceDevelopment
+  - Execution
+relevantTechniques:
+  - T1588.002
+  - T1059
+query: |
+  union isfuzzy=true
+      (DeviceProcessEvents | where TimeGenerated > ago(1h)
+          | where ProcessCommandLine has_any ("open-kritt-executor-view", "Kritt-ai/open-kritt")
+          | project TimeGenerated, Source="DeviceProcessEvents", Entity=DeviceName, AccountName,
+              Detail=substring(ProcessCommandLine, 0, 250)),
+      (CommonSecurityLog | where TimeGenerated > ago(1h)
+          | where RequestClientApplication has "open-kritt-executor-view"
+          | project TimeGenerated, Source="CommonSecurityLog", Entity=SourceIP, AccountName=SourceUserName,
+              Detail=strcat(RequestClientApplication, " ", RequestURL))
+  | summarize Events=count(), FirstSeen=min(TimeGenerated), Details=make_set(Detail, 15) by Source, Entity, AccountName
+version: 1.0.0
+kind: Scheduled

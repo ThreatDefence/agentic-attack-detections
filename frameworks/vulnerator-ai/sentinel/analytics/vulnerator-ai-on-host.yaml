@@ -1,0 +1,29 @@
+id: dc5bd32f-9b6d-5932-8161-1065c9577400
+name: Vulnerator AI OODA-loop pentest agent stack on a host
+description: |
+  Detects Vulnerator AI (irraz/vulnerator-ai at 11ea08d4), an OODA-loop penetration testing agent pairing a Hermes Agent
+  brain with Kali and Playwright tools over MCP and Caido proxy, via its container/image names (vulnerator-ai-kali,
+  vulnerator-web) or repository markers on monitored hosts.
+  Agentic attack detections by ThreatDefence (Vulnerator AI): https://github.com/ThreatDefence/agentic-attack-detections
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - ResourceDevelopment
+relevantTechniques:
+  - T1059.004
+  - T1588.002
+query: |
+  DeviceProcessEvents
+  | where TimeGenerated > ago(1h)
+  | where ProcessCommandLine has_any ("vulnerator-ai-kali", "vulnerator-web", "irraz/vulnerator-ai")
+  | summarize Events=count(), Commands=make_set(substring(ProcessCommandLine, 0, 250), 15), FirstSeen=min(TimeGenerated)
+      by DeviceName, AccountName
+version: 1.0.0
+kind: Scheduled

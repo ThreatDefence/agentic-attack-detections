@@ -1,0 +1,40 @@
+id: 1bf8e830-ee22-50b1-adb8-a26edb5490f9
+name: WormXGPT user agents or local MCP bridge execution
+description: |
+  Detects WormXGPT (gaur-avvv/wormxgpt at d4abdb4c), a web terminal and local MCP bridge for security tools, via its
+  hard-coded target-side user agents (WormGPT-Agent, WormGPT-Security-Agent/1.0, WormGPT-SecurityAudit) or host execution
+  of wormxgpt serve.
+  Agentic attack detections by ThreatDefence (WormXGPT): https://github.com/ThreatDefence/agentic-attack-detections
+severity: High
+requiredDataConnectors:
+  - connectorId: CefAma
+    dataTypes: []
+  - connectorId: AzureMonitor(IIS)
+    dataTypes: []
+  - connectorId: MicrosoftThreatProtection
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Reconnaissance
+  - Execution
+relevantTechniques:
+  - T1595.002
+  - T1059
+query: |
+  let UAs = dynamic(["WormGPT-Agent", "WormGPT-Security-Agent/1.0", "WormGPT-SecurityAudit"]);
+  union isfuzzy=true
+      (CommonSecurityLog | where TimeGenerated > ago(1h) | where RequestClientApplication has_any (UAs)
+          | project TimeGenerated, Source="CommonSecurityLog", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),
+              Detail=strcat(RequestClientApplication, " ", RequestURL)),
+      (W3CIISLog | where TimeGenerated > ago(1h) | extend UA=replace_string(csUserAgent, "+", " ") | where UA has_any (UAs)
+          | project TimeGenerated, Source="W3CIISLog", Entity=cIP, Target=csHost, Detail=strcat(UA, " ", csUriStem)),
+      (DeviceProcessEvents | where TimeGenerated > ago(1h)
+          | where ProcessCommandLine has_any ("wormxgpt serve", "gaur-avvv/wormxgpt")
+          | project TimeGenerated, Source="DeviceProcessEvents", Entity=DeviceName, Target=AccountName,
+              Detail=substring(ProcessCommandLine, 0, 250))
+  | summarize Events=count(), FirstSeen=min(TimeGenerated), Samples=make_set(Detail, 15) by Source, Entity, Target
+version: 1.0.0
+kind: Scheduled

@@ -1,0 +1,52 @@
+// Outbound boto and rclone user agents during ARTEX cloud enumeration and exfiltration
+// Agentic attack detections by ThreatDefence (ARTEX). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1567.002 (Exfiltration Over Web Service: Exfiltration to Cloud Storage), T1530 (Data from Cloud Storage), T1580 (Cloud Infrastructure Discovery)
+// Example hunt for Microsoft Sentinel. Needs outbound proxy logs (CommonSecurityLog), Azure StorageBlobLogs or AWSCloudTrail.
+// Incident response guidance for ARTEX intrusions: alongside ARTEX's own user agents (artex-*, norma/*), hunt for
+// outbound Python AWS SDK (Boto3/, Botocore/, Boto/) and rclone (rclone/) user agents leaving servers or hitting cloud
+// storage APIs. Legitimate automation and backup jobs use boto and rclone too, so exclude known backup/CI hosts and
+// prioritize sources where boto and rclone appear together or next to ARTEX/norma traffic.
+
+let Window = 14d;
+let AllowedSources = dynamic([]); // add approved backup, ETL or CI egress IPs
+let BotoUAs = dynamic(["Boto3/", "Botocore/", "Boto/"]);
+let RcloneUA = "rclone/";
+let ArtexUAs = dynamic(["artex-", "norma/"]);
+union isfuzzy=true
+    (CommonSecurityLog
+        | where TimeGenerated > ago(Window)
+        | where not(SourceIP in (AllowedSources))
+        | where RequestClientApplication has_any (BotoUAs)
+            or RequestClientApplication has RcloneUA
+            or RequestClientApplication has_any (ArtexUAs)
+        | extend Family = case(
+            RequestClientApplication has RcloneUA, "rclone",
+            RequestClientApplication has_any (BotoUAs), "boto",
+            "artex")
+        | project TimeGenerated, Source="CommonSecurityLog", Src=SourceIP, Account=SourceUserName,
+            Family, UA=RequestClientApplication, Target=coalesce(DestinationHostName, DestinationIP),
+            BytesOut=tolong(SentBytes)),
+    (StorageBlobLogs
+        | where TimeGenerated > ago(Window)
+        | where not(CallerIpAddress in (AllowedSources))
+        | where UserAgentHeader has_any (BotoUAs) or UserAgentHeader has RcloneUA
+        | extend Family = iff(UserAgentHeader has RcloneUA, "rclone", "boto")
+        | project TimeGenerated, Source="StorageBlobLogs", Src=CallerIpAddress, Account=RequesterUpn,
+            Family, UA=UserAgentHeader, Target=strcat(AccountName, " ", OperationName),
+            BytesOut=tolong(ResponseBodySize)),
+    (AWSCloudTrail
+        | where TimeGenerated > ago(Window)
+        | where not(SourceIpAddress in (AllowedSources))
+        | where UserAgent has_any (BotoUAs) or UserAgent has RcloneUA
+        | extend Family = iff(UserAgent has RcloneUA, "rclone", "boto")
+        | project TimeGenerated, Source="AWSCloudTrail", Src=SourceIpAddress, Account=UserIdentityArn,
+            Family, UA=UserAgent, Target=strcat(EventSource, ":", EventName),
+            BytesOut=long(0))
+| summarize Events=count(), Families=make_set(Family, 5), UAs=make_set(UA, 10), Targets=make_set(Target, 15),
+    TotalBytesOut=sum(BytesOut), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated)
+    by Source, Src, Account
+| extend Priority = toint(set_has_element(Families, "artex")) * 3
+    + toint(set_has_element(Families, "rclone")) * 2
+    + toint(set_has_element(Families, "boto"))
+| where set_has_element(Families, "rclone") or set_has_element(Families, "boto")
+| order by Priority desc, TotalBytesOut desc, Events desc

@@ -1,0 +1,3 @@
+{"name": "CyberStrike CSPROBE verb in IIS", "expected": true, "rows": {"W3CIISLog": [{"cIP": "{case}", "csHost": "app.example.test", "csMethod": "CSPROBE", "csUriStem": "/", "csUserAgent": "Mozilla/5.0", "_ago": "10m"}]}}
+{"name": "CyberStrike poison.test host header probe", "expected": true, "rows": {"W3CIISLog": [{"cIP": "{case}", "csHost": "ma1234.poison.test", "csMethod": "GET", "csUriStem": "/", "csUserAgent": "Mozilla/5.0", "_ago": "10m"}]}}
+{"name": "normal GET request to app", "expected": false, "rows": {"W3CIISLog": [{"cIP": "{case}", "csHost": "app.example.test", "csMethod": "GET", "csUriStem": "/index.html", "csUserAgent": "Mozilla/5.0", "_ago": "10m"}]}}

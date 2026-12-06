@@ -3,7 +3,7 @@
   "contentVersion": "1.0.0.0",
   "metadata": {
     "title": "Agentic attack detections for Microsoft Sentinel: redamon",
-    "description": "0 analytics rules, 3 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
+    "description": "1 analytics rules, 3 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
   },
   "parameters": {
     "workspace": {
@@ -21,6 +21,49 @@
     }
   },
   "resources": [
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "e509be97-0af0-550a-a9f5-b1560f8a2350",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "RedAmon autonomous pentest stack or sandbox tunnel on a host",
+        "description": "A host started RedAmon (samugit83/redamon) containers or scripts (redamon-kali, redamon-agent, redamon-webapp,\nredamon-recon-, redamon-docker-broker, redamon-httpx-, redamon-nuclei-, /opt/mcp_servers/run_servers.py,\n/opt/mcp_servers/tunnel_manager.py, redamon.sh) or opened its reverse-shell tunnel pattern (chisel client with\nR:4444:localhost:4444 or ngrok tcp 4444).\nAgentic attack detections by ThreatDefence (RedAmon): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "High",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let Stack = dynamic([\"redamon-kali\", \"redamon-agent\", \"redamon-webapp\", \"redamon-recon-\", \"redamon-docker-broker\",\n    \"redamon-httpx-\", \"redamon-nuclei-\", \"/opt/mcp_servers/run_servers.py\", \"/opt/mcp_servers/tunnel_manager.py\",\n    \"redamon.sh \"]);\nDeviceProcessEvents\n| where TimeGenerated > ago(1h)\n| where ProcessCommandLine has_any (Stack)\n    or (ProcessCommandLine has \"chisel client\" and ProcessCommandLine has \"R:4444:localhost:4444\")\n    or ProcessCommandLine has \"ngrok tcp 4444\"\n| summarize Events=count(), Commands=make_set(substring(ProcessCommandLine, 0, 250), 15), FirstSeen=min(TimeGenerated)\n    by DeviceName, AccountName",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Execution",
+          "CommandAndControl"
+        ],
+        "techniques": [
+          "T1059",
+          "T1572"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
     {
       "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
       "apiVersion": "2020-08-01",
@@ -128,7 +171,7 @@
   "outputs": {
     "analyticsRules": {
       "type": "int",
-      "value": 0
+      "value": 1
     },
     "huntingQueries": {
       "type": "int",

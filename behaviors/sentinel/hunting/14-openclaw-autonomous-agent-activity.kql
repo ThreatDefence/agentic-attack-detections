@@ -1,0 +1,45 @@
+// OpenClaw autonomous agent deployments, exposed gateways and offensive tool execution
+// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1059 (Command and Scripting Interpreter), T1572 (Protocol Tunneling), T1588.007 (Obtain Capabilities: Artificial Intelligence), T1046 (Network Service Discovery)
+// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.
+// OpenClaw (openclaw/openclaw at 74738eef, formerly ClawdBot and Moltbot) is a self-hosted autonomous AI gateway
+// giving LLMs shell, file system and browser execution bridged to chat platforms. Like Hermes Agent and Agent Zero,
+// a legitimate personal agent becomes a high-impact attack or persistence platform when installed on servers, exposed
+// on its default gateway port (18789) or paired with attack tools and reverse tunnels.
+
+let Window = 30d;
+let OpenClawBins = dynamic(["openclaw", "clawdbot", "moltbot"]);
+let OpenClawCmd = @'(?i)(openclaw\.mjs|[/\\]openclaw(\.exe|\.cmd)?(\s|$)|openclaw\s+(gateway|onboard|dashboard)|clawdbot|moltbot|openclaw\.ai/install\.(sh|ps1))';
+let AttackOrTunnel = dynamic(["nmap", "naabu", "masscan", "nuclei", "sqlmap", "ffuf", "gobuster", "nikto", "hydra",
+    "netexec", "nxc", "kerbrute", "certipy", "msfconsole", "chisel", "ngrok", "cloudflared", "frpc", "sliver-client"]);
+union isfuzzy=true
+    (DeviceProcessEvents
+        | where Timestamp > ago(Window)
+        | where replace_string(tolower(FileName), ".exe", "") in (OpenClawBins)
+            or ProcessCommandLine matches regex OpenClawCmd
+        | project Timestamp, DeviceName, AccountName, Signal="OpenClaw process or installer",
+            Detail=substring(ProcessCommandLine, 0, 250)),
+    (DeviceProcessEvents
+        | where Timestamp > ago(Window)
+        | extend Tool = replace_string(tolower(FileName), ".exe", "")
+        | where Tool in (AttackOrTunnel) or ProcessCommandLine has_any ("trycloudflare.com", "serveo.net", "impacket-")
+        | where replace_string(tolower(InitiatingProcessFileName), ".exe", "") in (OpenClawBins)
+            or replace_string(tolower(InitiatingProcessParentFileName), ".exe", "") in (OpenClawBins)
+            or InitiatingProcessCommandLine matches regex OpenClawCmd
+        | project Timestamp, DeviceName, AccountName, Signal=strcat("OpenClaw spawned ", Tool),
+            Detail=substring(ProcessCommandLine, 0, 250)),
+    (DeviceNetworkEvents
+        | where Timestamp > ago(Window)
+        | where ActionType == "InboundConnectionAccepted" and RemoteIPType != "Loopback" and LocalPort == 18789
+        | project Timestamp, DeviceName, AccountName=InitiatingProcessAccountName,
+            Signal="Exposed OpenClaw gateway (port 18789)",
+            Detail=strcat(RemoteIP, " -> :", LocalPort, " (", InitiatingProcessFileName, ")")),
+    (DeviceFileEvents
+        | where Timestamp > ago(Window)
+        | where FolderPath has_any ("/.openclaw/", @"\.openclaw\", "/.clawdbot/", @"\.clawdbot\", "/.moltbot/", @"\.moltbot\")
+        | summarize Files=make_set(FileName, 10), Timestamp=min(Timestamp) by DeviceName, AccountName=InitiatingProcessAccountName
+        | project Timestamp, DeviceName, AccountName, Signal="OpenClaw configuration or state directory",
+            Detail=tostring(Files))
+| summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(Timestamp), LastSeen=max(Timestamp)
+    by DeviceName, AccountName
+| order by LastSeen desc
