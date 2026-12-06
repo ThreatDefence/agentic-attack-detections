@@ -480,6 +480,8 @@ Pull requests are welcome. The most useful contributions are false-positive repo
 
 Where the project is going is in the [roadmap](ROADMAP.md).
 
+Everyone whose pull request is merged is listed in [CONTRIBUTORS.md](CONTRIBUTORS.md).
+
 ## Getting help
 
 Open an [issue](https://github.com/ThreatDefence/agentic-attack-detections/issues). There are forms for a false positive, a missed detection, a new indicator and a new framework. Describe the shape of the event; never paste customer data. For a security problem in the repository itself, see [SECURITY.md](SECURITY.md).

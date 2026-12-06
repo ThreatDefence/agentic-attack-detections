@@ -5,7 +5,7 @@ description: |
   wrote a Run key named Updater that starts PowerShell, or a host wrote msimg32.dll into the user Templates folder. Unit 42
   saw the Run key and the DLL in AdaptixC2 intrusions. Censys found AdaptixC2 on hosts that also run ARTEX
   consoles, and the Cloud Security Alliance names Storm-3358 using it alongside ARTEX. An operator can change every one of
-  these values, so treat a quiet result as unproven.
+  these values, so a quiet result does not mean the tool is absent.
   Agentic attack detections by ThreatDefence (general intrusion behavior, tools seen beside ARTEX): https://github.com/ThreatDefence/agentic-attack-detections
 severity: High
 requiredDataConnectors:
