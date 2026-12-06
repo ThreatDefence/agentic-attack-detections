@@ -1,0 +1,34 @@
+// Offensive prompt packs and red-team skill libraries installed for coding agents
+// Agentic attack detections by ThreatDefence (Offensive prompt packs). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1588.002 (Obtain Capabilities: Tool), T1588.007 (Obtain Capabilities: Artificial Intelligence)
+// Example hunt for Defender XDR advanced hunting and Microsoft Sentinel. Test and baseline before alerting.
+// Covers Claude-Red (SnailSploit/Claude-Red at 6196ba74), codex-redteam-mode (chAng-L19/codex-redteam-mode),
+// pentest-ai-agents (0xSteph/pentest-ai-agents at e5d7aa02), vibe-pentest (ok-helloworld/vibe-pentest at 0b80fbf1),
+// and RedCat (aels/redcat at 492d4788).
+
+let Window = 30d;
+let PackFolders = dynamic(["/skills/claude-red/", @"\skills\claude-red\", "/.codex/redteam-mode/", @"\.codex\redteam-mode\",
+    "/skills/redteam-boundary-policy/", @"\skills\redteam-boundary-policy\", "/skills/vibe-pentest/", @"\skills\vibe-pentest\",
+    "/vibe-pentest/references/sub_agents/", @"\vibe-pentest\references\sub_agents\", "/skills/redcat/", @"\skills\redcat\"]);
+let PackFiles = dynamic(["redteam-install-manifest.json", "redteam-install-transaction.json", "rewrite_proxy.py",
+    "hook-security-context-hook.py", "redteam_state.py"]);
+let SubagentFiles = dynamic(["_scope-guard.md", "c2-operator.md", "payload-crafter.md", "phishing-operator.md",
+    "evasion-specialist.md", "data-exfiltrator.md", "vuln-analysis-agent.md"]);
+union isfuzzy=true
+    (DeviceFileEvents
+        | where Timestamp > ago(Window)
+        | where FolderPath has_any (PackFolders)
+            or FileName in~ (PackFiles)
+            or (FolderPath has_any ("/skills/", @"\skills\") and FolderPath has_any ("/offensive-", @"\offensive-") and FileName =~ "SKILL.md")
+            or (FolderPath has_any ("/.claude/agents/", @"\.claude\agents\", "/pentest-ai-agents/agents/", @"\pentest-ai-agents\agents\", "/agents/", @"\agents\") and FileName in~ (SubagentFiles))
+        | project Timestamp, DeviceName, AccountName=InitiatingProcessAccountName,
+            Signal="Offensive prompt pack or skill file written", Detail=FolderPath),
+    (DeviceProcessEvents
+        | where Timestamp > ago(Window)
+        | where ProcessCommandLine has_any ("SnailSploit/Claude-Red", "chAng-L19/codex-redteam-mode",
+            "0xSteph/pentest-ai-agents", "ok-helloworld/vibe-pentest", "aels/redcat", "redcat@redcat")
+        | project Timestamp, DeviceName, AccountName,
+            Signal="Offensive prompt pack repository cloned or installed", Detail=substring(ProcessCommandLine, 0, 250))
+| summarize Events=count(), Signals=make_set(Signal, 10), Details=make_set(Detail, 15), FirstSeen=min(Timestamp), LastSeen=max(Timestamp)
+    by DeviceName, AccountName
+| order by LastSeen desc

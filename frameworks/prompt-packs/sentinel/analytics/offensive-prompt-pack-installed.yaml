@@ -1,0 +1,41 @@
+id: d84487c5-f21f-5e21-8861-758e54633e69
+name: Offensive prompt pack or red-team skill library installed for a coding agent
+description: |
+  Detects installation of offensive prompt packs and red-team skill libraries that turn general coding assistants into
+  attack tools: Claude-Red (SnailSploit/Claude-Red at 6196ba74), codex-redteam-mode (chAng-L19/codex-redteam-mode),
+  pentest-ai-agents (0xSteph/pentest-ai-agents at e5d7aa02), vibe-pentest (ok-helloworld/vibe-pentest at 0b80fbf1),
+  and RedCat (aels/redcat at 492d4788).
+  Agentic attack detections by ThreatDefence (Offensive prompt packs): https://github.com/ThreatDefence/agentic-attack-detections
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - ResourceDevelopment
+  - Execution
+relevantTechniques:
+  - T1588.002
+  - T1588.007
+  - T1059
+query: |
+  let PackFolders = dynamic(["/skills/claude-red/", @"\skills\claude-red\", "/.codex/redteam-mode/", @"\.codex\redteam-mode\",
+      "/skills/redteam-boundary-policy/", @"\skills\redteam-boundary-policy\", "/skills/vibe-pentest/", @"\skills\vibe-pentest\",
+      "/vibe-pentest/references/sub_agents/", @"\vibe-pentest\references\sub_agents\", "/skills/redcat/", @"\skills\redcat\"]);
+  let PackFiles = dynamic(["redteam-install-manifest.json", "redteam-install-transaction.json", "rewrite_proxy.py",
+      "hook-security-context-hook.py", "redteam_state.py"]);
+  let SubagentFiles = dynamic(["_scope-guard.md", "c2-operator.md", "payload-crafter.md", "phishing-operator.md",
+      "evasion-specialist.md", "data-exfiltrator.md", "vuln-analysis-agent.md"]);
+  DeviceFileEvents
+  | where TimeGenerated > ago(1h)
+  | where FolderPath has_any (PackFolders)
+      or FileName in~ (PackFiles)
+      or (FolderPath has_any ("/skills/", @"\skills\") and FolderPath has_any ("/offensive-", @"\offensive-") and FileName =~ "SKILL.md")
+      or (FolderPath has_any ("/.claude/agents/", @"\.claude\agents\", "/pentest-ai-agents/agents/", @"\pentest-ai-agents\agents\", "/agents/", @"\agents\") and FileName in~ (SubagentFiles))
+  | summarize Events=count(), Files=make_set(FolderPath, 15), FirstSeen=min(TimeGenerated)
+      by DeviceName, AccountName=InitiatingProcessAccountName
+version: 1.0.0
+kind: Scheduled

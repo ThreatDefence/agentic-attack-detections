@@ -1,0 +1,46 @@
+id: 04a768c9-8b30-5cbb-ad45-f89a1e2a390b
+name: LuaN1aoAgent user agent, CSRF cookie or chisel sandbox tunnel
+description: |
+  Detects LuaN1aoAgent (SanMuzZzZz/LuaN1aoAgent at 19403774) via its hard-coded research user agent
+  (LuaN1aoAgent/0.1 security-research), its console CSRF cookie (luanniao_csrf), or its chisel reverse tunnel
+  (/run/luanniao/chisel.key on port 19090).
+  Agentic attack detections by ThreatDefence (LuaN1aoAgent): https://github.com/ThreatDefence/agentic-attack-detections
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes: []
+  - connectorId: CefAma
+    dataTypes: []
+  - connectorId: AzureMonitor(IIS)
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Reconnaissance
+  - CommandAndControl
+  - Execution
+relevantTechniques:
+  - T1595.002
+  - T1572
+  - T1059
+query: |
+  let UAs = dynamic(["LuaN1aoAgent/0.1"]);
+  union isfuzzy=true
+      (CommonSecurityLog | where TimeGenerated > ago(1h)
+          | where RequestClientApplication has_any (UAs) or RequestCookies contains "luanniao_csrf"
+          | project TimeGenerated, Source="CommonSecurityLog", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),
+              Detail=strcat(RequestClientApplication, " ", RequestURL)),
+      (W3CIISLog | where TimeGenerated > ago(1h) | extend UA=replace_string(csUserAgent, "+", " ")
+          | where UA has_any (UAs) or csCookie contains "luanniao_csrf"
+          | project TimeGenerated, Source="W3CIISLog", Entity=cIP, Target=csHost, Detail=strcat(UA, " ", csUriStem)),
+      (DeviceProcessEvents | where TimeGenerated > ago(1h)
+          | where ProcessCommandLine has "/run/luanniao/chisel.key"
+              or ProcessCommandLine has_any ("LuaN1aoAgent", "luanniao")
+              or (ProcessCommandLine has "chisel server" and ProcessCommandLine has "--reverse" and ProcessCommandLine has "19090")
+          | project TimeGenerated, Source="DeviceProcessEvents", Entity=DeviceName, Target=AccountName,
+              Detail=substring(ProcessCommandLine, 0, 250))
+  | summarize Events=count(), FirstSeen=min(TimeGenerated), Samples=make_set(Detail, 15) by Source, Entity, Target
+version: 1.0.0
+kind: Scheduled

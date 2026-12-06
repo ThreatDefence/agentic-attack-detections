@@ -1,12 +1,12 @@
 {
- "description": "7 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "9 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
    "#ffe9e9",
    "#dc2626"
   ],
-  "maxValue": 4,
+  "maxValue": 6,
   "minValue": 0
  },
  "hideDisabled": false,
@@ -22,6 +22,13 @@
  "showTacticsRow": true,
  "techniques": [
   {
+   "comment": "KQL hunt: LuaN1aoAgent user agents, console cookie and chisel sandbox tunnel; Sentinel analytics: LuaN1aoAgent user agent, CSRF cookie or chisel sandbox tunnel",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1059"
+  },
+  {
    "comment": "Suricata: 3811803 TD LuaN1aoAgent workbench page; Suricata: 3811804 TD LuaN1aoAgent workbench CSRF cookie set; Zeek notice: LuaN1aoAgent::Console_Page",
    "enabled": true,
    "score": 3,
@@ -29,9 +36,16 @@
    "techniqueID": "T1071.001"
   },
   {
-   "comment": "Suricata: 3811801 TD LuaN1aoAgent research tool user agent; Suricata: 3811802 TD LuaN1aoAgent fetch tool browser imitation; Zeek notice: LuaN1aoAgent::Browser_Imitation; Zeek notice: LuaN1aoAgent::User_Agent",
+   "comment": "KQL hunt: LuaN1aoAgent user agents, console cookie and chisel sandbox tunnel; Sentinel analytics: LuaN1aoAgent user agent, CSRF cookie or chisel sandbox tunnel",
    "enabled": true,
-   "score": 4,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1572"
+  },
+  {
+   "comment": "KQL hunt: LuaN1aoAgent user agents, console cookie and chisel sandbox tunnel; Sentinel analytics: LuaN1aoAgent user agent, CSRF cookie or chisel sandbox tunnel; Suricata: 3811801 TD LuaN1aoAgent research tool user agent; Suricata: 3811802 TD LuaN1aoAgent fetch tool browser imitation; Zeek notice: LuaN1aoAgent::Browser_Imitation; Zeek notice: LuaN1aoAgent::User_Agent",
+   "enabled": true,
+   "score": 6,
    "showSubtechniques": true,
    "techniqueID": "T1595.002"
   }

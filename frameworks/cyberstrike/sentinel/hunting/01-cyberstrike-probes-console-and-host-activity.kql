@@ -1,0 +1,44 @@
+// CyberStrike probes, console indicators and host activity
+// Agentic attack detections by ThreatDefence (CyberStrike). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1595.002 (Active Scanning: Vulnerability Scanning), T1190 (Exploit Public-Facing Application), T1059 (Command and Scripting Interpreter)
+// Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting.
+// From CyberStrike (CyberStrikeus/CyberStrike at f5ee67f9; distinct from CyberStrikeAI):
+//  - Target-side probes: HTTP method CSPROBE (verb.ts:28) and Host header ma<nonce>.poison.test (host-header.ts:47).
+//  - Console fingerprints: /cs-theme-preload.js and CORS header x-cyberstrike-directory on port 4096.
+//  - Host/outbound signals: cyberstrike serve/web, HackBrowser profile folders hb2-profile-*, CYBERSTRIKE_OOB_DOMAIN,
+//    User-Agent cyberstrike/<version>, and WebSocket brain service wss://brain.cyberstrike.io/v1/ws.
+
+let Window = 30d;
+union isfuzzy=true
+    (CommonSecurityLog
+        | where TimeGenerated > ago(Window)
+        | where RequestMethod =~ "CSPROBE"
+            or DestinationHostName endswith ".poison.test"
+            or RequestURL contains "/cs-theme-preload.js"
+            or RequestClientApplication matches regex @'(?i)^cyberstrike/\d'
+            or DestinationHostName =~ "brain.cyberstrike.io"
+            or AdditionalExtensions contains "x-cyberstrike-directory"
+        | project TimeGenerated, Source="CommonSecurityLog", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),
+            Detail=strcat(RequestMethod, " ", RequestURL, " ", RequestClientApplication)),
+    (W3CIISLog
+        | where TimeGenerated > ago(Window)
+        | where csMethod =~ "CSPROBE"
+            or csHost endswith ".poison.test"
+            or csUriStem =~ "/cs-theme-preload.js"
+            or csUserAgent matches regex @'(?i)^cyberstrike/\d'
+        | project TimeGenerated, Source="W3CIISLog", Entity=cIP, Target=csHost,
+            Detail=strcat(csMethod, " ", csUriStem, " ", csUserAgent)),
+    (DeviceProcessEvents
+        | where Timestamp > ago(Window)
+        | where ProcessCommandLine matches regex @'(?i)(^|[/\\\s])cyberstrike(\.exe)?\s+(serve|web)\b'
+            or ProcessCommandLine has_any ("hb2-profile-", "CYBERSTRIKE_OOB_DOMAIN", "brain.cyberstrike.io")
+        | project TimeGenerated=Timestamp, Source="DeviceProcessEvents", Entity=DeviceName, Target=AccountName,
+            Detail=substring(ProcessCommandLine, 0, 250)),
+    (DeviceNetworkEvents
+        | where Timestamp > ago(Window)
+        | where RemoteUrl has "brain.cyberstrike.io"
+        | project TimeGenerated=Timestamp, Source="DeviceNetworkEvents", Entity=DeviceName, Target=RemoteUrl,
+            Detail=InitiatingProcessCommandLine)
+| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Samples=make_set(Detail, 15)
+    by Source, Entity, Target
+| order by LastSeen desc

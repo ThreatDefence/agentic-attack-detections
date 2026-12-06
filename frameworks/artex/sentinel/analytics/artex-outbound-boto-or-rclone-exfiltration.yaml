@@ -1,0 +1,61 @@
+id: 5822b667-9c2d-540d-b532-07ebdb51fb6c
+name: ARTEX post-exploitation outbound rclone or correlated boto user agents
+description: |
+  Detects outbound rclone user agents (rclone/) across proxy, Azure Storage and AWS CloudTrail logs, or outbound Python
+  AWS SDK user agents (Boto3/, Botocore/, Boto/) from a source that also emits rclone/ or ARTEX/norma user agents within
+  the same hour. Incident response telemetry from ARTEX intrusions shows operators using rclone and boto clients for
+  cloud enumeration and data staging/exfiltration. Baseline approved backup hosts before enabling.
+  Agentic attack detections by ThreatDefence (ARTEX): https://github.com/ThreatDefence/agentic-attack-detections
+severity: Medium
+requiredDataConnectors:
+  - connectorId: CefAma
+    dataTypes: []
+  - connectorId: AzureMonitor(StorageBlobLogs)
+    dataTypes: []
+  - connectorId: AWS
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Collection
+  - Exfiltration
+  - Discovery
+relevantTechniques:
+  - T1530
+  - T1567.002
+  - T1580
+query: |
+  let BotoUAs = dynamic(["Boto3/", "Botocore/", "Boto/"]);
+  let RcloneUA = "rclone/";
+  let ArtexUAs = dynamic(["artex-", "norma/"]);
+  let ProxyEvents = CommonSecurityLog
+      | where TimeGenerated > ago(1h)
+      | where RequestClientApplication has_any (BotoUAs)
+          or RequestClientApplication has RcloneUA
+          or RequestClientApplication has_any (ArtexUAs)
+      | extend Tool = case(
+          RequestClientApplication has RcloneUA, "rclone",
+          RequestClientApplication has_any (BotoUAs), "boto",
+          "artex")
+      | summarize Events=count(), Tools=make_set(Tool, 5), UAs=make_set(RequestClientApplication, 10),
+          Destinations=make_set(coalesce(DestinationHostName, DestinationIP), 15), FirstSeen=min(TimeGenerated)
+          by Source="CommonSecurityLog", Src=SourceIP, Account=SourceUserName
+      | where set_has_element(Tools, "rclone")
+          or (set_has_element(Tools, "boto") and set_has_element(Tools, "artex"));
+  let BlobEvents = StorageBlobLogs
+      | where TimeGenerated > ago(1h)
+      | where UserAgentHeader has RcloneUA
+      | summarize Events=count(), Tools=make_set("rclone", 5), UAs=make_set(UserAgentHeader, 10),
+          Destinations=make_set(AccountName, 15), FirstSeen=min(TimeGenerated)
+          by Source="StorageBlobLogs", Src=CallerIpAddress, Account=RequesterUpn;
+  let CloudTrailEvents = AWSCloudTrail
+      | where TimeGenerated > ago(1h)
+      | where UserAgent has RcloneUA
+      | summarize Events=count(), Tools=make_set("rclone", 5), UAs=make_set(UserAgent, 10),
+          Destinations=make_set(EventSource, 15), FirstSeen=min(TimeGenerated)
+          by Source="AWSCloudTrail", Src=SourceIpAddress, Account=UserIdentityArn;
+  union isfuzzy=true ProxyEvents, BlobEvents, CloudTrailEvents
+version: 1.0.0
+kind: Scheduled

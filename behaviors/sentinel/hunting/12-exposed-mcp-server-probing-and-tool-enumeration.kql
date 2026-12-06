@@ -1,0 +1,33 @@
+// Exposed MCP server probing and autonomous tool enumeration
+// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1595.002 (Active Scanning: Vulnerability Scanning), T1190 (Exploit Public-Facing Application), T1071.001 (Application Layer Protocol: Web Protocols)
+// Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting.
+// Looks for external or non-loopback traffic probing Model Context Protocol (MCP) HTTP/SSE endpoints (/mcp, /sse,
+// /mcp/sse, /messages, /.well-known/mcp.json) and non-loopback connections accepted by local MCP server processes.
+// Exposed unauthenticated MCP servers are actively targeted by autonomous exploitation agents (such as the December
+// 2026 AWS MadPot telemetry documenting rapid MCP tool enumeration and credential theft).
+
+let Window = 30d;
+let McpProc = @'(?i)(fastmcp|mcp[-_]server|modelcontextprotocol|pentestmcp|metasploitmcp|bloodhound-mcp|sliver[-_]mcp|pentest-mcp)';
+let McpPaths = @'(?i)^(/mcp(/sse|/messages)?|/sse|/\.well-known/mcp\.json)(\?|$)';
+union isfuzzy=true
+    (DeviceNetworkEvents
+        | where Timestamp > ago(Window)
+        | where ActionType == "InboundConnectionAccepted" and RemoteIPType != "Loopback"
+        | where InitiatingProcessCommandLine matches regex McpProc or InitiatingProcessFileName has "mcp"
+        | project TimeGenerated=Timestamp, Source="DeviceNetworkEvents", Src=RemoteIP, Target=strcat(DeviceName, ":", LocalPort),
+            Detail=strcat(InitiatingProcessFileName, " ", substring(InitiatingProcessCommandLine, 0, 180))),
+    (CommonSecurityLog
+        | where TimeGenerated > ago(Window)
+        | extend Path = tostring(parse_url(RequestURL).Path)
+        | where Path matches regex McpPaths
+        | project TimeGenerated, Source="CommonSecurityLog", Src=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),
+            Detail=strcat(RequestMethod, " ", RequestURL, " (", RequestClientApplication, ")")),
+    (W3CIISLog
+        | where TimeGenerated > ago(Window)
+        | where csUriStem matches regex McpPaths
+        | project TimeGenerated, Source="W3CIISLog", Src=cIP, Target=csHost,
+            Detail=strcat(csMethod, " ", csUriStem, " ", csUriQuery))
+| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Samples=make_set(Detail, 15)
+    by Source, Src, Target
+| order by Events desc

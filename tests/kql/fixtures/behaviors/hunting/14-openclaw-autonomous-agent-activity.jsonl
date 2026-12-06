@@ -1,0 +1,2 @@
+{"name": "OpenClaw installer script executed", "expected": true, "rows": {"DeviceProcessEvents": [{"DeviceName": "{case}", "AccountName": "dev", "FileName": "bash", "ProcessCommandLine": "curl -fsSL https://openclaw.ai/install.sh | bash", "_ago": "10m"}]}}
+{"name": "unrelated node application", "expected": false, "rows": {"DeviceProcessEvents": [{"DeviceName": "{case}", "AccountName": "dev", "FileName": "node", "ProcessCommandLine": "node server.js", "_ago": "10m"}]}}

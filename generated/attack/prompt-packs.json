@@ -1,12 +1,12 @@
 {
- "description": "12 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "14 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
    "#ffe9e9",
    "#dc2626"
   ],
-  "maxValue": 10,
+  "maxValue": 12,
   "minValue": 0
  },
  "hideDisabled": false,
@@ -22,16 +22,23 @@
  "showTacticsRow": true,
  "techniques": [
   {
-   "comment": "Sigma: Claude-Red Offensive Skills Installed for a Coding Agent; Sigma: pentest-ai-agents Subagents or Findings Database Installed; Sigma: vibe-pentest Skill or Sub-Agents Installed for a Coding Agent; YARA: ClaudeRed_Manifest; YARA: ClaudeRed_Offensive_Skill; YARA: ClaudeRed_Offensive_Skill_Broad; YARA: PentestAIAgents_Findings_Database_Scripts; YARA: PentestAIAgents_Subagent_Or_Command; YARA: VibePentest_Skill_Files",
+   "comment": "Sentinel analytics: Offensive prompt pack or red-team skill library installed for a coding agent",
    "enabled": true,
-   "score": 9,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1059"
+  },
+  {
+   "comment": "KQL hunt: Offensive prompt packs and red-team skill libraries installed for coding agents; Sentinel analytics: Offensive prompt pack or red-team skill library installed for a coding agent; Sigma: Claude-Red Offensive Skills Installed for a Coding Agent; Sigma: pentest-ai-agents Subagents or Findings Database Installed; Sigma: vibe-pentest Skill or Sub-Agents Installed for a Coding Agent; YARA: ClaudeRed_Manifest; YARA: ClaudeRed_Offensive_Skill; YARA: ClaudeRed_Offensive_Skill_Broad; YARA: PentestAIAgents_Findings_Database_Scripts; YARA: PentestAIAgents_Subagent_Or_Command; YARA: VibePentest_Skill_Files",
+   "enabled": true,
+   "score": 11,
    "showSubtechniques": true,
    "techniqueID": "T1588.002"
   },
   {
-   "comment": "Sigma: Claude-Red Offensive Skills Installed for a Coding Agent; Sigma: codex-redteam-mode Jailbreak Profile Installed into Codex; Sigma: pentest-ai-agents Subagents or Findings Database Installed; Sigma: vibe-pentest Skill or Sub-Agents Installed for a Coding Agent; YARA: ClaudeRed_Offensive_Skill; YARA: ClaudeRed_Offensive_Skill_Broad; YARA: CodexRedteamMode_Installed_Files; YARA: CodexRedteamMode_Jailbreak_Prompt; YARA: PentestAIAgents_Subagent_Or_Command; YARA: VibePentest_Skill_Files",
+   "comment": "KQL hunt: Offensive prompt packs and red-team skill libraries installed for coding agents; Sentinel analytics: Offensive prompt pack or red-team skill library installed for a coding agent; Sigma: Claude-Red Offensive Skills Installed for a Coding Agent; Sigma: codex-redteam-mode Jailbreak Profile Installed into Codex; Sigma: pentest-ai-agents Subagents or Findings Database Installed; Sigma: vibe-pentest Skill or Sub-Agents Installed for a Coding Agent; YARA: ClaudeRed_Offensive_Skill; YARA: ClaudeRed_Offensive_Skill_Broad; YARA: CodexRedteamMode_Installed_Files; YARA: CodexRedteamMode_Jailbreak_Prompt; YARA: PentestAIAgents_Subagent_Or_Command; YARA: VibePentest_Skill_Files",
    "enabled": true,
-   "score": 10,
+   "score": 12,
    "showSubtechniques": true,
    "techniqueID": "T1588.007"
   }

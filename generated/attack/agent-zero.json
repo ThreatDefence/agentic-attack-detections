@@ -1,5 +1,5 @@
 {
- "description": "7 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "8 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -29,6 +29,13 @@
    "techniqueID": "T1059"
   },
   {
+   "comment": "Sentinel analytics: Agent Zero container, UI or hacker profile activity on a host",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1059.004"
+  },
+  {
    "comment": "KQL hunt: Indicator sweep with the agentic watchlist",
    "enabled": true,
    "score": 1,
@@ -43,9 +50,9 @@
    "techniqueID": "T1071.001"
   },
   {
-   "comment": "KQL hunt: Agent Zero on a host you monitor, attack tools on that host, or its UI exposed through a tunnel",
+   "comment": "KQL hunt: Agent Zero on a host you monitor, attack tools on that host, or its UI exposed through a tunnel; Sentinel analytics: Agent Zero container, UI or hacker profile activity on a host",
    "enabled": true,
-   "score": 1,
+   "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1572"
   },

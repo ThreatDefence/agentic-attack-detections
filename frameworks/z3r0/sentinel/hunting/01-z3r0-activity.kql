@@ -1,0 +1,25 @@
+// Z3r0 red team workbench proxy check and host artifacts
+// Agentic attack detections by ThreatDefence (Z3r0). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1071.001 (Application Layer Protocol: Web Protocols), T1588.002 (Obtain Capabilities: Tool)
+// Example hunt for Microsoft Sentinel and Defender XDR. Test and baseline before alerting.
+// From Z3r0 (yv1ing/Z3r0 at 659be635):
+//  - Egress proxy health check: User-Agent Z3r0-Proxy-Test/1.0 to https://www.gstatic.com/generate_204.
+//  - Workspace configuration: .z3r0/config.json; console listens on port 8000.
+
+let Window = 30d;
+union isfuzzy=true
+    (CommonSecurityLog | where TimeGenerated > ago(Window)
+        | where RequestClientApplication has "Z3r0-Proxy-Test/1.0"
+        | project TimeGenerated, Source="CommonSecurityLog", Entity=SourceIP, AccountName=SourceUserName,
+            Detail=strcat(RequestClientApplication, " -> ", RequestURL)),
+    (DeviceFileEvents | where Timestamp > ago(Window)
+        | where FolderPath has_any ("/.z3r0/config.json", @"\.z3r0\config.json")
+        | project TimeGenerated=Timestamp, Source="DeviceFileEvents", Entity=DeviceName, AccountName=InitiatingProcessAccountName,
+            Detail=FolderPath),
+    (DeviceProcessEvents | where Timestamp > ago(Window)
+        | where ProcessCommandLine has_any ("yv1ing/Z3r0", "Z3r0-Proxy-Test")
+        | project TimeGenerated=Timestamp, Source="DeviceProcessEvents", Entity=DeviceName, AccountName,
+            Detail=substring(ProcessCommandLine, 0, 250))
+| summarize Events=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Details=make_set(Detail, 15)
+    by Source, Entity, AccountName
+| order by LastSeen desc

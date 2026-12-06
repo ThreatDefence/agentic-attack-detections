@@ -1,0 +1,2 @@
+{"name": "BugTraceAI reflection marker in IIS query string", "expected": true, "rows": {"W3CIISLog": [{"cIP": "{case}", "csHost": "app.example.test", "csMethod": "GET", "csUriStem": "/search", "csUriQuery": "q=bugtraceomni7x9z", "csUserAgent": "Mozilla/5.0", "_ago": "10m"}]}}
+{"name": "normal search query in IIS", "expected": false, "rows": {"W3CIISLog": [{"cIP": "{case}", "csHost": "app.example.test", "csMethod": "GET", "csUriStem": "/search", "csUriQuery": "q=docs", "csUserAgent": "Mozilla/5.0", "_ago": "10m"}]}}

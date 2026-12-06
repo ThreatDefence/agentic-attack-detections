@@ -1,0 +1,57 @@
+id: 0fd7ab4c-14e2-5be4-8887-ff184a4c1ef6
+name: CyberStrike offensive harness probes, console or host activity
+description: |
+  Detects CyberStrike (CyberStrikeus/CyberStrike at f5ee67f9, distinct from CyberStrikeAI) via its code-level signals:
+  HTTP verb CSPROBE, Host header probes ending in .poison.test, requests for /cs-theme-preload.js, user agent
+  cyberstrike/<version>, connections to brain.cyberstrike.io, or host processes running cyberstrike serve/web or
+  creating HackBrowser profile folders (hb2-profile-).
+  Agentic attack detections by ThreatDefence (CyberStrike): https://github.com/ThreatDefence/agentic-attack-detections
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes: []
+  - connectorId: CefAma
+    dataTypes: []
+  - connectorId: AzureMonitor(IIS)
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Reconnaissance
+  - InitialAccess
+  - Execution
+relevantTechniques:
+  - T1595.002
+  - T1190
+  - T1059
+query: |
+  let ProxyEvents = CommonSecurityLog
+      | where TimeGenerated > ago(1h)
+      | where RequestMethod =~ "CSPROBE"
+          or DestinationHostName endswith ".poison.test"
+          or RequestURL contains "/cs-theme-preload.js"
+          or RequestClientApplication matches regex @'(?i)^cyberstrike/\d'
+          or DestinationHostName =~ "brain.cyberstrike.io"
+          or AdditionalExtensions contains "x-cyberstrike-directory"
+      | project TimeGenerated, Source="CommonSecurityLog", Entity=SourceIP, Target=coalesce(DestinationHostName, DestinationIP),
+          Detail=strcat(RequestMethod, " ", RequestURL, " ", RequestClientApplication);
+  let WebEvents = W3CIISLog
+      | where TimeGenerated > ago(1h)
+      | where csMethod =~ "CSPROBE"
+          or csHost endswith ".poison.test"
+          or csUriStem =~ "/cs-theme-preload.js"
+          or csUserAgent matches regex @'(?i)^cyberstrike/\d'
+      | project TimeGenerated, Source="W3CIISLog", Entity=cIP, Target=csHost,
+          Detail=strcat(csMethod, " ", csUriStem, " ", csUserAgent);
+  let HostProc = DeviceProcessEvents
+      | where TimeGenerated > ago(1h)
+      | where ProcessCommandLine matches regex @'(?i)(^|[/\\\s])cyberstrike(\.exe)?\s+(serve|web)\b'
+          or ProcessCommandLine has_any ("hb2-profile-", "CYBERSTRIKE_OOB_DOMAIN", "brain.cyberstrike.io")
+      | project TimeGenerated, Source="DeviceProcessEvents", Entity=DeviceName, Target=AccountName,
+          Detail=substring(ProcessCommandLine, 0, 250);
+  union isfuzzy=true ProxyEvents, WebEvents, HostProc
+  | summarize Events=count(), FirstSeen=min(TimeGenerated), Samples=make_set(Detail, 15) by Source, Entity, Target
+version: 1.0.0
+kind: Scheduled

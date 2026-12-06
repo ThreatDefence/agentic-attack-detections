@@ -1,0 +1,40 @@
+id: 8c777729-f458-5ad7-b5ea-7bdf35936666
+name: Z3r0 red team workbench proxy check or workspace on a host
+description: |
+  Detects Z3r0 (yv1ing/Z3r0 at 659be635), a red team agent workbench with an egress proxy pool, via its hard-coded
+  egress proxy test user agent (Z3r0-Proxy-Test/1.0) in proxy logs or its workspace configuration (.z3r0/config.json)
+  on monitored hosts.
+  Agentic attack detections by ThreatDefence (Z3r0): https://github.com/ThreatDefence/agentic-attack-detections
+severity: Medium
+requiredDataConnectors:
+  - connectorId: CefAma
+    dataTypes: []
+  - connectorId: MicrosoftThreatProtection
+    dataTypes: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CommandAndControl
+  - ResourceDevelopment
+relevantTechniques:
+  - T1071.001
+  - T1588.002
+query: |
+  union isfuzzy=true
+      (CommonSecurityLog | where TimeGenerated > ago(1h)
+          | where RequestClientApplication has "Z3r0-Proxy-Test/1.0"
+          | project TimeGenerated, Source="CommonSecurityLog", Entity=SourceIP, AccountName=SourceUserName,
+              Detail=strcat(RequestClientApplication, " -> ", RequestURL)),
+      (DeviceFileEvents | where TimeGenerated > ago(1h)
+          | where FolderPath has_any ("/.z3r0/config.json", @"\.z3r0\config.json")
+          | project TimeGenerated, Source="DeviceFileEvents", Entity=DeviceName, AccountName=InitiatingProcessAccountName,
+              Detail=FolderPath),
+      (DeviceProcessEvents | where TimeGenerated > ago(1h)
+          | where ProcessCommandLine has_any ("yv1ing/Z3r0", "Z3r0-Proxy-Test")
+          | project TimeGenerated, Source="DeviceProcessEvents", Entity=DeviceName, AccountName,
+              Detail=substring(ProcessCommandLine, 0, 250))
+  | summarize Events=count(), FirstSeen=min(TimeGenerated), Details=make_set(Detail, 15) by Source, Entity, AccountName
+version: 1.0.0
+kind: Scheduled

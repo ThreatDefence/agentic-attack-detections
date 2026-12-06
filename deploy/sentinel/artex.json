@@ -3,7 +3,7 @@
   "contentVersion": "1.0.0.0",
   "metadata": {
     "title": "Agentic attack detections for Microsoft Sentinel: artex",
-    "description": "3 analytics rules, 15 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
+    "description": "4 analytics rules, 16 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
   },
   "parameters": {
     "workspace": {
@@ -89,6 +89,51 @@
         "techniques": [
           "T1592",
           "T1595"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "5822b667-9c2d-540d-b532-07ebdb51fb6c",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "ARTEX post-exploitation outbound rclone or correlated boto user agents",
+        "description": "Detects outbound rclone user agents (rclone/) across proxy, Azure Storage and AWS CloudTrail logs, or outbound Python\nAWS SDK user agents (Boto3/, Botocore/, Boto/) from a source that also emits rclone/ or ARTEX/norma user agents within\nthe same hour. Incident response telemetry from ARTEX intrusions shows operators using rclone and boto clients for\ncloud enumeration and data staging/exfiltration. Baseline approved backup hosts before enabling.\nAgentic attack detections by ThreatDefence (ARTEX): https://github.com/ThreatDefence/agentic-attack-detections",
+        "severity": "Medium",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let BotoUAs = dynamic([\"Boto3/\", \"Botocore/\", \"Boto/\"]);\nlet RcloneUA = \"rclone/\";\nlet ArtexUAs = dynamic([\"artex-\", \"norma/\"]);\nlet ProxyEvents = CommonSecurityLog\n    | where TimeGenerated > ago(1h)\n    | where RequestClientApplication has_any (BotoUAs)\n        or RequestClientApplication has RcloneUA\n        or RequestClientApplication has_any (ArtexUAs)\n    | extend Tool = case(\n        RequestClientApplication has RcloneUA, \"rclone\",\n        RequestClientApplication has_any (BotoUAs), \"boto\",\n        \"artex\")\n    | summarize Events=count(), Tools=make_set(Tool, 5), UAs=make_set(RequestClientApplication, 10),\n        Destinations=make_set(coalesce(DestinationHostName, DestinationIP), 15), FirstSeen=min(TimeGenerated)\n        by Source=\"CommonSecurityLog\", Src=SourceIP, Account=SourceUserName\n    | where set_has_element(Tools, \"rclone\")\n        or (set_has_element(Tools, \"boto\") and set_has_element(Tools, \"artex\"));\nlet BlobEvents = StorageBlobLogs\n    | where TimeGenerated > ago(1h)\n    | where UserAgentHeader has RcloneUA\n    | summarize Events=count(), Tools=make_set(\"rclone\", 5), UAs=make_set(UserAgentHeader, 10),\n        Destinations=make_set(AccountName, 15), FirstSeen=min(TimeGenerated)\n        by Source=\"StorageBlobLogs\", Src=CallerIpAddress, Account=RequesterUpn;\nlet CloudTrailEvents = AWSCloudTrail\n    | where TimeGenerated > ago(1h)\n    | where UserAgent has RcloneUA\n    | summarize Events=count(), Tools=make_set(\"rclone\", 5), UAs=make_set(UserAgent, 10),\n        Destinations=make_set(EventSource, 15), FirstSeen=min(TimeGenerated)\n        by Source=\"AWSCloudTrail\", Src=SourceIpAddress, Account=UserIdentityArn;\nunion isfuzzy=true ProxyEvents, BlobEvents, CloudTrailEvents",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Collection",
+          "Exfiltration",
+          "Discovery"
+        ],
+        "techniques": [
+          "T1530",
+          "T1567",
+          "T1580"
         ],
         "eventGroupingSettings": {
           "aggregationKind": "SingleAlert"
@@ -586,6 +631,35 @@
       }
     },
     {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/6f7fdf9d-9907-56ca-b961-a733d0d33abb')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "Outbound boto and rclone user agents during ARTEX cloud enumeration and exfiltration (artex)",
+        "query": "// Outbound boto and rclone user agents during ARTEX cloud enumeration and exfiltration\n// Agentic attack detections by ThreatDefence (ARTEX). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1567.002 (Exfiltration Over Web Service: Exfiltration to Cloud Storage), T1530 (Data from Cloud Storage), T1580 (Cloud Infrastructure Discovery)\n// Example hunt for Microsoft Sentinel. Needs outbound proxy logs (CommonSecurityLog), Azure StorageBlobLogs or AWSCloudTrail.\n// Incident response guidance for ARTEX intrusions: alongside ARTEX's own user agents (artex-*, norma/*), hunt for\n// outbound Python AWS SDK (Boto3/, Botocore/, Boto/) and rclone (rclone/) user agents leaving servers or hitting cloud\n// storage APIs. Legitimate automation and backup jobs use boto and rclone too, so exclude known backup/CI hosts and\n// prioritize sources where boto and rclone appear together or next to ARTEX/norma traffic.\n\nlet Window = 14d;\nlet AllowedSources = dynamic([]); // add approved backup, ETL or CI egress IPs\nlet BotoUAs = dynamic([\"Boto3/\", \"Botocore/\", \"Boto/\"]);\nlet RcloneUA = \"rclone/\";\nlet ArtexUAs = dynamic([\"artex-\", \"norma/\"]);\nunion isfuzzy=true\n    (CommonSecurityLog\n        | where TimeGenerated > ago(Window)\n        | where not(SourceIP in (AllowedSources))\n        | where RequestClientApplication has_any (BotoUAs)\n            or RequestClientApplication has RcloneUA\n            or RequestClientApplication has_any (ArtexUAs)\n        | extend Family = case(\n            RequestClientApplication has RcloneUA, \"rclone\",\n            RequestClientApplication has_any (BotoUAs), \"boto\",\n            \"artex\")\n        | project TimeGenerated, Source=\"CommonSecurityLog\", Src=SourceIP, Account=SourceUserName,\n            Family, UA=RequestClientApplication, Target=coalesce(DestinationHostName, DestinationIP),\n            BytesOut=tolong(SentBytes)),\n    (StorageBlobLogs\n        | where TimeGenerated > ago(Window)\n        | where not(CallerIpAddress in (AllowedSources))\n        | where UserAgentHeader has_any (BotoUAs) or UserAgentHeader has RcloneUA\n        | extend Family = iff(UserAgentHeader has RcloneUA, \"rclone\", \"boto\")\n        | project TimeGenerated, Source=\"StorageBlobLogs\", Src=CallerIpAddress, Account=RequesterUpn,\n            Family, UA=UserAgentHeader, Target=strcat(AccountName, \" \", OperationName),\n            BytesOut=tolong(ResponseBodySize)),\n    (AWSCloudTrail\n        | where TimeGenerated > ago(Window)\n        | where not(SourceIpAddress in (AllowedSources))\n        | where UserAgent has_any (BotoUAs) or UserAgent has RcloneUA\n        | extend Family = iff(UserAgent has RcloneUA, \"rclone\", \"boto\")\n        | project TimeGenerated, Source=\"AWSCloudTrail\", Src=SourceIpAddress, Account=UserIdentityArn,\n            Family, UA=UserAgent, Target=strcat(EventSource, \":\", EventName),\n            BytesOut=long(0))\n| summarize Events=count(), Families=make_set(Family, 5), UAs=make_set(UA, 10), Targets=make_set(Target, 15),\n    TotalBytesOut=sum(BytesOut), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated)\n    by Source, Src, Account\n| extend Priority = toint(set_has_element(Families, \"artex\")) * 3\n    + toint(set_has_element(Families, \"rclone\")) * 2\n    + toint(set_has_element(Families, \"boto\"))\n| where set_has_element(Families, \"rclone\") or set_has_element(Families, \"boto\")\n| order by Priority desc, TotalBytesOut desc, Events desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Microsoft Sentinel. Needs outbound proxy logs (CommonSecurityLog), Azure StorageBlobLogs or AWSCloudTrail. Incident response guidance for ARTEX intrusions: alongside ARTEX's own user agents (artex-*, norma/*), hunt for outbound…"
+          },
+          {
+            "name": "tactics",
+            "value": "Collection,Discovery,Exfiltration"
+          },
+          {
+            "name": "techniques",
+            "value": "T1530,T1567,T1580"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/frameworks/artex/sentinel/hunting/32-outbound-boto-and-rclone-user-agents.kql"
+          }
+        ]
+      }
+    },
+    {
       "type": "Microsoft.SecurityInsights/watchlists",
       "apiVersion": "2024-03-01",
       "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
@@ -605,11 +679,11 @@
   "outputs": {
     "analyticsRules": {
       "type": "int",
-      "value": 3
+      "value": 4
     },
     "huntingQueries": {
       "type": "int",
-      "value": 15
+      "value": 16
     },
     "watchlistAlias": {
       "type": "string",

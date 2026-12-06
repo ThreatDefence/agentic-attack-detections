@@ -1,0 +1,2 @@
+{"name": "T3MP3ST-OSINT user agent in IIS", "expected": true, "rows": {"W3CIISLog": [{"cIP": "{case}", "csHost": "app.example.test", "csMethod": "GET", "csUriStem": "/", "csUserAgent": "Mozilla/5.0+(compatible;+T3MP3ST-OSINT/1.0)", "_ago": "10m"}]}}
+{"name": "ordinary browser user agent in IIS", "expected": false, "rows": {"W3CIISLog": [{"cIP": "{case}", "csHost": "app.example.test", "csMethod": "GET", "csUriStem": "/", "csUserAgent": "Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)", "_ago": "10m"}]}}

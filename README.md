@@ -61,17 +61,17 @@ The capture is test traffic written from the framework source code and published
 
 | | KQL hunts | Sentinel analytics | Sigma | Suricata | YARA | Zeek | Indicators |
 |---|---|---|---|---|---|---|---|
-| [ARTEX](frameworks/artex) | 15 | 3 | 16 | 46 | 4 | script, intel | 247 |
+| [ARTEX](frameworks/artex) | 16 | 4 | 16 | 46 | 4 | script, intel | 247 |
 | [Cairn](frameworks/cairn) | 6 | 2 | 3 | 26 | 6 | intel | 73 |
 | [PentAGI](frameworks/pentagi) | 5 | 2 | 3 | 10 | 3 | intel | 39 |
 | [HexStrike](frameworks/hexstrike) | 4 | 2 | 3 | 7 | 3 | script, intel | 22 |
 | [CyberStrikeAI](frameworks/cyberstrikeai) | 5 | 2 | 7 | 11 | 4 | script, intel | 74 |
 | [Strix](frameworks/strix) | 3 | 1 | 3 | 5 | 3 | intel | 49 |
 | [Hermes Agent](frameworks/hermes) | 4 | 2 | 3 | 7 | 4 | intel | 79 |
-| [Agent Zero](frameworks/agent-zero) | 2 | | 1 | 3 | 1 | intel | 8 |
-| [RedAmon](frameworks/redamon) | 3 | | 3 | 10 | 1 | intel | 19 |
-| [Xalgorix](frameworks/xalgorix) | 3 | | 3 | 10 | 1 | intel | 24 |
-| [Pentest Swarm AI](frameworks/pentestswarm) | 3 | | 3 | 11 | 1 | intel | 15 |
+| [Agent Zero](frameworks/agent-zero) | 2 | 1 | 1 | 3 | 1 | intel | 8 |
+| [RedAmon](frameworks/redamon) | 3 | 1 | 3 | 10 | 1 | intel | 19 |
+| [Xalgorix](frameworks/xalgorix) | 3 | 1 | 3 | 10 | 1 | intel | 24 |
+| [Pentest Swarm AI](frameworks/pentestswarm) | 3 | 1 | 3 | 11 | 1 | intel | 15 |
 | [Decepticon](frameworks/decepticon) | 3 | 1 | 6 | 15 | 6 | intel | 31 |
 | [Shannon](frameworks/shannon) | 3 | 1 | 3 | 3 | 5 | intel | 21 |
 | [PentestGPT](frameworks/pentestgpt) | 3 | 1 | 3 | 9 | 3 | intel | 23 |
@@ -80,7 +80,7 @@ The capture is test traffic written from the framework source code and published
 | [HackSynth](frameworks/hacksynth) | 3 | 1 | 4 | 1 | 2 | intel | 10 |
 | [VulnBot](frameworks/vulnbot) | 3 | 1 | 3 | 5 | 2 | intel | 15 |
 | [AutoPT](frameworks/autopt) | 3 | 1 | 4 | 6 | 2 | intel | 8 |
-| [PentestAgent (paper code)](frameworks/pentestagent) | 3 |  | 3 | 3 | 2 | intel | 11 |
+| [PentestAgent (paper code)](frameworks/pentestagent) | 3 | 1 | 3 | 3 | 2 | intel | 11 |
 | [PentestAgent (GH05TCREW)](frameworks/ghostcrew-pentestagent) | 3 | 1 | 3 | 3 | 1 | intel | 10 |
 | [DarkMoon](frameworks/darkmoon) | 4 | 1 | 4 | 12 | 3 | intel | 29 |
 | [NyxStrike](frameworks/nyxstrike) | 3 | 1 | 4 | 17 | 3 | intel | 38 |
@@ -127,16 +127,26 @@ The capture is test traffic written from the framework source code and published
 | [Cochise](frameworks/cochise) | 3 | 1 | 3 | 1 | 3 | intel | 9 |
 | [Deadend CLI](frameworks/deadend-cli) | 3 | 1 | 5 | 8 | 2 | intel | 16 |
 | [Ares](frameworks/ares) | 4 | 1 | 9 | 6 | 6 | intel | 20 |
-| [Offensive prompt packs](frameworks/prompt-packs) |  |  | 4 |  | 8 | intel | 25 |
+| [Offensive prompt packs](frameworks/prompt-packs) | 1 | 1 | 4 |  | 8 | intel | 25 |
 | [exploit_agent](frameworks/exploit-agent) | | | | | 1 | | |
-| [AutoCVE](frameworks/autocve) | | | | 2 | | script | |
-| [LuaN1aoAgent](frameworks/luan1aoagent) | | | | 4 | | script | |
-| [AI agent behaviors](behaviors) | 10 | 4 | 11 | 56 | | package | |
+| [AutoCVE](frameworks/autocve) | 1 | 1 | | 2 | | script | |
+| [LuaN1aoAgent](frameworks/luan1aoagent) | 1 | 1 | | 4 | | script | |
+| [CyberStrike](frameworks/cyberstrike) | 1 | 1 | | | | | |
+| [T3MP3ST](frameworks/t3mp3st) | 1 | 1 | | | | | |
+| [open-kritt](frameworks/open-kritt) | 1 | 1 | | | | | |
+| [AIRecon](frameworks/airecon) | 1 | 1 | | | | | |
+| [Z3r0](frameworks/z3r0) | 1 | 1 | | | | | |
+| [AIDA](frameworks/aida) | 1 | 1 | | | | | |
+| [REDCELL](frameworks/redcell) | 1 | 1 | | | | | |
+| [BugTraceAI](frameworks/bugtraceai) | 1 | 1 | | | | | |
+| [Vulnerator AI](frameworks/vulnerator-ai) | 1 | 1 | | | | | |
+| [WormXGPT](frameworks/wormxgpt) | 1 | 1 | | | | | |
+| [AI agent behaviors](behaviors) | 14 | 8 | 11 | 56 | | package | |
 | [General intrusion](general) | 21 | 6 | 22 | | | | |
 
 Every rule names its MITRE ATT&CK techniques. [docs/attack-coverage.md](docs/attack-coverage.md) lists them per framework with links to the rules, and [`generated/attack/`](generated/attack) has an ATT&CK Navigator layer per framework and one for everything.
 
-The other eleven console-level folders (CyberStrike, Vulnerator AI, AIDA, BugTraceAI, Z3r0, AIRecon, open-kritt, REDCELL, T3MP3ST, WormXGPT, Chufeng Agent Core) have no rules yet: they describe the console and the tool, and their exposure searches are in `exposure/`. Suricata counts are hand-written rules; each framework also has address rules generated from its indicators. Some indicators belong to more than one framework. Every framework is in the [Splunk app](deploy/splunk). ARTEX also has Elastic rules and ES\|QL queries, and an osquery pack.
+Chufeng Agent Core (no public source code) has no rules yet: its folder describes the console and its exposure search is in `exposure/`. Suricata counts are hand-written rules; each framework also has address rules generated from its indicators. Some indicators belong to more than one framework. Every framework is in the [Splunk app](deploy/splunk). ARTEX also has Elastic rules and ES\|QL queries, and an osquery pack.
 
 ## Frameworks
 
@@ -292,7 +302,11 @@ The addresses, with the port and the fingerprint that found each one, are in [`e
 
 | Behavior | Rules |
 |---|---|
-| An attack tool started under an AI agent CLI (Claude Code, Qwen Code, Kimi CLI, Codex, opencode, Hermes, Cairn's workers), found from the process tree | KQL hunt, Sentinel analytics rule, Sigma |
+| An attack tool started under an AI agent CLI (Claude Code, Qwen Code, Kimi CLI, Codex, opencode, Hermes, Gemini CLI, GitHub Copilot CLI, OpenClaw, Aider, Cursor Agent CLI, Goose, Sourcegraph Amp, Mistral Vibe, Cairn's Pi workers), found from the process tree | KQL hunt, Sentinel analytics rule, Sigma |
+| Offensive MCP servers (MetasploitMCP, BloodHound-MCP-AI, pentest-mcp, pentestMCP, autopentest-ai, sliver-mcp, kali_mcp) or any MCP server spawning attack tools | KQL hunt, Sentinel analytics rule |
+| Exposed MCP servers reached from outside loopback or external probing of `/mcp`, `/sse` and `/.well-known/mcp.json` | KQL hunt, Sentinel analytics rule |
+| AI agent and MCP configuration tampering (`.mcp.json`, `.claude/settings.json`, `.cursor/mcp.json`, `.gemini/settings.json`, `.openclaw/openclaw.json`), suspicious `mcp-remote` command injection, and offensive plugins such as RedCat | KQL hunt, Sentinel analytics rule |
+| OpenClaw (formerly ClawdBot/Moltbot) autonomous gateway exposed on port 18789 or driving attack tools and reverse tunnels | KQL hunt, Sentinel analytics rule |
 | Servers calling AI model APIs: Chinese models (DeepSeek, Qwen, GLM, Kimi, MiniMax, Doubao), gateways such as OpenRouter, and Western APIs | KQL hunt, Sigma, Zeek |
 | An AI agent's page reader on your application next to attack traffic from the same address | KQL hunt, Sigma, Suricata, Zeek |
 | An attack agent proving it can write to a container registry: a push to a repository named after the agent (`artex-i<id>`, `hermes-h<id>-writecheck`, `csai-push-probe`) or after a write test | Sigma, Suricata |

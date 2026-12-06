@@ -1,12 +1,12 @@
 {
- "description": "98 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "106 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
    "#ffe9e9",
    "#dc2626"
   ],
-  "maxValue": 36,
+  "maxValue": 38,
   "minValue": 0
  },
  "hideDisabled": false,
@@ -50,18 +50,32 @@
    "techniqueID": "T1036.012"
   },
   {
-   "comment": "KQL hunt: An AI agent driving attack tools; Sentinel analytics: AI agent CLI starts attack tools; Sigma: AI Agent CLI Starts an Attack Tool; Suricata: 3801080 TD Scan from an inside host, 50 refused connections in 10 seconds",
+   "comment": "KQL hunt: An AI agent driving attack tools; KQL hunt: Offensive MCP servers and MCP-driven C2 or attack tool bridges on endpoints; KQL hunt: OpenClaw autonomous agent deployments, exposed gateways and offensive tool execution; Sentinel analytics: AI agent CLI starts attack tools; Sentinel analytics: Offensive MCP server or MCP-driven attack tool execution; Sentinel analytics: OpenClaw autonomous agent gateway exposed or driving attack tools; Sigma: AI Agent CLI Starts an Attack Tool; Suricata: 3801080 TD Scan from an inside host, 50 refused connections in 10 seconds",
    "enabled": true,
-   "score": 4,
+   "score": 8,
    "showSubtechniques": true,
    "techniqueID": "T1046"
   },
   {
-   "comment": "KQL hunt: An AI agent driving attack tools; Sentinel analytics: AI agent CLI starts attack tools; Sigma: AI Agent CLI Starts an Attack Tool; Suricata: 3801045 TD MCP tools/call for an attack tool; Zeek notice: AgenticBehaviors::MCP_Attack_Tool_Called",
+   "comment": "KQL hunt: AI agent configuration tampering, mcp-remote command injection and offensive coding-agent plugins; KQL hunt: An AI agent driving attack tools; KQL hunt: OpenClaw autonomous agent deployments, exposed gateways and offensive tool execution; Sentinel analytics: AI agent CLI starts attack tools; Sentinel analytics: AI agent or MCP configuration tampering and offensive plugin execution; Sentinel analytics: Exposed MCP server probed or reached from outside loopback; Sentinel analytics: OpenClaw autonomous agent gateway exposed or driving attack tools; Sigma: AI Agent CLI Starts an Attack Tool; Suricata: 3801045 TD MCP tools/call for an attack tool; Zeek notice: AgenticBehaviors::MCP_Attack_Tool_Called",
    "enabled": true,
-   "score": 5,
+   "score": 10,
    "showSubtechniques": true,
    "techniqueID": "T1059"
+  },
+  {
+   "comment": "KQL hunt: Offensive MCP servers and MCP-driven C2 or attack tool bridges on endpoints; Sentinel analytics: Offensive MCP server or MCP-driven attack tool execution",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1059.004"
+  },
+  {
+   "comment": "KQL hunt: Offensive MCP servers and MCP-driven C2 or attack tool bridges on endpoints; Sentinel analytics: Offensive MCP server or MCP-driven attack tool execution",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1059.006"
   },
   {
    "comment": "Zeek notice: AgenticBehaviors::Callback_To_Prober",
@@ -71,9 +85,9 @@
    "techniqueID": "T1071"
   },
   {
-   "comment": "KQL hunt: AI model API traffic from servers: an agentic attack tool running on your infrastructure; Sigma: AI Agent Client Calling a Chinese Model API or Model Gateway; Suricata: 3801043 TD Basic auth realm naming an agentic attack framework; Suricata: 3801044 TD MCP server listing attack tools (a scanner and an exploitation or credential tool in one tools/list answer); Suricata: 3801045 TD MCP tools/call for an attack tool; Suricata: 3804010 TD X-Implant-Token request header leaving a host (CyberStrikeAI and NeuroSploit implants); Suricata: 3804013 TD Truncated Chrome user agent leaving your network (CyberStrikeAI implant default, also AutoPT and PentestAgent GH05TCREW); Zeek notice: AgenticBehaviors::Agent_Console_Realm; Zeek notice: AgenticBehaviors::MCP_Attack_Tool_Called; Zeek notice: AgenticBehaviors::MCP_Attack_Tools_Listed; Zeek notice: AgenticBehaviors::Model_API_From_Server",
+   "comment": "KQL hunt: AI model API traffic from servers: an agentic attack tool running on your infrastructure; KQL hunt: Exposed MCP server probing and autonomous tool enumeration; Sigma: AI Agent Client Calling a Chinese Model API or Model Gateway; Suricata: 3801043 TD Basic auth realm naming an agentic attack framework; Suricata: 3801044 TD MCP server listing attack tools (a scanner and an exploitation or credential tool in one tools/list answer); Suricata: 3801045 TD MCP tools/call for an attack tool; Suricata: 3804010 TD X-Implant-Token request header leaving a host (CyberStrikeAI and NeuroSploit implants); Suricata: 3804013 TD Truncated Chrome user agent leaving your network (CyberStrikeAI implant default, also AutoPT and PentestAgent GH05TCREW); Zeek notice: AgenticBehaviors::Agent_Console_Realm; Zeek notice: AgenticBehaviors::MCP_Attack_Tool_Called; Zeek notice: AgenticBehaviors::MCP_Attack_Tools_Listed; Zeek notice: AgenticBehaviors::Model_API_From_Server",
    "enabled": true,
-   "score": 11,
+   "score": 12,
    "showSubtechniques": true,
    "techniqueID": "T1071.001"
   },
@@ -134,11 +148,18 @@
    "techniqueID": "T1110.003"
   },
   {
-   "comment": "KQL hunt: An AI agent's page reader on your application, next to attack traffic from the same source; Sigma: Attack Agent Write Test on a Container Registry; Suricata: 3801040 TD WSUS admin or sync web service requested from external address; Suricata: 3801050 TD Out-of-band testing domain lookup (oast.fun); Suricata: 3801051 TD Out-of-band testing domain lookup (oast.pro); Suricata: 3801052 TD Out-of-band testing domain lookup (oast.live); Suricata: 3801053 TD Out-of-band testing domain lookup (oast.site); Suricata: 3801054 TD Out-of-band testing domain lookup (oast.online); Suricata: 3801055 TD Out-of-band testing domain lookup (oast.me); Suricata: 3801056 TD Out-of-band testing domain lookup (interact.sh); Suricata: 3801057 TD Out-of-band testing domain lookup (oastify.com); Suricata: 3801058 TD Out-of-band testing domain lookup (burpcollaborator.net); Suricata: 3801059 TD Out-of-band testing domain lookup (dnslog.cn); Suricata: 3801086 TD marker, an outside address sent an HTTP request (never alerts); Suricata: 3801087 TD marker, an outside address sent a TLS ClientHello (never alerts); Suricata: 3801088 TD Web server opened a connection to an address that sent it a request in the last five minutes; Suricata: 3801120 TD marker, file read or path traversal in a request URL (never alerts); Suricata: 3801121 TD marker, file read or path traversal in a request body (never alerts); Suricata: 3801122 TD marker, SQL injection in a request URL (never alerts); Suricata: 3801123 TD marker, SQL injection in a request body (never alerts); Suricata: 3801124 TD marker, server-side request forgery in a request URL (never alerts); Suricata: 3801125 TD marker, server-side request forgery in a request body (never alerts); Suricata: 3801126 TD marker, command injection in a request URL (never alerts); Suricata: 3801127 TD marker, command injection in a request body (never alerts); Suricata: 3801128 TD marker, cross-site scripting in a request URL (never alerts); Suricata: 3801129 TD marker, cross-site scripting in a request body (never alerts); Suricata: 3801130 TD marker, template injection in a request URL (never alerts); Suricata: 3801131 TD marker, template injection in a request body (never alerts); Suricata: 3801132 TD marker, unsigned token in a request URL (never alerts); Suricata: 3801133 TD marker, unsigned token in a request header (never alerts); Suricata: 3801134 TD Three kinds of web attack from one address in a minute; Suricata: 3801135 TD Web server downloaded from a bare address with a command-line tool within two minutes of a web attack; Zeek notice: AgenticBehaviors::AI_Agent_Attacking_Site; Zeek notice: AgenticBehaviors::Callback_To_Prober; Zeek notice: AgenticBehaviors::Out_Of_Band_Lookup; Zeek notice: AgenticBehaviors::WSUS_Admin_From_Internet",
+   "comment": "KQL hunt: An AI agent's page reader on your application, next to attack traffic from the same source; KQL hunt: Exposed MCP server probing and autonomous tool enumeration; Sentinel analytics: Exposed MCP server probed or reached from outside loopback; Sigma: Attack Agent Write Test on a Container Registry; Suricata: 3801040 TD WSUS admin or sync web service requested from external address; Suricata: 3801050 TD Out-of-band testing domain lookup (oast.fun); Suricata: 3801051 TD Out-of-band testing domain lookup (oast.pro); Suricata: 3801052 TD Out-of-band testing domain lookup (oast.live); Suricata: 3801053 TD Out-of-band testing domain lookup (oast.site); Suricata: 3801054 TD Out-of-band testing domain lookup (oast.online); Suricata: 3801055 TD Out-of-band testing domain lookup (oast.me); Suricata: 3801056 TD Out-of-band testing domain lookup (interact.sh); Suricata: 3801057 TD Out-of-band testing domain lookup (oastify.com); Suricata: 3801058 TD Out-of-band testing domain lookup (burpcollaborator.net); Suricata: 3801059 TD Out-of-band testing domain lookup (dnslog.cn); Suricata: 3801086 TD marker, an outside address sent an HTTP request (never alerts); Suricata: 3801087 TD marker, an outside address sent a TLS ClientHello (never alerts); Suricata: 3801088 TD Web server opened a connection to an address that sent it a request in the last five minutes; Suricata: 3801120 TD marker, file read or path traversal in a request URL (never alerts); Suricata: 3801121 TD marker, file read or path traversal in a request body (never alerts); Suricata: 3801122 TD marker, SQL injection in a request URL (never alerts); Suricata: 3801123 TD marker, SQL injection in a request body (never alerts); Suricata: 3801124 TD marker, server-side request forgery in a request URL (never alerts); Suricata: 3801125 TD marker, server-side request forgery in a request body (never alerts); Suricata: 3801126 TD marker, command injection in a request URL (never alerts); Suricata: 3801127 TD marker, command injection in a request body (never alerts); Suricata: 3801128 TD marker, cross-site scripting in a request URL (never alerts); Suricata: 3801129 TD marker, cross-site scripting in a request body (never alerts); Suricata: 3801130 TD marker, template injection in a request URL (never alerts); Suricata: 3801131 TD marker, template injection in a request body (never alerts); Suricata: 3801132 TD marker, unsigned token in a request URL (never alerts); Suricata: 3801133 TD marker, unsigned token in a request header (never alerts); Suricata: 3801134 TD Three kinds of web attack from one address in a minute; Suricata: 3801135 TD Web server downloaded from a bare address with a command-line tool within two minutes of a web attack; Zeek notice: AgenticBehaviors::AI_Agent_Attacking_Site; Zeek notice: AgenticBehaviors::Callback_To_Prober; Zeek notice: AgenticBehaviors::Out_Of_Band_Lookup; Zeek notice: AgenticBehaviors::WSUS_Admin_From_Internet",
    "enabled": true,
-   "score": 36,
+   "score": 38,
    "showSubtechniques": true,
    "techniqueID": "T1190"
+  },
+  {
+   "comment": "KQL hunt: Offensive MCP servers and MCP-driven C2 or attack tool bridges on endpoints; Sentinel analytics: Offensive MCP server or MCP-driven attack tool execution",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1219"
   },
   {
    "comment": "Sigma: Attack Agent Write Test on a Container Registry; Suricata: 3801041 TD Container registry push to a repository named after an attack agent; Suricata: 3801042 TD Container registry push with a write-test repository name",
@@ -153,6 +174,13 @@
    "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1526"
+  },
+  {
+   "comment": "KQL hunt: AI agent configuration tampering, mcp-remote command injection and offensive coding-agent plugins; Sentinel analytics: AI agent or MCP configuration tampering and offensive plugin execution",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1546"
   },
   {
    "comment": "KQL hunt: Probes for AI assistant files, MCP servers and model endpoints on your web servers; Sigma: AI Assistant Credential or MCP Configuration File Requested From a Web Server; Suricata: 3801061 TD AI assistant credential file served by a web server (Claude Code OAuth tokens); Suricata: 3801062 TD MCP client configuration file served by a web server; Zeek notice: AgenticBehaviors::AI_Assistant_File_Served; Zeek notice: AgenticBehaviors::Backup_File_Served",
@@ -176,6 +204,13 @@
    "techniqueID": "T1571"
   },
   {
+   "comment": "KQL hunt: OpenClaw autonomous agent deployments, exposed gateways and offensive tool execution; Sentinel analytics: OpenClaw autonomous agent gateway exposed or driving attack tools",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1572"
+  },
+  {
    "comment": "KQL hunt: AWS credentials used at machine speed from one outside address; KQL hunt: AWS permission testing and the foothold that follows; KQL hunt: Azure capability checks, validate sweeps and Kudu sign-ins; Sentinel analytics: Burst of EC2 DryRun permission tests; Sigma: AWS API Call Denied; Sigma: AWS Access Denied Sweep Across Many APIs; Sigma: Azure Resource Manager Deployment Validate Call; Sigma: Azure Resource Manager Validate Sweep; Sigma: Burst of EC2 DryRun Calls From One Identity; Sigma: EC2 DryRun Permission Test",
    "enabled": true,
    "score": 10,
@@ -183,9 +218,16 @@
    "techniqueID": "T1580"
   },
   {
-   "comment": "KQL hunt: AI model API traffic from servers: an agentic attack tool running on your infrastructure; KQL hunt: An AI agent driving attack tools; Zeek notice: AgenticBehaviors::Model_API_From_Server",
+   "comment": "KQL hunt: Offensive MCP servers and MCP-driven C2 or attack tool bridges on endpoints",
    "enabled": true,
-   "score": 3,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1588.002"
+  },
+  {
+   "comment": "KQL hunt: AI agent configuration tampering, mcp-remote command injection and offensive coding-agent plugins; KQL hunt: AI model API traffic from servers: an agentic attack tool running on your infrastructure; KQL hunt: An AI agent driving attack tools; KQL hunt: OpenClaw autonomous agent deployments, exposed gateways and offensive tool execution; Zeek notice: AgenticBehaviors::Model_API_From_Server",
+   "enabled": true,
+   "score": 5,
    "showSubtechniques": true,
    "techniqueID": "T1588.007"
   },
@@ -204,9 +246,9 @@
    "techniqueID": "T1595.001"
   },
   {
-   "comment": "KQL hunt: An AI agent's page reader on your application, next to attack traffic from the same source; KQL hunt: Probes for AI assistant files, MCP servers and model endpoints on your web servers; KQL hunt: User agent family burst from one source; Suricata: 3801063 TD MCP initialize request from outside (a probe for MCP servers, or a client of one you publish); Suricata: 3801064 TD marker, MCP initialize from outside with no Authorization header (never alerts); Suricata: 3801065 TD MCP server answered an initialize from outside that sent no Authorization header; Suricata: 3801066 TD marker, Ollama model list requested from outside (never alerts); Suricata: 3801067 TD Ollama model list served to an outside address (model server open to the internet); Suricata: 3801068 TD marker, model list requested from outside with no API key header (never alerts); Suricata: 3801069 TD Model list served to an outside client that sent no API key (OpenAI-compatible model server open to the internet); Suricata: 3812601 TD Truncated Chrome user agent of AI pentest agents in a request to your servers (AutoPT page reader, PentestAgent GH05TCREW browser, CyberStrikeAI implant); Zeek notice: AgenticBehaviors::MCP_Server_Open_To_Outside; Zeek notice: AgenticBehaviors::Model_Server_Open_To_Outside; Zeek notice: AgenticBehaviors::Rotating_Proxy_Probing; Zeek notice: AgenticBehaviors::WSUS_Port_From_Internet",
+   "comment": "KQL hunt: An AI agent's page reader on your application, next to attack traffic from the same source; KQL hunt: Exposed MCP server probing and autonomous tool enumeration; KQL hunt: Probes for AI assistant files, MCP servers and model endpoints on your web servers; KQL hunt: User agent family burst from one source; Sentinel analytics: Exposed MCP server probed or reached from outside loopback; Suricata: 3801063 TD MCP initialize request from outside (a probe for MCP servers, or a client of one you publish); Suricata: 3801064 TD marker, MCP initialize from outside with no Authorization header (never alerts); Suricata: 3801065 TD MCP server answered an initialize from outside that sent no Authorization header; Suricata: 3801066 TD marker, Ollama model list requested from outside (never alerts); Suricata: 3801067 TD Ollama model list served to an outside address (model server open to the internet); Suricata: 3801068 TD marker, model list requested from outside with no API key header (never alerts); Suricata: 3801069 TD Model list served to an outside client that sent no API key (OpenAI-compatible model server open to the internet); Suricata: 3812601 TD Truncated Chrome user agent of AI pentest agents in a request to your servers (AutoPT page reader, PentestAgent GH05TCREW browser, CyberStrikeAI implant); Zeek notice: AgenticBehaviors::MCP_Server_Open_To_Outside; Zeek notice: AgenticBehaviors::Model_Server_Open_To_Outside; Zeek notice: AgenticBehaviors::Rotating_Proxy_Probing; Zeek notice: AgenticBehaviors::WSUS_Port_From_Internet",
    "enabled": true,
-   "score": 15,
+   "score": 17,
    "showSubtechniques": true,
    "techniqueID": "T1595.002"
   },

@@ -1,5 +1,5 @@
 {
- "description": "17 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "18 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -22,9 +22,16 @@
  "showTacticsRow": true,
  "techniques": [
   {
-   "comment": "Sigma: Xalgorix Agent on a Host",
+   "comment": "Sentinel analytics: Xalgorix autonomous pentest binary or shell wrapper on a host",
    "enabled": true,
    "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1046"
+  },
+  {
+   "comment": "Sentinel analytics: Xalgorix autonomous pentest binary or shell wrapper on a host; Sigma: Xalgorix Agent on a Host",
+   "enabled": true,
+   "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1059.004"
   },
