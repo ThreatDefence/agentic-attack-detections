@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Convert every Sigma rule in frameworks/*/sigma/, behaviors/sigma/ and general/sigma/ to Splunk SPL, Microsoft Sentinel / Defender KQL and Elastic ES|QL and Lucene.
+"""Convert every Sigma rule in frameworks/*/sigma/, behaviors/sigma/ and general/sigma/ to Splunk SPL, Microsoft Sentinel / Defender KQL,
+Elastic ES|QL and Lucene, and Amazon CloudWatch Logs Insights queries and metric filters (tools/cloudwatch.py).
 
     pip install -r tools/requirements.txt
     python3 tools/convert.py            # writes generated/<backend>/<framework, behaviors or general>/<rule>.txt and generated/SUMMARY.md
@@ -97,6 +98,7 @@ def pipelines():
     from sigma.pipelines.sentinelasim import sentinel_asim_pipeline
     from sigma.pipelines.azuremonitor import azure_monitor_pipeline
     from sigma.pipelines.splunk import splunk_windows_pipeline
+    import cloudwatch as cw
 
     return {
         "splunk": (SplunkBackend, [("splunk_windows", splunk_windows_pipeline()), ("raw fields", None)]),
@@ -105,6 +107,10 @@ def pipelines():
         "azure_monitor": (KustoBackend, [("azure_monitor", azure_monitor_pipeline())]),
         "elastic_esql": (ESQLBackend, [("ecs", ecs()), ("raw fields", None)]),
         "elastic_lucene": (LuceneBackend, [("ecs", ecs()), ("raw fields", None)]),
+        # No pySigma backend exists for CloudWatch; the "pipeline" names the log the rule is mapped to.
+        "cloudwatch_insights": (cw.InsightsBackend, [(t, t) for t in cw.BACKENDS["cloudwatch_insights"]]),
+        "cloudwatch_insights_waf": (cw.InsightsWafBackend, [(t, t) for t in cw.BACKENDS["cloudwatch_insights_waf"]]),
+        "cloudwatch_metric_filter": (cw.MetricFilterBackend, [(t, t) for t in cw.METRIC_FILTER_TARGETS]),
     }
 
 

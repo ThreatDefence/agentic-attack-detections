@@ -59,10 +59,16 @@ jobs:
         run: python tools/build_zeek_package.py --check
       - name: Run the nuclei console templates against local test pages
         run: python tests/nuclei/run_tests.py
-      - name: Convert Sigma to Splunk, Sentinel and Elastic
+      - name: Convert Sigma to Splunk, Sentinel, Elastic and CloudWatch
         run: python tools/convert.py
       - name: Check generated conversions are committed
         run: git diff --exit-code generated/ || (echo "Run tools/convert.py and commit generated/" && exit 1)
+      - name: Check the CloudWatch queries and metric filters against test events
+        run: python tests/cloudwatch/run_tests.py
+      - name: Build the CloudWatch CloudFormation template, lint it and check it is committed
+        run: |
+          python tools/build_cloudwatch.py --check
+          cfn-lint deploy/cloudwatch/agentic-attack-detections.json
       - name: Build the Elastic import and check it is committed
         run: python tools/build_elastic.py --check
       - name: Build the Security Onion Sigma and YARA folders and check they are committed
