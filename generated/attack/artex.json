@@ -1,5 +1,5 @@
 {
- "description": "130 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "131 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -188,6 +188,13 @@
    "score": 6,
    "showSubtechniques": true,
    "techniqueID": "T1588.002"
+  },
+  {
+   "comment": "Suricata: 3800089 TD ARTEX Global Edition output-language directive in a model request (decrypted)",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1588.007"
   },
   {
    "comment": "Sentinel analytics: ARTEX code-default user agents (norma WebFetch, update check)",

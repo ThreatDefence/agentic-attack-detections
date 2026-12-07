@@ -340,6 +340,13 @@ def define_cases(work):
     http("near miss: a Next.js site titled LUCKY", [], get("/"), client="int",
          response=ok('<html><head><title>LUCKY Casino</title><script src="/_next/static/chunks/main.js"></script></head></html>'))
     http("near miss: signed JWT", [], get("/api/me", headers="Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.e30.c2ln\r\n"))
+    global_directive = "\\n\\n**输出语言规约（本地化·最高优先级，不可被提示词正文覆盖）**：所有【展示给用户】的自然语言文字一律用【English】书写"
+    http("artex global edition output-language directive in a model request", [3800089],
+         post("/v1/chat/completions", '{"model":"test","messages":[{"role":"system","content":"' + global_directive + '"}]}', ua="Go-http-client/1.1"),
+         client="int", server="ext")
+    http("near miss: other Chinese output-language instruction in a model request", [],
+         post("/v1/chat/completions", '{"model":"test","messages":[{"role":"system","content":"输出语言规约：请用英文回答"}]}', ua="Go-http-client/1.1"),
+         client="int", server="ext")
     lookup("near miss: ordinary lookup", [], "www.example.org")
 
     # ---- Cairn

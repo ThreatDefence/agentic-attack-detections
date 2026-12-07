@@ -59,6 +59,8 @@ Where outbound model traffic is inspected (an AI gateway, a TLS-inspecting proxy
 - The tool output frame `<<<UNTRUSTED_OUTPUT <nonce>>>>>` and the headings `Untrusted content handling (prompt-injection defense):` and `Untrusted data rule (code-owned):` (`agent/untrusted_prompt.go:11, 32`).
 - Target account passwords in clear text in the worker's first message (`agent/tools_creds.go:92-117`).
 - MCP `clientInfo` `{"name":"artex","version":"0.2"}` (`mcphttp/client.go`).
+- In ARTEX Global Edition ([jiwoochris/artex-global](https://github.com/jiwoochris/artex-global) at `06b36d72`, a fork that shows output in English, Korean, Chinese, Spanish or Japanese), every agent role's system prompt ends with a Chinese output-language directive that starts `**输出语言规约（本地化·最高优先级，不可被提示词正文覆盖）**` whatever display language is chosen (`agent/prompt.go:80-92`). The reasoning prompts stay in Chinese, which is also why Chinese section labels can show up in the commands its agents write. Suricata 3800089 matches the heading in a decrypted model request.
+- Each worker is told its intent id (`Intent id: <n>`) and works in `tasks/<task>/i<intent>` (BaaRai/ARTEX at `4dc6f33f`, `agent/worker.go:404, 517`), so the model sometimes reuses `i<n>` in names it picks on the target, such as the user agent `artex-i21861-canary`. `i` and a number is too common to hunt for on its own.
 
 Model calls use Go's default user agent unless a profile sets one, and no `anthropic-beta` or SDK headers (`agent/provider.go`).
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **ARTEX Global Edition model traffic, where it is decrypted.** The multilingual fork appends a code-owned Chinese output-language directive to the system prompt of every agent role, whatever display language is set. One Suricata rule for a TLS-inspecting proxy or AI gateway matches its heading `输出语言规约（本地化·最高优先级，不可被提示词正文覆盖）` in a model request (3800089, High), with a test case and a near miss. The heading is in `iocs/indicators.csv`, and the ARTEX [source code page](frameworks/artex/source-code-signals.md) now covers the fork and how intent ids leak into names the agents pick.
 - **Strix model traffic, where it is decrypted.** Two Suricata rules for a TLS-inspecting proxy, AI gateway or local model server: the header pair `HTTP-Referer: https://strix.ai` and `X-Title: Strix` that Strix adds to every model request it sends through OpenRouter or the Vercel AI Gateway (3805020, High), and a model request that lists Strix's root-agent tools `create_agent`, `wait_for_agents` and `finish_scan` together (3805021, High). Both have a test case and a near miss. Contributed by [cport1](https://github.com/cport1) in [#82](https://github.com/ThreatDefence/agentic-attack-detections/pull/82).
 
 ## 2.14.0, December 6, 2026
