@@ -232,11 +232,11 @@ Each folder has a README, the hunts and rules, and a `source-code-signals.md` th
 
 [`retired/`](retired) holds the rules for frameworks that are no longer worth running: MAPTA, whose public release is missing parts it needs to run, and MCP for Security, which its authors deprecated in March 2026. Their rules, hunts and indicators stay in the repository, keep their rule numbers and are still checked for syntax, but they are left out of the release files, the feeds, the Sentinel templates and the Splunk and Elastic content.
 
-## Exposure tracking as of 30 Nov 2026
+## Exposure tracking as of 7 Dec 2026
 
 This project now tracks exposure as well as detection: which of these frameworks have consoles reachable on the internet, how many there are, and how the numbers move over time.
 
-![Active autonomous offensive frameworks: live consoles for the top 30 on 30 November 2026](docs/images/exposure-status-2026-11-30.png)
+![Active autonomous offensive frameworks: live consoles for the top 30 on 7 December 2026](docs/images/exposure-status-2026-12-07.png)
 
 ## Exposed consoles
 
