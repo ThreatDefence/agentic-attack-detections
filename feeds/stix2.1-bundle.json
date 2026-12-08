@@ -1,6 +1,6 @@
 {
  "type": "bundle",
- "id": "bundle--248f5488-52ec-5306-bb48-d56b81c223b4",
+ "id": "bundle--34f01052-a061-5d83-b1c8-54d156cf1af0",
  "objects": [
   {
    "type": "identity",
@@ -7894,6 +7894,43 @@
   {
    "type": "indicator",
    "spec_version": "2.1",
+   "id": "indicator--99c04ab1-3d14-5827-9dfb-14f4c77301a5",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX user_agent: artex-auth-pentest",
+   "description": "User agent the FBI gives as its example of ARTEX user agents carrying the word artex. Likely chosen at run time by the agents or the operator. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[network-traffic:extensions.'http-request-ext'.request_header.'User-Agent' = 'artex-auth-pentest']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 85,
+   "labels": [
+    "artex",
+    "high"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--0b10a896-9e95-54bf-b45f-06659f4b6b80",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--99c04ab1-3d14-5827-9dfb-14f4c77301a5",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
    "id": "indicator--61879450-a6d3-5082-abc8-de42f1fae645",
    "created": "2026-11-21T00:00:00.000Z",
    "modified": "2026-11-21T00:00:00.000Z",
@@ -13583,6 +13620,3882 @@
    "relationship_type": "indicates",
    "source_ref": "indicator--a8360243-ec25-5f08-8458-77e6e27a4a2c",
    "target_ref": "intrusion-set--44fc0578-1961-5b45-8a6e-ad21d028e1e8"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--9a232244-e2fc-5c36-b06c-3082157a71e3",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 103.158.45.246",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '103.158.45.246']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--18d9d5d3-9df1-59d2-b6df-46ba2246e6d0",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--9a232244-e2fc-5c36-b06c-3082157a71e3",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--514d3f18-6c46-50a4-8bdf-afd3cbb97df0",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 185.152.181.15",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '185.152.181.15']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--3c83ae57-db91-5d21-aeb4-5cea2c08bead",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--514d3f18-6c46-50a4-8bdf-afd3cbb97df0",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--3e49c652-41f3-5b54-9867-b8cda3d0efd5",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 193.86.97.83",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '193.86.97.83']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--2eb21680-f732-5a46-9b09-d1cea9cf25fe",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--3e49c652-41f3-5b54-9867-b8cda3d0efd5",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--025268cd-ea36-513f-a006-7dada5de2555",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 220.134.98.202",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '220.134.98.202']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--ae9d98dd-d192-5d68-873a-d6939c1c68ce",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--025268cd-ea36-513f-a006-7dada5de2555",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--dde8cfd0-471b-538c-bae2-d70cfacd66fb",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 80.78.226.43",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '80.78.226.43']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--f3970950-7b8b-5438-b454-cc1cfa2950ff",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--dde8cfd0-471b-538c-bae2-d70cfacd66fb",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--1a4fde94-187f-55be-a1bc-a1499842b565",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 109.120.37.30",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '109.120.37.30']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--26f13401-11bf-5f30-b4f4-d5d020b621ce",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--1a4fde94-187f-55be-a1bc-a1499842b565",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--4926a858-4380-5e46-9700-5b4009444f14",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 185.160.21.61",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '185.160.21.61']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--461843ca-8af1-5771-a8b5-16741e4e9007",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--4926a858-4380-5e46-9700-5b4009444f14",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--2e408c0d-815a-5bec-93af-879376b9d5cf",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 193.86.97.86",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '193.86.97.86']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--d16a4f8c-53e2-51c9-a45f-b1d316a2d9bc",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--2e408c0d-815a-5bec-93af-879376b9d5cf",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--27514f86-87ca-55ba-81d0-cad33ad47b18",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 220.174.100.46",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '220.174.100.46']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--89ca170d-cdd7-54e2-8f3c-1dcd71f3864f",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--27514f86-87ca-55ba-81d0-cad33ad47b18",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--eadc2966-54ab-5e1a-be3c-196ced3fc5da",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 81.177.186.247",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '81.177.186.247']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--f5d989bd-a056-5454-8770-75bdc3ed4882",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--eadc2966-54ab-5e1a-be3c-196ced3fc5da",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--3fa47ef1-5d00-551f-8a9b-7a0b8b2115ac",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 109.237.233.52",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '109.237.233.52']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--e1fa4012-3478-5d62-810f-a5eff86e8b49",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--3fa47ef1-5d00-551f-8a9b-7a0b8b2115ac",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--d1fa9a60-13d7-560b-9e5c-6789d2e537db",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 185.19.2.152",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '185.19.2.152']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--7093c5ff-78ab-5494-8a42-21cac9da936b",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--d1fa9a60-13d7-560b-9e5c-6789d2e537db",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--0ad7b98b-e002-55b6-9a55-2ccd2f244d85",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 193.86.97.89",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '193.86.97.89']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--4317e1f9-1e15-5a0c-933d-264308948f97",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--0ad7b98b-e002-55b6-9a55-2ccd2f244d85",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--0477dd38-6469-5375-a08e-e5b7643d446c",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 220.83.251.183",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '220.83.251.183']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--530c7b72-9d23-589c-9985-6c30dab7f3d0",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--0477dd38-6469-5375-a08e-e5b7643d446c",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--c53659a8-8017-5b65-b640-b32f1fccbe23",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 84.245.108.83",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '84.245.108.83']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--24b3da32-2915-5639-a622-93608ee19771",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--c53659a8-8017-5b65-b640-b32f1fccbe23",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--0ae52692-8144-5012-9edb-0440258377dd",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 112.120.34.17",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '112.120.34.17']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--d339e1af-94a9-53c1-b733-c25edb3b6758",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--0ae52692-8144-5012-9edb-0440258377dd",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--429af6d7-e4a3-521e-9e7b-5d812ef0d4ca",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 185.25.249.207",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '185.25.249.207']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--422c8e4b-9fc7-5b8e-a8af-510ebb1e20d0",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--429af6d7-e4a3-521e-9e7b-5d812ef0d4ca",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--0f756246-9bad-5b14-803e-9fd9b9fcf61e",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 194.1.227.97",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '194.1.227.97']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--fe6f4007-c1c3-5cde-bac3-7cbcba4b4474",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--0f756246-9bad-5b14-803e-9fd9b9fcf61e",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--991c65e4-2bf6-57e6-a0d1-39e689608572",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 23.227.197.229",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '23.227.197.229']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--ea5b035e-a582-5879-a735-789f0291146c",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--991c65e4-2bf6-57e6-a0d1-39e689608572",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--251ade29-217a-5f64-a854-db1f8696c511",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 87.229.96.242",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '87.229.96.242']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--dbb1d02f-1b9a-5681-8f71-8ccdcce7381d",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--251ade29-217a-5f64-a854-db1f8696c511",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--a528aa63-9952-57c9-935d-c1f8f2bf282b",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 121.143.99.191",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '121.143.99.191']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--92192e15-6c3f-5618-8650-a4fefce52734",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--a528aa63-9952-57c9-935d-c1f8f2bf282b",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--aac5ca96-3808-5eb8-8e6b-a95d0daf29dd",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 185.52.173.122",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '185.52.173.122']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--9b104e76-fa38-54d8-8b5e-e8a683f5031a",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--aac5ca96-3808-5eb8-8e6b-a95d0daf29dd",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--4f1aa8ea-1995-5373-a32a-30f68b205161",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 197.248.143.246",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '197.248.143.246']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--57e3451e-83c6-5c8f-a79d-460293221ea3",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--4f1aa8ea-1995-5373-a32a-30f68b205161",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--bab5130a-5779-54ff-a4ec-d9e5690c6461",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 23.227.198.206",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '23.227.198.206']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--c557ef91-402f-574c-b7bc-9e72579ac6c1",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--bab5130a-5779-54ff-a4ec-d9e5690c6461",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--f8c278b2-90fe-572b-9f36-ff85f007fdea",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 87.255.201.8",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '87.255.201.8']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--f09fafba-39c4-54fb-a08b-805dc7281066",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--f8c278b2-90fe-572b-9f36-ff85f007fdea",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--7e7a99d0-9a2f-5225-a489-2586e3a1bb0f",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 122.117.135.202",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '122.117.135.202']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--97ca2643-41a7-52b7-9986-c874e905fb16",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--7e7a99d0-9a2f-5225-a489-2586e3a1bb0f",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--5d76b2b8-a5ff-57fd-849a-e89935874371",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 185.67.78.178",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '185.67.78.178']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--9e97790e-7c13-5c8e-9420-d1993dd1019f",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--5d76b2b8-a5ff-57fd-849a-e89935874371",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--03f43294-cabb-501a-a31e-a5ee69f90765",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 202.126.93.163",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '202.126.93.163']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--6d4d59d2-dfd0-51ce-a003-7adbd3b15e08",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--03f43294-cabb-501a-a31e-a5ee69f90765",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--115ecae6-71e7-5cac-b4ac-491e3c554b9a",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 31.31.226.238",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '31.31.226.238']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--195332a0-30e0-58d4-8067-57220f6a3d9b",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--115ecae6-71e7-5cac-b4ac-491e3c554b9a",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--3c2747d1-9d49-58f5-b379-54f9eab12d88",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 89.203.148.103",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '89.203.148.103']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--4c23ef38-5c0a-5efe-87e0-76dd2dda2a2a",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--3c2747d1-9d49-58f5-b379-54f9eab12d88",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--8b43429e-4a4b-5b26-85cb-d27edb8e9952",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 122.45.170.63",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '122.45.170.63']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--fe780a08-d4ec-5c97-9bac-863fd8a8aff1",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--8b43429e-4a4b-5b26-85cb-d27edb8e9952",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--90139fa4-d1c1-5bdb-9f54-3a0789915042",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 185.74.60.80",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '185.74.60.80']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--38ea11f3-6ca6-5c19-a1df-d9afa7f17027",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--90139fa4-d1c1-5bdb-9f54-3a0789915042",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--6baecb05-8c6c-5dd0-968f-fb98b38e42f9",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 211.21.221.71",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '211.21.221.71']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--5660c1d4-ca60-5ea1-ac60-5b28284c1d8c",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--6baecb05-8c6c-5dd0-968f-fb98b38e42f9",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--b69b717d-033a-5bd2-8d06-7ef45206da54",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 34.156.218.56",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '34.156.218.56']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--bc1c83c8-2e18-50bc-9727-cd7f18e253fb",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--b69b717d-033a-5bd2-8d06-7ef45206da54",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--03bacbf9-92a1-50cc-a0c6-3ceaf6615334",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 89.28.166.14",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '89.28.166.14']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--31d1455c-036a-5969-90e9-221799295222",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--03bacbf9-92a1-50cc-a0c6-3ceaf6615334",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--fb1d72f8-0bc8-5dec-82df-197bcdbb85be",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 128.0.182.166",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '128.0.182.166']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--27545acb-2ec6-50e4-8baa-24bd330c81ad",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--fb1d72f8-0bc8-5dec-82df-197bcdbb85be",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--9a59c2d8-f9fd-5e30-bb1c-d7ffe75c2427",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 185.90.164.218",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '185.90.164.218']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--606919e7-0261-545c-a1f4-488c98375b2e",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--9a59c2d8-f9fd-5e30-bb1c-d7ffe75c2427",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--e54cf5d7-2b4e-5196-947b-3549b983efdd",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 211.73.189.137",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '211.73.189.137']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--22cde0e8-8521-59b3-8eef-15d1a721ba04",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--e54cf5d7-2b4e-5196-947b-3549b983efdd",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--22924bb7-f130-59ef-9cea-322814d50425",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 45.161.237.184",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '45.161.237.184']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--113e3abc-799d-5901-98b9-7ec76063003b",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--22924bb7-f130-59ef-9cea-322814d50425",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--2b433db7-71e9-5cdd-b412-2a5d01440d2a",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 91.103.248.111",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '91.103.248.111']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--14212b0d-0ee6-5300-be02-3f929ec1b714",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--2b433db7-71e9-5cdd-b412-2a5d01440d2a",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--eb66149e-2491-52a2-b28d-264600d0a45f",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 146.70.100.98",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '146.70.100.98']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--921c061d-07c7-56f0-aab9-495e1386c09a",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--eb66149e-2491-52a2-b28d-264600d0a45f",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--a5fd6397-0f9a-559b-9be5-1003291cedbc",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 185.90.164.4",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '185.90.164.4']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--73623134-fe5a-5b3b-8b9c-eece855f72ed",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--a5fd6397-0f9a-559b-9be5-1003291cedbc",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--b174709a-49cc-5acc-b47c-b3c19846a9b3",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 211.73.189.140",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '211.73.189.140']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--a9f8caf8-a0b5-57f9-be14-a30dcf0b4493",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--b174709a-49cc-5acc-b47c-b3c19846a9b3",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--c661fe98-c367-57ed-a3f8-cc8573d3ad0d",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 45.172.90.130",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '45.172.90.130']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--4ee2eba8-97d7-5d4e-a5b9-4cb7c531110e",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--c661fe98-c367-57ed-a3f8-cc8573d3ad0d",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--27ae42ad-cd7e-5d22-8b77-021a25cbced9",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 91.205.93.210",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '91.205.93.210']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--0ad9c0ef-f87e-547b-b1c0-c0b1f9382965",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--27ae42ad-cd7e-5d22-8b77-021a25cbced9",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--0b79fc67-f27d-5566-8272-cca8cb4e50f8",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 149.255.35.138",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '149.255.35.138']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--46ac2a42-95b4-507b-8fba-66d9ab43bdc2",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--0b79fc67-f27d-5566-8272-cca8cb4e50f8",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--ed31f71a-b423-5a17-97bd-bea5875a77bf",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 185.93.93.158",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '185.93.93.158']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--e192e028-9909-5678-8d9b-ddf0cb1b1a09",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--ed31f71a-b423-5a17-97bd-bea5875a77bf",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--968d09d3-fe30-5fd6-8b53-430602558668",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 211.75.35.49",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '211.75.35.49']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--18812b1f-1221-59c3-ab3a-7448657240fa",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--968d09d3-fe30-5fd6-8b53-430602558668",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--2a6977cf-d19d-5c13-8d31-341bae43d22e",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 45.5.45.97",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '45.5.45.97']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--1c656c59-371a-5f41-86e4-7c7d98d02d69",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--2a6977cf-d19d-5c13-8d31-341bae43d22e",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--8eac37d6-381d-5026-8e92-be9e04f1487a",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 91.234.162.115",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '91.234.162.115']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--8530c589-41c8-5bd4-ac58-8f4e84618a4c",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--8eac37d6-381d-5026-8e92-be9e04f1487a",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--8b290d51-3989-5635-a796-6ab470f08634",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 151.237.57.129",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '151.237.57.129']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--64599f87-8069-5348-8629-b5c6c6820c6d",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--8b290d51-3989-5635-a796-6ab470f08634",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--88d0645d-1430-50e1-b2f1-72b26850279f",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 187.103.56.47",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '187.103.56.47']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--6285698f-f714-54ff-bb9b-910769eab620",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--88d0645d-1430-50e1-b2f1-72b26850279f",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--44c5e874-dabe-59a8-8cfe-9d6bb8e41395",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 212.158.152.157",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '212.158.152.157']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--a2a7ab0b-8b65-53ce-97ba-359e71984524",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--44c5e874-dabe-59a8-8cfe-9d6bb8e41395",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--eced8510-98d6-5fd6-9b6d-af9660a237fe",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 45.71.45.246",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '45.71.45.246']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--7d3aff52-2705-5dbc-9db3-91abb5a54dfb",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--eced8510-98d6-5fd6-9b6d-af9660a237fe",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--d1c61f45-6251-5c54-8ec2-b55901799a02",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 91.92.103.116",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '91.92.103.116']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--58840fdd-2030-5535-9e5b-880423b5b56e",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--d1c61f45-6251-5c54-8ec2-b55901799a02",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--99d50dc6-2056-5c9e-9bc5-c628b1265d13",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 167.250.91.129",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '167.250.91.129']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--796d9e09-f945-51aa-b512-d0f270fe5a06",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--99d50dc6-2056-5c9e-9bc5-c628b1265d13",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--34d2d9f5-f7ee-553e-bda7-2269f8c03617",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 187.15.92.155",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '187.15.92.155']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--621235b2-b6cf-5f85-8b0a-5bb6df40eedf",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--34d2d9f5-f7ee-553e-bda7-2269f8c03617",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--9d91e26b-66c6-5bda-b520-fdd4ddb102dd",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 212.158.152.61",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '212.158.152.61']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--8ae332e1-9dcb-5885-a620-47bad178ecef",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--9d91e26b-66c6-5bda-b520-fdd4ddb102dd",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--80be1114-66a9-5e25-b532-7e10843ea946",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 46.167.234.222",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '46.167.234.222']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--261435f6-3bf1-5885-bed0-90a982684ffd",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--80be1114-66a9-5e25-b532-7e10843ea946",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--3b8b844c-d7d4-55a4-9f0f-ba0f2c962763",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 93.183.128.31",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '93.183.128.31']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--22a22cb1-3a5a-5394-af65-83e2d1c6a6d9",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--3b8b844c-d7d4-55a4-9f0f-ba0f2c962763",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--cc8ef2c0-bb20-5293-9d57-4f4e0b7fc3d5",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 172.82.66.119",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '172.82.66.119']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--2a7d9f0b-29a2-516c-afa4-f07bcf7218a9",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--cc8ef2c0-bb20-5293-9d57-4f4e0b7fc3d5",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--b16ed968-234c-5b92-b375-307fc57d6779",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 187.15.95.47",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '187.15.95.47']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--b7b65f60-fa5f-591b-b53f-1d80dc406fbb",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--b16ed968-234c-5b92-b375-307fc57d6779",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--9412421c-ebe5-5b36-a740-3dbe37c38120",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 212.49.22.46",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '212.49.22.46']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--af7caa99-5384-58a0-9dd6-feaf0fc333d6",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--9412421c-ebe5-5b36-a740-3dbe37c38120",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--a2587f8d-8745-51fc-93e6-0fb290c1fd5b",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 46.175.172.34",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '46.175.172.34']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--c2cd91fe-71af-5c53-9ea8-c1e2fa9f2d81",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--a2587f8d-8745-51fc-93e6-0fb290c1fd5b",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--f3f1f17d-bcf3-5001-b136-870f3f4684d3",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 146.70.143.155",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '146.70.143.155']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--cd29431a-9139-556c-83d7-a481b5e41e44",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--f3f1f17d-bcf3-5001-b136-870f3f4684d3",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--37ed9fd1-f7a1-53e1-94ec-ad734e01e56e",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 176.121.7.75",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '176.121.7.75']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--f7027d96-a2ed-54ee-9622-51b60fb9dca9",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--37ed9fd1-f7a1-53e1-94ec-ad734e01e56e",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--8b2b1f7b-7cb9-5074-921d-31a4a5431100",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 188.120.212.214",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '188.120.212.214']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--74fe99a1-e34c-56cc-8e13-e55562ffe834",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--8b2b1f7b-7cb9-5074-921d-31a4a5431100",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--ef573b23-4925-5cb1-8f48-02a03f1b8b65",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 212.81.208.106",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '212.81.208.106']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--2c0d5495-c0c5-5d1e-8887-b60b4688a47d",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--ef573b23-4925-5cb1-8f48-02a03f1b8b65",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--f663820c-5469-51f5-9251-efa74fc99a1f",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 46.23.55.118",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '46.23.55.118']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--69146e00-c973-5f8b-a9be-61f1fb124165",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--f663820c-5469-51f5-9251-efa74fc99a1f",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--43dc4f33-ffa7-5a20-aeb0-4dce5f4349d5",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 89.40.206.70",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '89.40.206.70']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--da68fb37-9c0b-5acd-ae06-45ed67590b61",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--43dc4f33-ffa7-5a20-aeb0-4dce5f4349d5",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--e43b616d-a4dc-5d3d-ae67-b0509fe6cf91",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 176.226.140.53",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '176.226.140.53']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--fcef64a7-5aeb-5a00-8d4c-a7b1c2b8d84c",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--e43b616d-a4dc-5d3d-ae67-b0509fe6cf91",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--cba85428-90bd-5162-9444-1c6530561551",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 188.130.130.111",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '188.130.130.111']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--e5dbd8e9-5fdd-5581-ba68-7f0e4dc3101b",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--cba85428-90bd-5162-9444-1c6530561551",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--936512eb-ccd3-5bc7-86b3-9f0e1ccc0bd7",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 213.184.245.27",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '213.184.245.27']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--5e8f89e0-319e-5dc2-b225-9a5f8792b5d4",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--936512eb-ccd3-5bc7-86b3-9f0e1ccc0bd7",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--edf0f51b-9a15-5ed8-a624-b64f5ad2bc8e",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 46.23.55.171",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '46.23.55.171']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--e70db449-c9dd-538c-b8d4-2913c9684d43",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--edf0f51b-9a15-5ed8-a624-b64f5ad2bc8e",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--03718a2f-1e46-543e-9648-618bc6e2037b",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 178.77.217.52",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '178.77.217.52']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--efe3b025-a68a-56f6-8fa4-58a3b8ff9967",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--03718a2f-1e46-543e-9648-618bc6e2037b",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--ba8e52d5-0d64-5b64-92e9-9572723d5b1c",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 176.62.228.82",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '176.62.228.82']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--fddf5e7d-5147-5dbf-ae84-c5418529da3d",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--ba8e52d5-0d64-5b64-92e9-9572723d5b1c",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--783efa8d-4599-5f20-893e-0245e14287df",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 188.75.131.212",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '188.75.131.212']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--a549247f-4216-5233-b42f-c2e6e977f6d0",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--783efa8d-4599-5f20-893e-0245e14287df",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--1032cfa6-8029-56f7-8578-0c85ee001787",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 213.191.117.153",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '213.191.117.153']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--aa99f69f-e0a5-512c-be00-cfaef43e730d",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--1032cfa6-8029-56f7-8578-0c85ee001787",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--08d3e847-a283-5654-a7ba-1827b6e4ca99",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 46.33.102.18",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '46.33.102.18']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--f4e8f8b2-f747-5591-88f2-9c2dd3938c29",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--08d3e847-a283-5654-a7ba-1827b6e4ca99",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--d70c2aaa-72ac-5cc6-bd59-5e8e05a8f9d1",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 181.188.202.22",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '181.188.202.22']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--4dfacf09-204a-5918-9a55-90b7d396e9f6",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--d70c2aaa-72ac-5cc6-bd59-5e8e05a8f9d1",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--9a2368a7-c40b-51f4-8605-fb6b9ad8c833",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 176.62.229.206",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '176.62.229.206']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--ee2e30d7-c5a3-5a88-aa8a-7bed9b9e1ce5",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--9a2368a7-c40b-51f4-8605-fb6b9ad8c833",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--c8c632aa-527b-5c05-80e8-60bd3c6d2448",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 188.75.152.58",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '188.75.152.58']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--09056d41-c472-56c8-b93b-ac65d986809f",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--c8c632aa-527b-5c05-80e8-60bd3c6d2448",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--803a642b-0380-5b91-b862-d36833a70dc8",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 213.81.174.19",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '213.81.174.19']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--da4e591e-1a2c-573b-896a-431f38017a49",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--803a642b-0380-5b91-b862-d36833a70dc8",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--a7fb1e6f-d5f4-5f87-9db7-095366294ad5",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 49.238.57.250",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '49.238.57.250']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--195239b8-9866-52c9-859e-0715302014cf",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--a7fb1e6f-d5f4-5f87-9db7-095366294ad5",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--704a7f50-0a24-597f-951c-275d58ecaa67",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 193.228.206.214",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '193.228.206.214']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--a39f6eda-99f3-5228-b753-1c36be0762ef",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--704a7f50-0a24-597f-951c-275d58ecaa67",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--df4c8c3d-01ab-59d9-9098-eb9dec705cc7",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 177.129.204.54",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '177.129.204.54']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--3ec6d34f-c375-5b2a-822d-06378cf6d02b",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--df4c8c3d-01ab-59d9-9098-eb9dec705cc7",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--cb5e9464-d842-5ec6-933c-059ab0e6bfbf",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 189.1.185.123",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '189.1.185.123']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--618d5642-b839-5df6-8801-7120289b7e7d",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--cb5e9464-d842-5ec6-933c-059ab0e6bfbf",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--53c56715-8753-57e3-bf99-ff6b73aa3a27",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 216.183.125.200",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '216.183.125.200']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--75eabb45-24ee-5fea-80f5-8e6919afbe4e",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--53c56715-8753-57e3-bf99-ff6b73aa3a27",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--f1cd1653-f929-5144-8b10-2c9db4d0d817",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 59.126.49.238",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '59.126.49.238']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--22401d64-89fe-5cf0-a05e-3bd5eb6db637",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--f1cd1653-f929-5144-8b10-2c9db4d0d817",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--3264c6c4-2895-5e5f-95ff-bee52be4b313",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 193.86.97.133",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '193.86.97.133']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--8aeacac5-b79a-5388-9783-2e3a0bef70c3",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--3264c6c4-2895-5e5f-95ff-bee52be4b313",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--ba7933ff-12d3-58e7-bf6c-26abed60d02b",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 177.52.118.155",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '177.52.118.155']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--35890339-5998-5d26-b235-3a41b6476a4b",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--ba7933ff-12d3-58e7-bf6c-26abed60d02b",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--c38eeff6-d948-5962-9ce2-b428dc70cc93",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 190.47.106.10",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '190.47.106.10']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--2e29d065-5bfe-50e7-af4d-ebe5272e33e5",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--c38eeff6-d948-5962-9ce2-b428dc70cc93",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--f2a30796-6bd0-5ada-95bc-d8d505269a9d",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 216.183.125.201",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '216.183.125.201']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--0352f76b-a839-5699-8a02-d27a76bc7bb9",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--f2a30796-6bd0-5ada-95bc-d8d505269a9d",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--0d2cc533-f2ef-574e-8641-be8a6ba3525c",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 60.249.180.219",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '60.249.180.219']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--866d437f-4f6d-57fc-8c9b-972712c766ef",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--0d2cc533-f2ef-574e-8641-be8a6ba3525c",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--9e2e4bfa-804f-5140-8ac5-4ec627db954e",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 220.132.193.35",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '220.132.193.35']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--82c9b6dd-361b-59b5-b231-807885a0f3c8",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--9e2e4bfa-804f-5140-8ac5-4ec627db954e",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--1685ed6c-4bdf-5271-892b-b267ce41a66a",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 178.72.246.229",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '178.72.246.229']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--7ff32c2f-e02f-5b75-88df-ce4051b43af9",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--1685ed6c-4bdf-5271-892b-b267ce41a66a",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--f5c25815-bc01-5837-a1e9-9e97f02bff0e",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 191.187.225.252",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '191.187.225.252']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--19cc389f-d326-5869-8cdb-319ec3e2c176",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--f5c25815-bc01-5837-a1e9-9e97f02bff0e",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--b79b28ae-b774-5d01-8554-325bd15981f1",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 220.117.140.186",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '220.117.140.186']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--bd48babd-a37d-5fd7-9c14-4d4736e9dae8",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--b79b28ae-b774-5d01-8554-325bd15981f1",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--a198749a-a494-5a46-a472-8b3c0a694910",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 66.165.246.73",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '66.165.246.73']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--662e27fd-c3de-5997-9d0c-27509609ee60",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--a198749a-a494-5a46-a472-8b3c0a694910",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--48c7f654-4a7c-59c3-9fdc-80e93ebd2b4d",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 220.133.207.128",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '220.133.207.128']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--4c2d6784-079e-5e5b-bbb4-7cb27926c93d",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--48c7f654-4a7c-59c3-9fdc-80e93ebd2b4d",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--19df8041-596b-5f93-9fc9-34cb4e486881",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 80.250.56.25",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '80.250.56.25']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--2c923552-c46a-52b4-82b7-a6d8d305ff5c",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--19df8041-596b-5f93-9fc9-34cb4e486881",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--d0bdebd8-2c06-5850-b61a-09dd4cb48b4f",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX ipv4: 80.253.237.154",
+   "description": "Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking. Reported by FBI PSA I-120526-PSA.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[ipv4-addr:value = '80.253.237.154']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-05T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "FBI PSA I-120526-PSA",
+     "url": "https://www.ic3.gov/PSA/2026/PSA261205"
+    }
+   ],
+   "valid_until": "2027-06-03T00:00:00Z"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--5bbf28fa-b5fd-5855-bdf7-3d01715f8ad0",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--d0bdebd8-2c06-5850-b61a-09dd4cb48b4f",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
   },
   {
    "type": "indicator",

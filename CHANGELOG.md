@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **FBI PSA I-120526-PSA** ([December 5, 2026](https://www.ic3.gov/PSA/2026/PSA261205)), on Super Intelligence-enabled agentic attacks with ARTEX and similar frameworks. Its 102 addresses are in `iocs/indicators.csv` at medium confidence, with a `review_by` of June 3, 2027, and so in the feeds, the Suricata address rules and datasets, the Zeek intel file, the Sentinel watchlist and the WAF address lists. The FBI says the addresses may be cloud hosted and reassigned, so corroborate before blocking.
+- Its example user agent `artex-auth-pentest` is in `iocs/indicators.csv` at high confidence, with a new Suricata rule 3800090, a test case and a near miss, and is added to the ARTEX user-agent rules for Sigma, Microsoft Sentinel, Elastic, Splunk, Zeek and the WAF signatures. The WAF matches it at the start of the user agent, like `artex-agent`, so `smartex-auth-pentest` does not match.
+
 ## 2.15.0, December 8, 2026
 
 Decoys arrive: bait an attacking agent takes and a person has no reason to touch, rolled fresh for every install by `decoys/decoy.py` and each matched by a rule for Microsoft Sentinel, Splunk and Elastic. A honey user, application and credentials document in Entra ID and Microsoft 365, a decoy Key Vault, storage account and SQL server, canary secrets in your real vaults, honey AWS keys and decoy credential files, chained so one intruder trips several. The Sigma rules also convert to Amazon CloudWatch Logs Insights queries, metric filters and alarms, and new Suricata rules catch ARTEX Global Edition and Strix model traffic.

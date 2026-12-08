@@ -60,7 +60,7 @@
             },
             {
               "RegexMatchStatement": {
-                "RegexString": "^CyberStrikeAI/|^artex-agent|^artex-judge-",
+                "RegexString": "^CyberStrikeAI/|^artex-agent|^artex-judge-|^artex-auth-pentest",
                 "FieldToMatch": {
                   "SingleHeader": {
                     "Name": "user-agent"

@@ -28,7 +28,7 @@ groups:
     title: Agentic framework user agents
     tier: block
     frameworks: [artex, hexstrike, cyberstrikeai]
-    suricata: [3800001, 3800002, 3800003, 3800009, 3800004, 3800005, 3800006, 3800007, 3800008, 3803001, 3803002, 3804001]
+    suricata: [3800001, 3800002, 3800003, 3800009, 3800090, 3800004, 3800005, 3800006, 3800007, 3800008, 3803001, 3803002, 3804001]
     sigma: [web_artex_user_agent.yml, web_hexstrike_user_agent_or_xss_probe.yml, web_cyberstrikeai_webshell_manager.yml]
     matchers:
       - field: user_agent
@@ -69,6 +69,9 @@ groups:
           # Cloudflare has no regex below Business, and "smartex-agent/2.0" must not match.
           - artex-agent
           - artex-judge-
+          # FBI PSA I-120526-PSA (December 5, 2026) gives it as an example ARTEX user agent. Anchored for the
+          # same reason: "smartex-auth-pentest" must not match.
+          - artex-auth-pentest
 
   - id: probe-markers
     title: Framework probe markers and AI assistant file paths in the URL, and framework request headers

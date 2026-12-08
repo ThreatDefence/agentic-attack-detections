@@ -26,6 +26,7 @@ match,value,type,confidence,framework,actor,source,review_by
 *HexStrike-HTTP-Framework/1.0*,HexStrike-HTTP-Framework/1.0,user_agent,high,hexstrike hexstrike-redteam,HexStrike operators,Elastic Security Labs,
 *HexStrike-BrowserAgent/1.0*,HexStrike-BrowserAgent/1.0,user_agent,high,hexstrike hexstrike-redteam,HexStrike operators,Elastic Security Labs,
 *artex-update-check*,artex-update-check,user_agent,high,artex,ARTEX operators,ThreatDefence review of the ARTEX source code,
+*artex-auth-pentest*,artex-auth-pentest,user_agent,high,artex,ARTEX operators,FBI PSA I-120526-PSA,
 *Claude-User (claude-code/2.1.98; +https://support.anthropic.com/)*,Claude-User (claude-code/2.1.98; +https://support.anthropic.com/),user_agent,medium,cairn,Cairn operators,ThreatDefence review of the Cairn source code,
 *claude-cli/2.1.98*,claude-cli/2.1.98,user_agent,low,cairn,Cairn operators,ThreatDefence review of the Cairn source code,
 *codex_exec/0.118.0*,codex_exec/0.118.0,user_agent,low,cairn,Cairn operators,ThreatDefence review of the Cairn source code,
