@@ -1,4 +1,4 @@
-Agentic Attack Detections for Splunk, version 2.14.0
+Agentic Attack Detections for Splunk, version 2.15.0
 
 https://github.com/ThreatDefence/agentic-attack-detections
 

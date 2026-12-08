@@ -28,6 +28,8 @@ jobs:
         run: python tools/validate.py
       - name: Check Sigma rules against test events
         run: python tests/sigma/run_tests.py
+      - name: Test the decoys script and check the decoy rules template is committed
+        run: python decoys/tests/run_tests.py
       - name: Start the Kusto emulator
         run: docker run -d --name kusto -e ACCEPT_EULA=Y -p 8080:8080 mcr.microsoft.com/azuredataexplorer/kustainer-linux:latest
       - name: Run hunts and analytics against sample rows
@@ -154,6 +156,7 @@ jobs:
       - name: Package the app and the test data app
         run: |
           python tools/build_splunk.py --check --package /tmp/apps
+          python decoys/build.py --check --package /tmp/apps
           tar -C tests/splunk -czf /tmp/apps/aad-test.tgz TA-aad-test
           chmod -R a+rX /tmp/apps
       - name: Start Splunk with both apps installed
@@ -164,7 +167,7 @@ jobs:
           docker run -d --name splunk -p 8089:8089 -p 8088:8088 -v /tmp/apps:/tmp/apps:ro \
             -e SPLUNK_START_ARGS=--accept-license -e SPLUNK_GENERAL_TERMS=--accept-sgt-current-at-splunk-com \
             -e SPLUNK_PASSWORD -e SPLUNK_HEC_TOKEN \
-            -e SPLUNK_APPS_URL=/tmp/apps/agentic-attack-detections-splunk.tgz,/tmp/apps/aad-test.tgz \
+            -e SPLUNK_APPS_URL=/tmp/apps/agentic-attack-detections-splunk.tgz,/tmp/apps/aad-test.tgz,/tmp/apps/TA-decoys.tgz \
             splunk/splunk:10.6.2
           for i in $(seq 1 90); do
             [ "$(docker inspect -f '{{.State.Health.Status}}' splunk)" = healthy ] && break
@@ -173,6 +176,8 @@ jobs:
           docker inspect -f '{{.State.Health.Status}}' splunk | grep -qx healthy || { docker logs splunk | tail -50; exit 1; }
       - name: Run the searches against test events
         run: python tests/splunk/run_tests.py --url https://localhost:8089 --hec https://localhost:8088
+      - name: Run the decoy searches against raw Azure, AWS and Microsoft 365 records
+        run: python decoys/tests/run_splunk.py --url https://localhost:8089 --hec https://localhost:8088
 
   elastic:
     runs-on: ubuntu-24.04
@@ -189,6 +194,10 @@ jobs:
         run: |
           set -a; . lab/.env; set +a
           python tests/elastic/run_tests.py
+      - name: Run the decoy rules over raw records parsed by the Azure, AWS and Microsoft 365 integrations
+        run: |
+          set -a; . lab/.env; set +a
+          python decoys/tests/run_elastic.py
       - name: Kibana log on failure
         if: failure()
         run: docker logs aad-kibana 2>&1 | tail -80
