@@ -279,7 +279,9 @@ def main():
     # Indicator searches: planted values and near misses.
     rows = build_splunk.indicator_rows()
     today = time.strftime("%Y-%m-%d")
-    active = lambda r: not r["review_by"] or r["review_by"] >= today  # noqa: E731
+    live = lambda r: not r["review_by"] or r["review_by"] >= today  # noqa: E731
+    # aad_indicator_confidence leaves out low-confidence rows as shipped
+    active = lambda r: live(r) and r["confidence"] != "low"  # noqa: E731
     ip = next(r for r in rows if r["type"] == "ipv4" and "/" not in r["value"] and active(r))
     cidr = next((r for r in rows if r["type"] == "ipv4" and "/" in r["value"] and active(r)), None)
     expired = next((r for r in rows if r["type"] == "ipv4" and r["review_by"] and r["review_by"] < today), None)
@@ -287,6 +289,14 @@ def main():
     sha = next(r for r in rows if r["type"] == "sha256" and active(r))
     md5 = next(r for r in rows if r["type"] == "md5" and active(r))
     ua = next(r for r in rows if r["type"] == "user_agent" and active(r))
+    # a domain listed only at low confidence, under any framework
+    confidence_of = {}
+    for r in rows:
+        if r["type"] == "domain":
+            confidence_of.setdefault(r["value"].lower(), set()).add(r["confidence"] if live(r) else "expired")
+    alerting = {d for d, c in confidence_of.items() if c != {"low"}}
+    low = next((d for d, c in sorted(confidence_of.items()) if c == {"low"} and not any(
+        d == a or d.endswith("." + a) for a in alerting)), None)
     planted = [
         ("Indicators - Reported addresses", "aad:test:traffic", {"src": "10.0.0.5", "dest": ip["value"]}, True),
         ("Indicators - Reported addresses", "aad:test:traffic", {"src": "10.0.0.5", "dest": "198.51.100.200"}, False),
@@ -301,6 +311,8 @@ def main():
     if cidr:
         host = str(next(ipaddress.ip_network(cidr["value"], strict=False).hosts()))
         planted.append(("Indicators - Reported addresses", "aad:test:traffic", {"src": host, "dest": "10.0.0.9"}, True))
+    if low:
+        planted.append(("Indicators - Reported domains", "aad:test:dns", {"src": "10.0.0.11", "query": low}, False))
     if expired:
         planted.append(("Indicators - Reported addresses", "aad:test:traffic", {"src": "10.0.0.10", "dest": expired["value"]}, False))
     ind_plan = []

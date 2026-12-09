@@ -42,6 +42,11 @@ OUT = ROOT / "deploy" / "splunk"
 REPO = "https://github.com/ThreatDefence/agentic-attack-detections"
 NAME = "agentic-attack-detections"
 ARTEX_APP = ROOT / "frameworks" / "artex" / "splunk"
+# Every saved search name the app has shipped. Admins enable searches by name in local/savedsearches.conf, so a rename
+# turns a search off without a word. The build fails when a shipped name disappears, until it is added to RENAMED.
+SHIPPED_NAMES = ROOT / "deploy" / "splunk" / "shipped-search-names.txt"
+# Old name: new name, or None for a search that was removed. Listed in README.txt so admins can enable the new name.
+RENAMED = {}
 
 # Framework folder -> display name, card color, console port, one-line description (README "What each framework is").
 FRAMEWORKS = {
@@ -167,6 +172,10 @@ MACROS = [
      "The host or address a result is about: the source for web, sign-in and cloud events, the machine for endpoint events."),
     ("aad_active_indicator", "where isnull(review_by) OR review_by=\"\" OR strptime(review_by, \"%Y-%m-%d\") >= relative_time(now(), \"-1d@d\")",
      "Indicators past their review date are leads to recheck, not matches."),
+    ("aad_indicator_confidence", "where confidence!=\"low\"",
+     "Which indicator rows the indicator searches alert on. Ships without low-confidence rows: those are mostly mainstream\n"
+     "# model APIs (api.openai.com, api.anthropic.com, openrouter.ai, Bedrock) that match on every machine where AI tools\n"
+     "# are allowed. Set it to search * to include them."),
 ]
 
 ARTEX_TECHNIQUES = {
@@ -456,6 +465,7 @@ INDICATOR_TAIL = """| lookup {lookup} match AS aad_value OUTPUT value AS indicat
 | mvexpand i
 | eval indicator=mvindex(indicator, i), indicator_type=mvindex(indicator_type, i), confidence=mvindex(confidence, i), framework=mvindex(framework, i), actor=mvindex(actor, i), source=mvindex(source, i), review_by=mvindex(review_by, i)
 | `aad_active_indicator`
+| `aad_indicator_confidence`
 | eval aad_framework=split(framework, " ")
 | {entity}
 | stats count min(_time) AS first_seen max(_time) AS last_seen values(sourcetype) AS sourcetypes values(host) AS hosts BY aad_entity aad_value indicator indicator_type confidence aad_framework actor source
@@ -485,13 +495,13 @@ def indicator_searches():
                                  "search": head + "\n" + INDICATOR_TAIL.format(
                                      lookup=lookup, name=name,
                                      entity="eval aad_entity=aad_value" if lookup == "aad_ioc_ip" else "`aad_entity`"),
-                                 "_level": "high", "_techniques": techs, "_window": ("-25h@h", "-1h@h"),
+                                 "_level": "high", "_techniques": techs, "_window": ("-2h@h", "-1h@h"),
                                  "_cron": f"{minute_for(name)} * * * *"}))
     return out
 
 
 # The chain search. It reads the rows the other searches wrote to the summary index, so it works with and without
-# Enterprise Security. Rows are counted once (the indicator searches write the same hit again each hour), a 15-minute
+# Enterprise Security. Rows are counted once (a search can write the same hit in more than one run), a 15-minute
 # window slides over each entity's rows by event time, and a chain is reported in the run after its newest row was
 # written. It carries no technique of its own.
 CHAIN_NAME = "AI agent behaviors - Three ATT&CK tactics on one entity in 15 minutes"
@@ -606,6 +616,18 @@ def es_settings(name, out):
     }
 
 
+def filter_macro(name):
+    """The per-search filter macro: empty as shipped, for local exclusions that survive upstream changes to the search."""
+    return "aad_filter_" + re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+
+
+def with_filter(name, search):
+    """Insert | `aad_filter_<search>` right after the base search, where the raw event fields are still there."""
+    lines = search.split("\n")
+    at = next((i for i in range(1, len(lines)) if lines[i].lstrip().startswith("|")), len(lines))
+    return "\n".join(lines[:at] + [f"| `{filter_macro(name)}`"] + lines[at:])
+
+
 def savedsearches():
     sig = sigma_searches()
     art = artex_searches()
@@ -627,6 +649,12 @@ def savedsearches():
     tactics = sorted((name, " ".join(s["_tactics"] if "_tactics" in s else tactics_of(s["_techniques"])))
                      for _, name, s in sig + art + ind)
     rows.sort(key=lambda r: (r[0], r[1], r[2].lower()))
+    filters = [filter_macro(name) for _, _, name, _ in rows]
+    dup = sorted({f for f in filters if filters.count(f) > 1})
+    if dup:
+        raise SystemExit(f"two saved searches share a filter macro name: {dup}")
+    for _, _, name, s in rows:
+        s["search"] = with_filter(name, s["search"])
     text = HEADER.format(repo=REPO) + (
         "# Every search ships disabled. Point the macros in macros.conf at your data, run a search over 30 days to baseline it,\n"
         "# then enable it. Results go to the summary index for the Agentic Attack Activity dashboard and to Triggered Alerts.\n"
@@ -636,10 +664,11 @@ def savedsearches():
     per_fw = {}
     for fw, _, _ in sig + art + [chain]:
         per_fw[fw] = per_fw.get(fw, 0) + 1
-    return text, per_fw, len(rows), len(ind), [{"search_name": n, "tactics": t} for n, t in tactics if t]
+    return (text, per_fw, len(rows), len(ind), [{"search_name": n, "tactics": t} for n, t in tactics if t],
+            [(filter_macro(name), name) for _, _, name, _ in rows])
 
 
-def macros_conf():
+def macros_conf(filters):
     text = HEADER.format(repo=REPO) + "# Point aad_indexes at your indexes. Change a data source macro if your data is not tagged for the CIM.\n\n"
     for name, definition, comment in MACROS:
         text += f"# {comment}\n" + stanza(name, {"definition": definition}) + "\n"
@@ -650,6 +679,12 @@ def macros_conf():
         if name == "artex_indexes":
             s["definition"] = "`aad_indexes`"
         text += stanza(name, s) + "\n"
+    text += ("# One filter macro per saved search, appended right after its base search. Each ships as search *, which keeps\n"
+             "# every event. To tune a search, override only its macro in local/macros.conf, for example\n"
+             "# definition = search NOT user IN (\"svc-deploy\", \"svc-backup\"), instead of copying the whole search: the copy\n"
+             "# would hide every later upstream change to it.\n")
+    for macro, name in filters:
+        text += f"# {name}\n" + stanza(macro, {"definition": "search *"}) + "\n"
     return text.rstrip("\n") + "\n"
 
 
@@ -825,18 +860,47 @@ def readme(version, per_fw, total, n_ind, counts):
               "     (aad_process, aad_file, aad_registry, aad_dns, aad_proxy, aad_web, aad_aws_cloudtrail, aad_azure_*,",
               "     aad_okta) use CIM tags and sourcetypes; change one if your data is tagged differently.",
               "  3. Run a search over 30 days to baseline it, then enable it.",
-              "  4. Enabled searches write their results to the summary index; the dashboard reads them from there.", ""]
+              "  4. Enabled searches write their results to the summary index; the dashboard reads them from there.", "",
+              "Tuning:",
+              "  Every search has its own filter macro, aad_filter_<search name>, right after its base search. It ships as",
+              "  search *. To exclude your own roles or add a pre-filter, override only that macro in local/macros.conf,",
+              "  for example definition = search NOT user IN (\"svc-deploy\"). Do not copy the search text into local/: the copy",
+              "  hides every later change to the search. The indicator searches skip low-confidence rows (mostly mainstream",
+              "  model APIs) through aad_indicator_confidence; set it to search * to include them.", "",
+              "Updating:",
+              "  Install the new package over the old one; settings in local/ are kept. Search names do not change between",
+              "  releases unless they are listed below, so searches enabled by name in local/ stay enabled. For new",
+              "  indicators between app updates, copy lookups/aad_indicators.csv and lookups/aad_ioc_*.csv from a newer",
+              "  package into the installed app: the searches read them on their next run.", ""]
+    if RENAMED:
+        lines.append("Renamed or removed searches (enable the new name if you had the old one enabled):")
+        lines += [f"  {old} -> {new or '(removed)'}" for old, new in sorted(RENAMED.items())]
+        lines.append("")
     return "\n".join(lines)
 
 
+def check_names(names):
+    """Fail on a shipped search name that is gone and not in RENAMED. Returns the updated list of shipped names."""
+    shipped = set(SHIPPED_NAMES.read_text(encoding="utf-8").splitlines()) if SHIPPED_NAMES.exists() else set()
+    gone = sorted(shipped - set(names) - set(RENAMED))
+    if gone:
+        raise SystemExit("saved searches renamed or removed: " + "; ".join(gone) + ". Admins enable searches by name, so "
+                         "a rename turns the search off. Keep the name, or add it to RENAMED in tools/build_splunk.py.")
+    bad = sorted(n for n, new in RENAMED.items() if new and new not in names)
+    if bad:
+        raise SystemExit(f"RENAMED points at searches that do not exist: {bad}")
+    return "".join(n + "\n" for n in sorted(shipped | set(names)))
+
+
 def build(version):
-    ss, per_fw, total, n_ind, tactics = savedsearches()
+    ss, per_fw, total, n_ind, tactics, filters = savedsearches()
+    shipped = check_names([name for _, name in filters])
     files_lookups, counts = lookups()
     files_lookups["aad_search_tactics.csv"] = csv_text(tactics, ["search_name", "tactics"])
     files = {
         "default/app.conf": app_conf(version),
         "default/savedsearches.conf": ss,
-        "default/macros.conf": macros_conf(),
+        "default/macros.conf": macros_conf(filters),
         "default/transforms.conf": transforms_conf(),
         "default/eventtypes.conf": HEADER.format(repo=REPO) + EVENTTYPES,
         "default/tags.conf": HEADER.format(repo=REPO) + TAGS,
@@ -847,7 +911,7 @@ def build(version):
     }
     for name, text in files_lookups.items():
         files[f"lookups/{name}"] = text
-    return files, per_fw, total
+    return files, per_fw, total, shipped
 
 
 def version_from_changelog():
@@ -881,13 +945,16 @@ def main():
         print("\n".join(bad) if bad else f"appinspect: {report['summary']}")
         return 1 if bad else 0
     version = (args.version or version_from_changelog()).lstrip("v")
-    files, per_fw, total = build(version_from_changelog())
+    files, per_fw, total, shipped = build(version_from_changelog())
     app_dir = OUT / APP
     if args.check:
         on_disk = {p.relative_to(app_dir).as_posix(): p.read_text(encoding="utf-8") for p in app_dir.rglob("*") if p.is_file()}
         if on_disk != files:
             changed = sorted(set(on_disk) ^ set(files) | {k for k in files if on_disk.get(k) != files[k]})
             print("deploy/splunk/ is out of date. Run tools/build_splunk.py and commit it. Differs: " + ", ".join(changed))
+            return 1
+        if not SHIPPED_NAMES.exists() or SHIPPED_NAMES.read_text(encoding="utf-8") != shipped:
+            print(f"{SHIPPED_NAMES.relative_to(ROOT)} is out of date. Run tools/build_splunk.py and commit it.")
             return 1
         print(f"splunk app: {total} saved searches, up to date")
     else:
@@ -897,10 +964,11 @@ def main():
             dest = app_dir / n
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(text, encoding="utf-8")
+        SHIPPED_NAMES.write_text(shipped, encoding="utf-8")
         print(f"deploy/splunk/{APP}: {total} saved searches ({', '.join(f'{k} {v}' for k, v in per_fw.items())}), {len(files)} files")
     if args.package:
         if version != version_from_changelog():
-            files, _, _ = build(version)
+            files, _, _, _ = build(version)
         print(f"{package(files, Path(args.package))}")
     return 0
 

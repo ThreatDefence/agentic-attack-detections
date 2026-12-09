@@ -10,6 +10,12 @@ Fixes from testing 2.15.1 against [AIR-DS-2026-001](https://huggingface.co/datas
 - **Indicator context**: MD5 `29efd64dd3c7fe1e2b022b7ad73a1ba5`, listed under CyberStrikeAI from Kaspersky's report, is a stock mimikatz build. Its context now says so, because it also turns up in the dataset as `mk.exe`.
 - **Sigma test events for the Cyber-AutoAgent and CAI rules** (14 rules), contributed by [Manoj7ar](https://github.com/Manoj7ar) in [#102](https://github.com/ThreatDefence/agentic-attack-detections/pull/102). They showed that the CAI session-log rule and the PentestGPT run-files rule never matched in Elasticsearch: a dash at the end of a regex character class is a range in Lucene, so the pattern was rejected. The dash now leads each class, with the same meaning in every backend.
 - **New framework: CLPZ**, contributed by [atcasanova](https://github.com/atcasanova) in [#106](https://github.com/ThreatDefence/agentic-attack-detections/pull/106). The user agents, URI and route markers, host artifacts and 19 addresses come from one intrusion against a Brazilian government agency, from October to December 2026. CLPZ is the name left in traffic by [clpzcode](https://github.com/clpzbug/clpzcode), an open-source AI pentest agent. A new Sigma rule and the hunts also match the fixed markers of its built-in probes and its WebFetch user agent, both taken from its source. The general gateway-config hunt was left out: it flags any POST to a gateway admin API, which is not specific to agents.
+- **Splunk app** ([#109](https://github.com/ThreatDefence/agentic-attack-detections/issues/109), reported by [saakovv](https://github.com/saakovv)):
+  - Every search has an empty filter macro, `aad_filter_<search name>`, right after its base search. To tune a search, override the macro in `local/macros.conf` instead of copying the search.
+  - The indicator searches and the hourly ARTEX searches read one hour instead of 24, so a hit is written to the summary index once, not up to 24 times.
+  - The indicator searches skip low-confidence indicators (mostly mainstream model APIs) through a new `aad_indicator_confidence` macro. Set it to `search *` to include them.
+  - The build fails if a search is renamed without being listed, because a rename silently turns off a search enabled by name. Every shipped name is kept in `deploy/splunk/shipped-search-names.txt`.
+  - The README explains how to update the app, and how to refresh the indicator lookups between releases.
 
 ## 2.15.1, December 9, 2026
 

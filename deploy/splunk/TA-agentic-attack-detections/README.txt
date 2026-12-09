@@ -88,3 +88,16 @@ Set up:
      aad_okta) use CIM tags and sourcetypes; change one if your data is tagged differently.
   3. Run a search over 30 days to baseline it, then enable it.
   4. Enabled searches write their results to the summary index; the dashboard reads them from there.
+
+Tuning:
+  Every search has its own filter macro, aad_filter_<search name>, right after its base search. It ships as
+  search *. To exclude your own roles or add a pre-filter, override only that macro in local/macros.conf,
+  for example definition = search NOT user IN ("svc-deploy"). Do not copy the search text into local/: the copy
+  hides every later change to the search. The indicator searches skip low-confidence rows (mostly mainstream
+  model APIs) through aad_indicator_confidence; set it to search * to include them.
+
+Updating:
+  Install the new package over the old one; settings in local/ are kept. Search names do not change between
+  releases unless they are listed below, so searches enabled by name in local/ stay enabled. For new
+  indicators between app updates, copy lookups/aad_indicators.csv and lookups/aad_ioc_*.csv from a newer
+  package into the installed app: the searches read them on their next run.
