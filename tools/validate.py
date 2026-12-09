@@ -118,6 +118,10 @@ def check_elastic():
     for line in ndjson.read_text(encoding="utf-8").splitlines():
         if json.loads(line).get("enabled") is not False:
             err(f"Elastic import rule not disabled: {json.loads(line).get('name')}")
+    # A rule the ECS pipeline cannot convert falls back to Sigma's own field names, which no ECS index has
+    for p in sorted(ROOT.glob("generated/elastic_*/**/*.txt")):
+        if ", pipeline raw fields" in p.read_text(encoding="utf-8").split("\n", 2)[1]:
+            err(f"{p.relative_to(ROOT).as_posix()}: no ECS conversion, the query keeps the Sigma field names")
     print(f"elastic: {len(ids)} rules, {len(imported)} in the NDJSON import")
 
 
