@@ -97,6 +97,11 @@ jobs:
         run: |
           python tools/build_release.py --out dist
           (cd dist && sha256sum -c SHA256SUMS.txt)
+          # the release uploads dist/*: each file, apart from the .md5 files and the list itself, must be in the list
+          for f in dist/*; do
+            case "$f" in *.md5|dist/SHA256SUMS.txt) continue ;; esac
+            awk '{print $2}' dist/SHA256SUMS.txt | grep -qxF "${f#dist/}" || { echo "${f#dist/} is not in SHA256SUMS.txt"; exit 1; }
+          done
           # pfSense reads <file>.md5 and expects the hash alone
           for f in dist/*.rules; do
             test "$(cat "$f.md5")" = "$(md5sum < "$f" | cut -d' ' -f1)" || { echo "$f.md5 does not hold the MD5 of $f"; exit 1; }

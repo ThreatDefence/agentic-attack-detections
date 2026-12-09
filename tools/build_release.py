@@ -39,6 +39,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/ThreatDefence/agentic-attack-detections"
 NAME = "agentic-attack-detections"
+FILES = "agentic-attack-*"  # every file above: NAME*, and agentic-attack-indicators.ndjson
 
 
 def changelog_version():
@@ -175,7 +176,7 @@ def main():
         raise SystemExit(f"version must look like 2.8.0, got {version!r}")
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    for old in out.glob(f"{NAME}*"):
+    for old in out.glob(FILES):
         old.unlink()
 
     rules, n_files = suricata_rules(version)
@@ -221,7 +222,7 @@ def main():
         (out / f"{p.name}.md5").write_text(hashlib.md5(p.read_bytes(), usedforsecurity=False).hexdigest() + "\n", encoding="ascii")
     print(f"{len(suricata)} .md5 files, one for each Suricata download")
 
-    built = sorted(p for p in out.glob(f"{NAME}*") if p.is_file() and p.suffix != ".md5")
+    built = sorted(p for p in out.glob(FILES) if p.is_file() and p.suffix != ".md5")
     sums = "".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in built)
     (out / "SHA256SUMS.txt").write_text(sums, encoding="utf-8")
     print(f"SHA256SUMS.txt: {len(built)} files")
