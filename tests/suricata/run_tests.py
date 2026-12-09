@@ -780,6 +780,11 @@ def define_cases(work):
     http("autopt page reader on a target", [3812601],
          get("/user/register", ua=truncated_ua, headers="Accept-Encoding: gzip, deflate\r\nConnection: keep-alive\r\n"))
     http("near miss: a full Chrome user agent on a target", [], get("/user/register"))
+    # Edge fetches network time with this same truncated user agent (seen in the AIR-DS-2026-001 dataset), in both directions
+    http("near miss: Edge network time with the truncated user agent", [],
+         get("/browsernetworktime/time/1/current?cup2key=8:abc", ua=truncated_ua, host="edge.microsoft.com"))
+    http("near miss: Edge network time with the truncated user agent leaving the network", [],
+         get("/browsernetworktime/time/1/current?cup2key=8:abc", ua=truncated_ua, host="edge.microsoft.com"), client="int", server="ext")
     http("autopt upstream page reader", [3812602], get("/CHANGELOG.txt", ua="AutoPT/1.0"))
     http("near miss: a user agent that only contains autopt", [], get("/", ua="Mozilla/5.0 (compatible; MyAutoPT/2.0)"))
     autopt_page = ('<!DOCTYPE html><html lang="zh-CN"><head><title>AutoPT - 自动化渗透测试平台</title></head><body>'

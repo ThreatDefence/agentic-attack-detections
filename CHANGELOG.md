@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Fixes from testing 2.15.1 against [AIR-DS-2026-001](https://huggingface.co/datasets/r3nzsec/air-ds-2026-001-artex-mizan-chain), a public dataset of logs from one ARTEX run against a lab fintech in Azure. Only ARTEX-specific rules and one false positive are changed. The lab's own server, domain and stock curl and Python user agents are not added as indicators.
+
+- **ARTEX probe artifacts** (Sigma `file_event_artex_probe_artifacts`): also the underscore spelling `artex_probe_` that the agent wrote through SQL injection, its working folders `\Temp\artx\` and `\Temp\artex_stage\`, and its ADCS proof files `artex_esc1_marker*`, with test events and a near miss.
+- **ARTEX hunt 26** (scripted clients signing in): adds `Python-urllib/`, `python-httpx/` and `aiohttp/`. 119 of the 151 sign-in attempts in the dataset came from `Python-urllib/3.12` through the Azure CLI client and were missed.
+- **Truncated Chrome user agent** (Suricata 3812601 and 3804013): no longer fires on Edge's network time requests (`/browsernetworktime/`), which send the same truncated user agent. 212 false positives in the dataset. Two near misses added.
+- **Indicator context**: MD5 `29efd64dd3c7fe1e2b022b7ad73a1ba5`, listed under CyberStrikeAI from Kaspersky's report, is a stock mimikatz build. Its context now says so, because it also turns up in the dataset as `mk.exe`.
+
 ## 2.15.1, December 9, 2026
 
 The addresses and example user agent from the FBI's December 5 public service announcement on agentic attacks with ARTEX and similar frameworks, in the indicators, feeds and rules.

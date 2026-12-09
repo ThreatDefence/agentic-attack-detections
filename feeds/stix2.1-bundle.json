@@ -1,6 +1,6 @@
 {
  "type": "bundle",
- "id": "bundle--34f01052-a061-5d83-b1c8-54d156cf1af0",
+ "id": "bundle--333df0e0-fa67-57c5-9f09-d072d7dfbe23",
  "objects": [
   {
    "type": "identity",
@@ -11590,7 +11590,7 @@
    "modified": "2026-11-21T00:00:00.000Z",
    "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
    "name": "CyberStrikeAI md5: 29efd64dd3c7fe1e2b022b7ad73a1ba5",
-   "description": "Renamed mimikatz, C:\\Windows\\Temp\\wdiag2.exe, used for DCSync and Golden Ticket. Reported by Kaspersky.",
+   "description": "Renamed mimikatz, C:\\Windows\\Temp\\wdiag2.exe, used for DCSync and Golden Ticket. The hash is a stock mimikatz build, not a CyberStrikeAI fingerprint: it also turns up as mk.exe in the AIR-DS-2026-001 ARTEX dataset, so a hit means mimikatz, not this framework. Reported by Kaspersky.",
    "indicator_types": [
     "malicious-activity"
    ],
