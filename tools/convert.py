@@ -46,10 +46,13 @@ def ecs():
     from sigma.processing.transformations import FieldMappingTransformation
     process_fields = {"CommandLine": "process.command_line", "Image": "process.executable", "ParentImage": "process.parent.executable",
                       "ParentCommandLine": "process.parent.command_line", "User": "user.name", "CurrentDirectory": "process.working_directory"}
+    # ecs_windows maps Windows file events only. Linux, macOS and product-less ones get the same ECS file fields.
+    file_fields = {"TargetFilename": "file.path", "Image": "process.executable"}
     network_fields = {
         "dns_query": {"QueryName": "dns.question.name"},
-        "proxy": {"c-uri": "url.original", "c-useragent": "user_agent.original", "cs-host": "url.domain"},
-        "webserver": {"cs-uri-stem": "url.path", "cs-uri-query": "url.query", "cs-user-agent": "user_agent.original", "cs-host": "url.domain"},
+        "proxy": {"c-uri": "url.original", "c-useragent": "user_agent.original", "cs-host": "url.domain", "cs-method": "http.request.method"},
+        "webserver": {"cs-uri-stem": "url.path", "cs-uri-query": "url.query", "cs-user-agent": "user_agent.original", "cs-host": "url.domain",
+                      "cs-method": "http.request.method", "cs-referer": "http.request.referrer"},
     }
     network_pipeline = ProcessingPipeline(name="ECS DNS, proxy and web server fields", priority=30, items=[
         ProcessingItem(identifier=f"ecs_{category}_fields", transformation=FieldMappingTransformation(fields),
@@ -84,9 +87,11 @@ def ecs():
         ProcessingItem(identifier="ecs_lucene_regex", transformation=LuceneRegexTransformation()),
         ProcessingItem(identifier="ecs_host_case", transformation=CaseFoldTransformation(),
                        field_name_conditions=[IncludeFieldCondition(fields=HOST_FIELDS)])])
-    return ecs_windows() + ProcessingPipeline(name="ECS process fields for non-Windows rules", priority=30, items=[
+    return ecs_windows() + ProcessingPipeline(name="ECS process and file fields for non-Windows rules", priority=30, items=[
         ProcessingItem(identifier="ecs_process_fields", transformation=FieldMappingTransformation(process_fields),
-                       rule_conditions=[LogsourceCondition(category="process_creation")])]) + network_pipeline + cloud_pipeline + values_pipeline
+                       rule_conditions=[LogsourceCondition(category="process_creation")]),
+        ProcessingItem(identifier="ecs_file_fields", transformation=FieldMappingTransformation(file_fields),
+                       rule_conditions=[LogsourceCondition(category="file_event")])]) + network_pipeline + cloud_pipeline + values_pipeline
 
 
 def pipelines():
