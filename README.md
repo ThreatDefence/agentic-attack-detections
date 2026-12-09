@@ -4,7 +4,7 @@
 [![release](https://img.shields.io/github/v/release/ThreatDefence/agentic-attack-detections)](https://github.com/ThreatDefence/agentic-attack-detections/releases)
 [![license](https://img.shields.io/github/license/ThreatDefence/agentic-attack-detections)](LICENSE)
 
-Open-source detection rules, hunting queries and indicators for security teams. They cover agentic attack frameworks: tools that hand an intrusion to AI agents, which plan, run real attack tools and keep going until they reach a goal.
+Open-source detection rules, hunting queries, indicators and decoys for security teams. They cover agentic attack frameworks: tools that hand an intrusion to AI agents, which plan, run real attack tools and keep going until they reach a goal. The decoys are bait an attacking agent takes and a person has no reason to touch, each with an alert rule.
 
 Free to use under the MIT license. Fixes, false-positive reports and new indicators are welcome.
 
