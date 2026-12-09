@@ -125,10 +125,10 @@ CIM_FIELDS = {
     "file_event": {"TargetFilename": "file_path"},
     "registry_set": {"TargetObject": "registry_path", "Details": "registry_value_data"},
     "dns_query": {"QueryName": "query"},
-    "proxy": {"c-uri": "url", "c-useragent": "http_user_agent", "cs-host": "url_domain"},
+    "proxy": {"c-uri": "url", "c-useragent": "http_user_agent", "cs-host": "url_domain", "cs-method": "http_method"},
     # Request headers are rarely a field in web server logs; a header marker is searched for in the whole event.
     "webserver": {"cs-uri-stem": "uri_path", "cs-uri-query": "uri_query", "cs-user-agent": "http_user_agent",
-                  "cs-method": "http_method", "cs-referer": "http_referrer", "cs-headers": "_raw"},
+                  "cs-method": "http_method", "cs-referer": "http_referrer", "cs-host": "url_domain", "cs-headers": "_raw"},
 }
 SOURCE_MACRO = {"process_creation": "aad_process", "file_event": "aad_file", "registry_set": "aad_registry",
                 "dns_query": "aad_dns", "proxy": "aad_proxy", "webserver": "aad_web",

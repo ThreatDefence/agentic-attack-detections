@@ -122,6 +122,8 @@ def check_elastic():
 
 
 def check_splunk():
+    sigma_fields = re.compile(r'(?<![\w.-])"?(QueryName|TargetFilename|c-uri|c-useragent|cs-host|cs-method|cs-referer|cs-uri-stem'
+                              r'|cs-uri-query|cs-user-agent)"?(?=\s*(?:!?=|\sIN\s))')
     for p in sorted(ROOT.glob("frameworks/*/splunk/default/*.conf")) + sorted(ROOT.glob("deploy/splunk/*/default/*.conf")):
         cp = configparser.RawConfigParser(strict=False, interpolation=None)
         cp.optionxform = str
@@ -130,6 +132,11 @@ def check_splunk():
             for s in cp.sections():
                 if cp.get(s, "disabled", fallback="0").strip() != "1":
                     err(f"saved search not disabled: {s}")
+                # The app's searches read CIM data, which has none of the Sigma field names
+                if p.relative_to(ROOT).parts[0] == "deploy":
+                    found = sorted(set(sigma_fields.findall(cp.get(s, "search", fallback=""))))
+                    if found:
+                        err(f"saved search {s}: Sigma field names instead of CIM: {', '.join(found)}")
             print(f"splunk: {len(cp.sections())} saved searches in {p.relative_to(ROOT).parts[0]}/")
 
 
