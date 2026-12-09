@@ -618,7 +618,12 @@ def stix(rows):
                "labels": fw_of(r) + [r["confidence"]],
                "external_references": [{"source_name": r["source"], "url": r["source_url"]}]}
         if r.get("review_by"):
-            ind["valid_until"] = f"{r['review_by']}T00:00:00Z"
+            # STIX 2.1 requires valid_until later than valid_from. An address can expire before it was reported (VPN
+            # exits used on two days and published days later): its validity then starts the day before the review date.
+            until = dt.date.fromisoformat(r["review_by"])
+            start = min(dt.date.fromisoformat(r["reported"]), until - dt.timedelta(days=1))
+            ind["valid_from"] = f"{start.isoformat()}T00:00:00Z"
+            ind["valid_until"] = f"{until.isoformat()}T00:00:00Z"
         objects.append(ind)
         targets = [actors[r["actor"]]] if r["actor"] in actors else [tools[f] for f in fw_of(r)]
         for target in targets:

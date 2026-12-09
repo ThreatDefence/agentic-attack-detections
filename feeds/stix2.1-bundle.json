@@ -1,6 +1,6 @@
 {
  "type": "bundle",
- "id": "bundle--333df0e0-fa67-57c5-9f09-d072d7dfbe23",
+ "id": "bundle--1b70fb0f-8307-5617-a33d-92e38d024dbb",
  "objects": [
   {
    "type": "identity",
@@ -3527,7 +3527,7 @@
    ],
    "pattern": "[ipv4-addr:value = '187.15.88.186']",
    "pattern_type": "stix",
-   "valid_from": "2026-10-21T00:00:00Z",
+   "valid_from": "2026-10-16T00:00:00Z",
    "confidence": 60,
    "labels": [
     "artex",
@@ -3565,7 +3565,7 @@
    ],
    "pattern": "[ipv4-addr:value = '187.15.90.217']",
    "pattern_type": "stix",
-   "valid_from": "2026-10-21T00:00:00Z",
+   "valid_from": "2026-10-16T00:00:00Z",
    "confidence": 60,
    "labels": [
     "artex",
@@ -3603,7 +3603,7 @@
    ],
    "pattern": "[ipv4-addr:value = '187.15.89.186']",
    "pattern_type": "stix",
-   "valid_from": "2026-10-21T00:00:00Z",
+   "valid_from": "2026-10-16T00:00:00Z",
    "confidence": 60,
    "labels": [
     "artex",

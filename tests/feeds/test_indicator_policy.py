@@ -5,6 +5,7 @@ Run:
     python3 -m unittest discover -s tests/feeds -p 'test_*.py' -v
 """
 import importlib.util
+import json
 import re
 import tempfile
 import base64
@@ -18,10 +19,10 @@ module_spec.loader.exec_module(feeds)
 
 
 def record(value, confidence="medium", review_by="2027-04-01", *,
-           kind="ipv4", actor="A", context="one"):
+           kind="ipv4", actor="A", context="one", reported="2026-10-01"):
     return {
         "value": value, "type": kind, "confidence": confidence,
-        "review_by": review_by, "actor": actor, "context": context,
+        "review_by": review_by, "actor": actor, "context": context, "reported": reported,
         "source": "synthetic", "source_url": "https://example.invalid/source",
         "framework": "artex",
     }
@@ -143,6 +144,32 @@ class ActiveIndicatorTests(unittest.TestCase):
         feeds.zeek_intel([row], "artex")
         self.assertNotIn(row["value"], self.output("feeds/domains.txt"))
         self.assertIn("low:", self.output("frameworks/artex/zeek/intel/artex.intel"))
+
+    def test_stix_validity_ends_after_it_starts(self):
+        # STIX 2.1 requires valid_until later than valid_from. An address can expire before it is reported (VPN exits
+        # used on two days and published days later); its validity then ends on the review date, as in the feeds.
+        rows = [
+            record("192.0.2.1", reported="2026-10-21", review_by="2026-10-17"),
+            record("192.0.2.2", reported="2026-10-21", review_by="2026-10-21"),
+            record("192.0.2.3", reported="2026-10-21", review_by="2027-04-19"),
+            record("192.0.2.4", reported="2026-10-21", review_by=""),
+        ]
+        feeds.stix(rows)
+        bundle = json.loads(self.output("feeds/stix2.1-bundle.json"))
+        validity = {o["pattern"]: (o["valid_from"], o.get("valid_until"))
+                    for o in bundle["objects"] if o["type"] == "indicator"}
+        self.assertEqual(validity, {
+            "[ipv4-addr:value = '192.0.2.1']": ("2026-10-16T00:00:00Z", "2026-10-17T00:00:00Z"),
+            "[ipv4-addr:value = '192.0.2.2']": ("2026-10-20T00:00:00Z", "2026-10-21T00:00:00Z"),
+            "[ipv4-addr:value = '192.0.2.3']": ("2026-10-21T00:00:00Z", "2027-04-19T00:00:00Z"),
+            "[ipv4-addr:value = '192.0.2.4']": ("2026-10-21T00:00:00Z", None),
+        })
+
+    def test_committed_stix_bundle_has_valid_validity_windows(self):
+        bundle = json.loads((self.original_root / "feeds" / "stix2.1-bundle.json").read_text(encoding="utf-8"))
+        bad = [o["id"] for o in bundle["objects"] if o["type"] == "indicator"
+               and "valid_until" in o and o["valid_until"] <= o["valid_from"]]
+        self.assertEqual(bad, [], "STIX 2.1 indicators need valid_until later than valid_from")
 
     def test_release_snapshot_matches_waf_cutoff(self):
         signatures = (self.original_root / "waf" / "signatures.yaml").read_text(
