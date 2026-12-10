@@ -3,7 +3,8 @@
 
     python3 decoy.py roll --learn                       # propose a set that fits your tenant's naming; changes nothing
     python3 decoy.py plant -w <workspace> -g <rg>       # create it, fill the watchlist, deploy the Sentinel rules
-    python3 decoy.py plant --event-hub <ns>/<hub>      # for Splunk or Elastic: decoy logs to the hub they read, no Sentinel
+    python3 decoy.py plant --event-hub <ns>/<hub>      # for Splunk, Elastic or OpenSearch: decoy logs to the hub they read
+    python3 decoy.py plant                              # honey users, applications, documents and AWS keys need neither
     python3 decoy.py remove -w <workspace> -g <rg>      # delete everything the plant step created
     python3 decoy.py export --splunk decoy_assets.csv --elastic decoy-assets.ndjson   # the same list for Splunk and Elastic
     python3 decoy.py export --elastalert rules/         # ElastAlert rules for OpenSearch, with the decoys filled in
@@ -800,7 +801,9 @@ def fill_watchlist(az, base, rows):
 
 
 class Logs:
-    """Where the decoys' audit logs go: the Sentinel workspace, an event hub that Splunk or Elastic reads, or both.
+    """Where the decoys' audit logs go: the Sentinel workspace, an event hub that Splunk, Elastic or an OpenSearch
+    pipeline reads, or both. Neither is needed for a set of honey users, applications, documents and AWS keys only: the
+    Entra ID, Microsoft 365 and CloudTrail logs record those without a diagnostic setting.
 
     Azure only sends a regional resource's logs to an event hub namespace in the same region, so with an event hub the
     decoys are made in its region."""
@@ -826,8 +829,6 @@ class Logs:
             else:
                 sys.exit("Give --event-hub as namespace/hub, or as the event hub's resource id.")
             self.rule = f"{self.namespace}/authorizationRules/{args.event_hub_rule}"
-        if not (self.workspace or self.hub):
-            sys.exit("Give a Sentinel workspace (-w and -g), an event hub (--event-hub namespace/hub) for Splunk or Elastic, or both.")
 
     def location(self, az, planned):
         """The region for a new decoy."""
@@ -870,6 +871,9 @@ def entra_event_hubs(az):
     return out
 
 
+# The decoys whose audit log reaches nobody until a diagnostic setting sends it to a workspace or an event hub.
+NEEDS_LOGS = (("vaults", "decoy Key Vault"), ("storage", "decoy storage account"), ("sql", "decoy SQL server"),
+              ("canaries", "canary secret"))
 LOOKUP_FIELDS = ["decoy_key", "decoy_kind", "decoy_id", "chain_id", "decoy_name", "planted_on", "planted_by"]
 ELASTIC_INDEX = "decoy-assets"
 
@@ -999,6 +1003,27 @@ ELASTALERT = json.loads(r"""
    ]
   },
   "honey-directory-object-changed": {
+   "also": [
+    {
+     "decoys": [
+      {
+       "field": "o365_target_id",
+       "kind": "entra_object"
+      }
+     ],
+     "sources": [
+      "o365"
+     ],
+     "where": [
+      {
+       "is": [
+        "o365_workload",
+        "AzureActiveDirectory"
+       ]
+      }
+     ]
+    }
+   ],
    "decoys": [
     {
      "field": "audit_target_id",
@@ -1008,7 +1033,10 @@ ELASTALERT = json.loads(r"""
    "description": "A honey user, application or service principal planted by decoys/decoy.py was changed more than an hour after it was planted: enabled, given a new password or secret, given a role or permission, or deleted. Nobody has a reason to touch these objects, and an intruder who found the credentials may try to make them usable. Agentic attack detections by ThreatDefence (decoys): https://github.com/ThreatDefence/agentic-attack-detections/tree/main/decoys",
    "name": "Honey user or application changed",
    "planter": "after_planting",
-   "query_key": "audit_actor_ip",
+   "query_key": [
+    "audit_actor_ip",
+    "o365_ip"
+   ],
    "severity": "High",
    "sources": [
     "audit"
@@ -1209,6 +1237,27 @@ ELASTALERT = json.loads(r"""
    ]
   },
   "honey-user-sign-in-attempt": {
+   "also": [
+    {
+     "decoys": [
+      {
+       "field": "o365_user",
+       "kind": "entra_user"
+      }
+     ],
+     "sources": [
+      "o365"
+     ],
+     "where": [
+      {
+       "is": [
+        "o365_workload",
+        "AzureActiveDirectory"
+       ]
+      }
+     ]
+    }
+   ],
    "decoys": [
     {
      "field": "signin_upn",
@@ -1217,7 +1266,10 @@ ELASTALERT = json.loads(r"""
    ],
    "description": "Someone tried to sign in as a honey user planted by decoys/decoy.py. The account is disabled and nothing uses it, so an attempt means its name was taken from the directory or from a honey document. The Results column holds the sign-in result codes. Find what else the source address did, and who opened the honey document. Agentic attack detections by ThreatDefence (decoys): https://github.com/ThreatDefence/agentic-attack-detections/tree/main/decoys",
    "name": "Sign-in attempt on a honey user",
-   "query_key": "azure_ip",
+   "query_key": [
+    "azure_ip",
+    "o365_ip"
+   ],
    "severity": "High",
    "sources": [
     "signin"
@@ -1286,6 +1338,9 @@ ELASTALERT = json.loads(r"""
    ],
    "o365_operation": [
     "Operation"
+   ],
+   "o365_target_id": [
+    "Target.ID"
    ],
    "o365_user": [
     "UserId"
@@ -1450,23 +1505,33 @@ def yaml_text(value, indent=0):
 
 
 def elastalert_rules(rows, settings):
-    """{file name: rule} for the planted set: one rule for each decoy that a rule template matches."""
+    """{file name: rule} for the planted set: one rule for each decoy that a rule template matches.
+
+    A template may name a second log that records the same touch, under `also` (the Microsoft 365 audit log beside the
+    Entra ID logs). The rule then matches either, so it works where only one of the two is collected."""
     q = Query(settings)
     ts = settings.get("timestamp_field", "@timestamp")
     out = {}
     for stem, t in sorted(ELASTALERT["rules"].items()):
-        kinds = {d["kind"]: d for d in t["decoys"]}
+        ways = [t] + t.get("also", [])
+        kinds = {d["kind"] for w in ways for d in w["decoys"]}
         by_decoy = collections.OrderedDict()
         for row in rows:
             if row[1] in kinds:
                 by_decoy.setdefault(row[2], []).append(dict(zip(LOOKUP_FIELDS, row)))
         for decoy_id, found in by_decoy.items():
             first = found[0]
-            match = []
-            for r in found:
-                d = kinds[r["decoy_kind"]]
-                match.append(q.below(d["field"], r["decoy_key"]) if d.get("below") else q.term(d["field"], r["decoy_key"]))
-            flt = [q.build(c) for c in t["where"]] + [q.any_of(match)]
+            parts, sources = [], []
+            for w in ways:
+                by_kind = {d["kind"]: d for d in w["decoys"]}
+                match = [q.below(by_kind[r["decoy_kind"]]["field"], r["decoy_key"]) if by_kind[r["decoy_kind"]].get("below")
+                         else q.term(by_kind[r["decoy_kind"]]["field"], r["decoy_key"]) for r in found if r["decoy_kind"] in by_kind]
+                if match:
+                    parts.append([q.build(c) for c in w["where"]] + [q.any_of(match)])
+                    sources += w["sources"]
+            flt = parts[0] if len(parts) == 1 else [q.any_of([{"bool": {"filter": p}} for p in parts])]
+            keys = list(dict.fromkeys(q.fields(k, keyword=False)[0] for k in
+                                      (t["query_key"] if isinstance(t["query_key"], list) else [t["query_key"]])))
             if t.get("planter") and first["planted_on"]:
                 after = hour_after(first["planted_on"])
                 if t["planter"] == "after_planting":
@@ -1479,11 +1544,12 @@ def elastalert_rules(rows, settings):
                 "name": f"Decoys - {t['name']} - {decoy_id}",
                 "description": t["description"],
                 "type": "any",
-                "index": ",".join(dict.fromkeys(settings["indexes"][s] for s in t["sources"])),
+                "index": ",".join(dict.fromkeys(settings["indexes"][s] for s in sources)),
                 "timestamp_field": ts,
                 "priority": ELASTALERT_PRIORITY.get(t["severity"], 2),
                 "filter": flt,
-                "query_key": q.fields(t["query_key"], keyword=False)[0],
+                # One field, or one for each log the rule reads: ElastAlert joins them, and a record has only its own.
+                "query_key": keys[0] if len(keys) == 1 else keys,
                 "decoy_rule": t["name"], "decoy_id": decoy_id, "decoy_kinds": sorted({r["decoy_kind"] for r in found}),
                 "decoy_name": names[0] if len(names) == 1 else names, "chain_id": first["chain_id"],
                 "mitre_attack": t["techniques"],
@@ -1739,6 +1805,15 @@ def plant(args):
     if not plan_path.exists():
         sys.exit(f"{plan_path} not found. Run `python3 decoy.py roll --learn` first.")
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    needs = [name for key, name in NEEDS_LOGS if plan.get(key)]
+    if needs and not args.workspace and not args.event_hub:
+        try:  # a hint only: where Entra ID already streams its logs, if az can say
+            hubs = [] if args.dry_run else entra_event_hubs(Az())
+        except SystemExit:
+            hubs = []
+        sys.exit(f"This set has a {' and a '.join(needs)}, and its audit log needs somewhere to go. Give a Sentinel workspace "
+                 "(-w and -g), an event hub (--event-hub namespace/hub) for Splunk, Elastic or OpenSearch, or both."
+                 + (f" Entra ID already streams its logs to {', '.join(hubs)}." if hubs else ""))
     az = Az(args.dry_run)
     account = az.cli(["account", "show", "-o", "json"], fake={"tenantId": "00000000-0000-0000-0000-000000000000",
                                                               "id": "00000000-0000-0000-0000-000000000000",
@@ -1751,6 +1826,9 @@ def plant(args):
         print(f"Watchlist {WATCHLIST} and the decoy rules go to workspace {args.workspace} in {args.resource_group}.")
     if args.logs.hub:
         print(f"The decoys' audit logs go to event hub {args.logs.hub}, and the decoys are made in its region, {args.logs.region}.")
+    if not args.workspace and not args.logs.hub:
+        print("No workspace and no event hub: nothing in this set needs one. The Entra ID, Microsoft 365 and CloudTrail logs you "
+              "already collect record every touch, and the list of decoys is written next to the state file.")
     if not args.yes and not args.dry_run:
         if input("Create these? Type yes to continue: ").strip().lower() != "yes":
             sys.exit("Nothing was created.")
@@ -1832,6 +1910,9 @@ def plant(args):
         print(f"  watchlist {WATCHLIST} {fill_watchlist(az, base, watchlist_rows(plan, state))}")
     if args.logs.hub:
         state["event_hub"] = {"namespace": args.logs.namespace, "hub": args.logs.hub}
+    lists = bool(args.logs.hub) or not args.workspace  # no watchlist holds the decoys, so write them as files
+    if lists:
+        state["lists"] = True
         if not args.dry_run:
             export(argparse.Namespace(state=str(state_path), splunk=str(state_path.parent / "decoy_assets.csv"),
                                       elastic=str(state_path.parent / "decoy-assets.ndjson"),
@@ -1856,9 +1937,10 @@ Done. What is left for you:
   2. Give the watchlist or lookup about 15 minutes before testing a sign-in.
   3. Keep {state_path} safe. It holds the bait credentials, and `remove` needs it.
 """ + ("""  4. Splunk: copy decoy_assets.csv into the TA-decoys app's lookups folder. Elastic: load decoy-assets.ndjson into the
-     decoy-assets lookup index. decoys/README.md has the commands. Your add-on or integration must read event hub
-     """ + args.logs.hub + """ for the decoy vault, storage and SQL server; Entra ID, Microsoft 365 and CloudTrail
-     come through the feeds you already collect.
+     decoy-assets lookup index. OpenSearch with ElastAlert: run `python3 decoy.py export --elastalert rules/` and copy
+     the rules into ElastAlert's rules folder. decoys/README.md has the commands.
+""" if lists else "") + ("""     Your add-on, integration or pipeline must read event hub """ + args.logs.hub + """ for the decoy vault,
+     storage and SQL server; Entra ID, Microsoft 365 and CloudTrail come through the feeds you already collect.
 """ if args.logs.hub else ""))
 
 
@@ -1880,9 +1962,9 @@ def remove(args):
     if args.workspace:
         base = si_base(args.subscription or state["subscription"], args.resource_group, args.workspace)
         items = az.rest("GET", f"{base}/watchlists/{WATCHLIST}/watchlistItems?api-version={API_SI}", ok_missing=True, fake={})
-    elif state.get("event_hub"):
-        print("Take this set's rows out of the Splunk decoy_assets lookup and the Elastic decoy-assets index too; the removal itself"
-              " is done by you, so it may alert in the next 15 minutes.")
+    elif state.get("event_hub") or state.get("lists"):
+        print("Take this set's rows out of the Splunk decoy_assets lookup and the Elastic decoy-assets index, and delete its"
+              " ElastAlert rule files, too; the removal itself is done by you, so it may alert in the next 15 minutes.")
     for item in (items or {}).get("value", []):
         if item.get("properties", {}).get("itemsKeyValue", {}).get("DecoyId") in decoy_ids:
             az.rest("DELETE", f"{base}/watchlists/{WATCHLIST}/watchlistItems/{item['name']}?api-version={API_SI}", ok_missing=True)
@@ -1968,7 +2050,8 @@ def main():
             p.add_argument("--no-rules", action="store_true", help="skip deploying the Sentinel rules")
             p.add_argument("--event-hub", metavar="NAMESPACE/HUB",
                            help="also (or, without -w, only) send the decoys' audit logs to this event hub, for the Splunk "
-                                "Microsoft Cloud Services add-on or the Elastic Azure Logs integration; a resource id works too")
+                                "Microsoft Cloud Services add-on, the Elastic Azure Logs integration or an OpenSearch pipeline; "
+                                "a resource id works too")
             p.add_argument("--event-hub-rule", default="RootManageSharedAccessKey",
                            help="the namespace's authorization rule with Manage, Send and Listen (default RootManageSharedAccessKey)")
     e = sub.add_parser("export", help="write the planted set as a Splunk lookup, an Elasticsearch lookup index or ElastAlert rules")
@@ -2015,13 +2098,6 @@ def main():
     elif args.cmd == "plant":
         if bool(args.workspace) != bool(args.resource_group):
             sys.exit("Give -w and -g together.")
-        if not args.workspace and not args.event_hub:
-            try:  # a hint only: where Entra ID already streams its logs, if az can say
-                hubs = [] if args.dry_run else entra_event_hubs(Az())
-            except SystemExit:
-                hubs = []
-            sys.exit("Give a Sentinel workspace (-w and -g), an event hub (--event-hub namespace/hub) for Splunk or Elastic, or both."
-                     + (f" Entra ID already streams its logs to {', '.join(hubs)}." if hubs else ""))
         plant(args)
     elif args.cmd == "export":
         export(args)

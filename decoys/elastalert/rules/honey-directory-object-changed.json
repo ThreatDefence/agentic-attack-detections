@@ -1,7 +1,13 @@
 {
+  "_why": "The Entra ID audit log, and the Microsoft 365 audit log for where only that is collected: its Azure Active Directory records list the changed object's id among their targets.",
   "sources": ["audit"],
   "where": [{"is": ["category", "AuditLogs"]}, {"not": {"contains": ["operation", "_Get", "_List"]}}],
   "decoys": [{"kind": "entra_object", "field": "audit_target_id"}],
+  "also": [{
+    "sources": ["o365"],
+    "where": [{"is": ["o365_workload", "AzureActiveDirectory"]}],
+    "decoys": [{"kind": "entra_object", "field": "o365_target_id"}]
+  }],
   "planter": "after_planting",
-  "query_key": "audit_actor_ip"
+  "query_key": ["audit_actor_ip", "o365_ip"]
 }
