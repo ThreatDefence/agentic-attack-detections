@@ -43,6 +43,9 @@ groups:
           - artex-enrich/
           - artex-worker/
           - artex-i21861-canary
+          # Run-time canaries with a random suffix (issue 120), sent alone or after a browser user agent, so not
+          # anchored at the start.
+          - artex-canary-
           - artex-authorized-pentest
           - mozilla/5.0 artex
           - mozilla/5.0 (artex)
@@ -84,8 +87,8 @@ groups:
         op: contains
         nocase: true
         values:
-          - zzz-nonexistent-xyz123
-          - zzz_nonexistent_abc.txt
+          - zzz-nonexistent
+          - zzz_nonexistent
           - notexist-xyz
           - artex_write_probe
           - artx_persist_ok

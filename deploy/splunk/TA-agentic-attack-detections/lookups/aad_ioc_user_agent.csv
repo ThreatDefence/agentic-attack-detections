@@ -6,6 +6,7 @@ match,value,type,confidence,framework,actor,source,review_by
 *artex-spawn/1*,artex-spawn/1,user_agent,high,artex,ARTEX operators,Datadog Security Labs,
 *ARTEX-worker/1.0*,ARTEX-worker/1.0,user_agent,high,artex,ARTEX operators,Datadog Security Labs,
 *artex-i21861-canary*,artex-i21861-canary,user_agent,high,artex,ARTEX operators,Datadog Security Labs,
+*artex-canary-*,artex-canary-,user_agent,high,artex,ARTEX operators,First-hand edge (CDN and WAF) logs reported in issue 120,
 *Mozilla/5.0 ARTeX*,Mozilla/5.0 ARTeX,user_agent,high,artex,ARTEX operators,Datadog Security Labs,
 *Mozilla/5.0 (Windows NT 10.0; Win64; x64) ARTeX-authorized-pentest*,Mozilla/5.0 (Windows NT 10.0; Win64; x64) ARTeX-authorized-pentest,user_agent,high,artex,ARTEX operators,Datadog Security Labs,
 *Mozilla/5.0 (X11; Linux x86_64) artex-verify/1.0*,Mozilla/5.0 (X11; Linux x86_64) artex-verify/1.0,user_agent,high,artex,ARTEX operators,Datadog Security Labs,

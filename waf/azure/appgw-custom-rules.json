@@ -21,8 +21,8 @@
           "artex-enrich/",
           "artex-worker/",
           "artex-i21861-canary",
-          "artex-authorized-pentest",
-          "scopeweaver"
+          "artex-canary-",
+          "artex-authorized-pentest"
         ],
         "transforms": [
           "Lowercase"
@@ -46,6 +46,7 @@
         ],
         "operator": "Contains",
         "matchValues": [
+          "scopeweaver",
           "spa-api-recon",
           "antifox-enrich/",
           "hexstrike-http-framework/",
@@ -146,8 +147,8 @@
         ],
         "operator": "Contains",
         "matchValues": [
-          "zzz-nonexistent-xyz123",
-          "zzz_nonexistent_abc.txt",
+          "zzz-nonexistent",
+          "zzz_nonexistent",
           "notexist-xyz",
           "artex_write_probe",
           "artx_persist_ok",

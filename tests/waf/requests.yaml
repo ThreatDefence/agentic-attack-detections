@@ -67,6 +67,24 @@
 - name: Hermes results folder
   path: /hermes-results/report.md
   expect: [hermes-results-path]
+- name: ARTEX run-time canary user agent with a random suffix (issue 120)
+  path: /api/v1/events
+  method: POST
+  ua: artex-canary-ku2wzzev
+  expect: [framework-user-agents]
+- name: ARTEX run-time canary at the end of a browser user agent (issue 120)
+  path: /api/v1/events
+  method: POST
+  ua: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 artex-canary-h4v9w2xr
+  expect: [framework-user-agents]
+- name: ARTEX not-found calibration path with another suffix (issue 120)
+  path: /zzz-nonexistent-404
+  ua: curl/8.5.0
+  expect: [probe-markers]
+- name: ARTEX not-found calibration text file with another suffix (issue 120)
+  path: /zzz-nonexistent-probe-12345.txt
+  ua: curl/8.5.0
+  expect: [probe-markers]
 
 # Near misses: must stay silent
 - name: normal browser request
@@ -98,6 +116,11 @@
   path: /docs/opencode/setup
 - name: header value that mentions X-ARTX-KEY
   headers: {X-Debug: X-ARTX-KEY}
+- name: canary in a user agent without the artex name
+  ua: Mozilla/5.0 canary-ku2wzzev
+- name: an ordinary missing page probed by curl
+  path: /nonexistent-page
+  ua: curl/8.5.0
 - name: OSPROBE in lowercase in a body
   method: POST
   body: text=osprobe_ is a word in this blog post

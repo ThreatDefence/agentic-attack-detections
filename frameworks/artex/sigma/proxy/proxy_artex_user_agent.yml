@@ -29,6 +29,7 @@ detection:
         - 'ARTEX-worker/'
         - 'artex-enrich/'
         - 'artex-i21861-canary'
+        - 'artex-canary-'
         - 'artex-agent'
         - 'artex-judge-'
         - 'artex-auth-pentest'

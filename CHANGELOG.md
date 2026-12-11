@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **ARTEX run-time canaries** ([#120](https://github.com/ThreatDefence/agentic-attack-detections/issues/120), reported by [sergiohc](https://github.com/sergiohc) from first-hand edge logs): the canary user agent `artex-canary-<8 random>`, sent alone or at the end of a Chrome user agent, and the not-found checks `/zzz-nonexistent-404` and `/zzz-nonexistent-probe-12345.txt` matched none of the rules, which looked for the single published values `artex-i21861-canary` and `/zzz-nonexistent-xyz123`. The rules now match the stable parts: `artex-canary-` in the user agent, and `zzz-nonexistent` or `zzz_nonexistent` in the URI, case ignored. Changed in the WAF signatures, Suricata 3800004, 3800020 and 3800021, the ARTEX user-agent and placeholder-path Sigma rules, Microsoft Sentinel, Elastic, Splunk and Zeek. `artex-canary-` and `zzz-nonexistent` are in `iocs/indicators.csv`, with test cases and near misses for Suricata, Sigma and the WAF.
+
 ## 2.16.0, December 11, 2026
 
 Detections from two real cloud intrusions, each with an anonymised, labelled sample that replays through the rules: an attacker with stolen IAM user keys and instance role credentials in AWS, and one with a stolen deployment service principal in Azure. Also a new framework, CLPZ, a rule for tampering with AI assistant and editor settings, a filter macro on every Splunk search for tuning, decoys for OpenSearch with ElastAlert, and fixes from testing against a public ARTEX dataset.

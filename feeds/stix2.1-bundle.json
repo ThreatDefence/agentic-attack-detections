@@ -1,6 +1,6 @@
 {
  "type": "bundle",
- "id": "bundle--d1672310-026f-53c8-89cf-dea752a3d3b3",
+ "id": "bundle--ac59e86a-a6f7-535f-bcfb-c2672d11c9a5",
  "objects": [
   {
    "type": "identity",
@@ -2025,6 +2025,43 @@
   {
    "type": "indicator",
    "spec_version": "2.1",
+   "id": "indicator--e6fa77dd-88b8-5b24-82b2-d588e221c683",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX user_agent: artex-canary-",
+   "description": "Prefix of run-time canary user agents, artex-canary-<8 random lowercase letters and digits>, sent alone or at the end of a browser user agent to a public JSON API in December 2026, probably to catch blind or stored injection through the User-Agent header. The suffix changes between runs, so match the prefix. Chosen at run time by the agents, not in the public code. Reported by First-hand edge (CDN and WAF) logs reported in issue 120.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[network-traffic:extensions.'http-request-ext'.request_header.'User-Agent' = 'artex-canary-']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-11T00:00:00Z",
+   "confidence": 85,
+   "labels": [
+    "artex",
+    "high"
+   ],
+   "external_references": [
+    {
+     "source_name": "First-hand edge (CDN and WAF) logs reported in issue 120",
+     "url": "https://github.com/ThreatDefence/agentic-attack-detections/issues/120"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--41529a6d-a8ff-5cb6-9cd3-b7ffe6b53e12",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--e6fa77dd-88b8-5b24-82b2-d588e221c683",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
    "id": "indicator--33efbe29-f925-5e7a-90ad-47fcc8406476",
    "created": "2026-11-21T00:00:00.000Z",
    "modified": "2026-11-21T00:00:00.000Z",
@@ -2819,6 +2856,43 @@
    "modified": "2026-11-21T00:00:00.000Z",
    "relationship_type": "indicates",
    "source_ref": "indicator--1311ead0-ae81-58e5-8a01-2bb915c81f15",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--8aba2957-b305-5e88-944c-1b8ceac67c37",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX uri_string: zzz-nonexistent",
+   "description": "Stem of the placeholder paths requested once per host to learn what not found looks like: /zzz-nonexistent-404 and /zzz-nonexistent-probe-12345.txt in December 2026, besides the /zzz-nonexistent-xyz123 Wiz published. The suffix changes, so match the stem. Chosen by the agents, not in the public code. Reported by First-hand edge (CDN and WAF) logs reported in issue 120.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[url:value LIKE '%zzz-nonexistent%']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-11T00:00:00Z",
+   "confidence": 85,
+   "labels": [
+    "artex",
+    "high"
+   ],
+   "external_references": [
+    {
+     "source_name": "First-hand edge (CDN and WAF) logs reported in issue 120",
+     "url": "https://github.com/ThreatDefence/agentic-attack-detections/issues/120"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--40d46b63-6ffc-52f3-a8aa-9d1b4816a837",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--8aba2957-b305-5e88-944c-1b8ceac67c37",
    "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
   },
   {

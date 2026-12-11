@@ -58,8 +58,8 @@ resource policy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-
                 'artex-enrich/'
                 'artex-worker/'
                 'artex-i21861-canary'
+                'artex-canary-'
                 'artex-authorized-pentest'
-                'mozilla/5.0 artex'
               ]
               transforms: [
                 'Lowercase'
@@ -80,6 +80,7 @@ resource policy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-
               operator: 'Contains'
               negateCondition: false
               matchValue: [
+                'mozilla/5.0 artex'
                 'mozilla/5.0 (artex)'
                 'scopeweaver'
                 'spa-api-recon'
@@ -148,8 +149,8 @@ resource policy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-
               operator: 'Contains'
               negateCondition: false
               matchValue: [
-                'zzz-nonexistent-xyz123'
-                'zzz_nonexistent_abc.txt'
+                'zzz-nonexistent'
+                'zzz_nonexistent'
                 'notexist-xyz'
                 'artex_write_probe'
                 'artx_persist_ok'

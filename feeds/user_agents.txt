@@ -97,6 +97,7 @@ antifox-selfupdate
 artex-agent
 artex-audit/1.0
 artex-auth-pentest
+artex-canary-
 artex-enrich/1.0
 artex-i21861-canary
 artex-judge-r121

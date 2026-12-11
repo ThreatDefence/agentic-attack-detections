@@ -57,8 +57,8 @@ resource policy 'Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolic
               'artex-enrich/'
               'artex-worker/'
               'artex-i21861-canary'
+              'artex-canary-'
               'artex-authorized-pentest'
-              'scopeweaver'
             ]
             transforms: [
               'Lowercase'
@@ -82,6 +82,7 @@ resource policy 'Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolic
             ]
             operator: 'Contains'
             matchValues: [
+              'scopeweaver'
               'spa-api-recon'
               'antifox-enrich/'
               'hexstrike-http-framework/'
@@ -182,8 +183,8 @@ resource policy 'Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolic
             ]
             operator: 'Contains'
             matchValues: [
-              'zzz-nonexistent-xyz123'
-              'zzz_nonexistent_abc.txt'
+              'zzz-nonexistent'
+              'zzz_nonexistent'
               'notexist-xyz'
               'artex_write_probe'
               'artx_persist_ok'
