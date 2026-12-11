@@ -175,6 +175,8 @@ def _anchor(alt, at_start):
             if depth == 0:
                 begin = k
                 break
+        if begin is None:
+            raise ValueError("unbalanced parentheses")
         inner = _split(alt[begin + 1:-1])
         if [(kind, "")] in inner:
             others = [o for o in inner if o != [(kind, "")]]
