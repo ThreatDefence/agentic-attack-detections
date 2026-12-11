@@ -159,20 +159,29 @@ General intrusion - AWS Role Assumption Spray,privilege-escalation
 General intrusion - AWS Root User Activity,privilege-escalation
 General intrusion - AdaptixC2 Beacon With the Default HTTP Profile User Agent,command-and-control
 General intrusion - App Role or Directory Role Assigned to a Service Principal,privilege-escalation
+General intrusion - App Service Publishing Credentials or Settings Listed by an Application Identity,credential-access
 General intrusion - Audit Logs or Security Findings Read With a Key or Instance Role,discovery
+General intrusion - Azure Diagnostic Setting Deleted,defense-impairment
+General intrusion - Cloud Metadata or Loopback Address in a Request Parameter,credential-access initial-access
 "General intrusion - CloudTrail, CloudWatch Logs or GuardDuty Tampered With",defense-impairment
 General intrusion - CloudWatch Logs Searched for Secrets,credential-access
 General intrusion - Credential Added to an Entra ID Application,persistence
 General intrusion - DNS Query for an Out-of-Band Testing Domain,initial-access
 General intrusion - DNS Query to Request Collection or DNS Callback Services,command-and-control exfiltration
+General intrusion - Double-Encoded or Backslash Path Traversal in a Request,discovery initial-access
 General intrusion - EC2 Instance Connect SSH Key Pushed,persistence
 General intrusion - EC2 User Data Changed on an Existing Instance,persistence
 General intrusion - EC2 User Data or Console Output Harvested Across Instances,credential-access
 General intrusion - FRP or NPS Reverse Tunnel Client Started,command-and-control
+General intrusion - Firewall or Network Security Rule Written by an Application Identity,defense-impairment
 General intrusion - IAM Permission Mapping With a Key or Instance Role,discovery
 General intrusion - IAM Persistence or Privilege Change With a Key or Instance Role,persistence
 General intrusion - Instance Profile Attached or Swapped With a Key or Instance Role,persistence
+General intrusion - Key Vault Called by a Scripted HTTP Client,credential-access
+General intrusion - Key Vault Secret Harvest by One Application Identity,credential-access
 General intrusion - Network Exposure or Egress Path Changed With a Key or Instance Role,defense-impairment
+General intrusion - Next.js Revalidate or Draft API Called From Outside,initial-access
+General intrusion - One Application Identity Refused on Several Key Vaults,discovery
 General intrusion - Organization Cross-Account Admin Role Assumed or Attempted,lateral-movement privilege-escalation
 General intrusion - PHP File Executed From an Uploads Folder,persistence
 General intrusion - Password Spray Against Many Entra ID Accounts From One Address,credential-access
@@ -190,8 +199,11 @@ General intrusion - SSM Parameter Store Harvest With an IAM User Key,credential-
 General intrusion - Secrets Manager Harvest,credential-access
 General intrusion - Session or Sign-in Token Minted From a Key,lateral-movement
 "General intrusion - Snapshot, Volume, Image or Table Export With a Key or Instance Role",exfiltration
+General intrusion - Storage Account Keys or SAS Listed by an Application Identity,credential-access
 General intrusion - Svchost Running Outside the Windows System Folder,stealth
+General intrusion - Terraform State Read by a Client Other Than Terraform,collection credential-access
 General intrusion - Unsigned JWT With alg none Sent to a Web Application,credential-access initial-access
+General intrusion - VM Run Command by an Application Identity,execution
 General intrusion - WSUS Administration or Sync API Requested,initial-access
 General intrusion - Web Server User Reads Cloud Credentials or Instance Metadata Credentials,credential-access
 General intrusion - Web or Database Service Spawns a Shell or Download Tool on Linux,execution persistence

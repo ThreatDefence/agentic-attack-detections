@@ -160,20 +160,29 @@ General intrusion - AWS Role Assumption Spray
 General intrusion - AWS Root User Activity
 General intrusion - AdaptixC2 Beacon With the Default HTTP Profile User Agent
 General intrusion - App Role or Directory Role Assigned to a Service Principal
+General intrusion - App Service Publishing Credentials or Settings Listed by an Application Identity
 General intrusion - Audit Logs or Security Findings Read With a Key or Instance Role
+General intrusion - Azure Diagnostic Setting Deleted
+General intrusion - Cloud Metadata or Loopback Address in a Request Parameter
 General intrusion - CloudTrail, CloudWatch Logs or GuardDuty Tampered With
 General intrusion - CloudWatch Logs Searched for Secrets
 General intrusion - Credential Added to an Entra ID Application
 General intrusion - DNS Query for an Out-of-Band Testing Domain
 General intrusion - DNS Query to Request Collection or DNS Callback Services
+General intrusion - Double-Encoded or Backslash Path Traversal in a Request
 General intrusion - EC2 Instance Connect SSH Key Pushed
 General intrusion - EC2 User Data Changed on an Existing Instance
 General intrusion - EC2 User Data or Console Output Harvested Across Instances
 General intrusion - FRP or NPS Reverse Tunnel Client Started
+General intrusion - Firewall or Network Security Rule Written by an Application Identity
 General intrusion - IAM Permission Mapping With a Key or Instance Role
 General intrusion - IAM Persistence or Privilege Change With a Key or Instance Role
 General intrusion - Instance Profile Attached or Swapped With a Key or Instance Role
+General intrusion - Key Vault Called by a Scripted HTTP Client
+General intrusion - Key Vault Secret Harvest by One Application Identity
 General intrusion - Network Exposure or Egress Path Changed With a Key or Instance Role
+General intrusion - Next.js Revalidate or Draft API Called From Outside
+General intrusion - One Application Identity Refused on Several Key Vaults
 General intrusion - Organization Cross-Account Admin Role Assumed or Attempted
 General intrusion - PHP File Executed From an Uploads Folder
 General intrusion - Password Spray Against Many Entra ID Accounts From One Address
@@ -191,8 +200,11 @@ General intrusion - SSM Parameter Store Harvest With an IAM User Key
 General intrusion - Secrets Manager Harvest
 General intrusion - Session or Sign-in Token Minted From a Key
 General intrusion - Snapshot, Volume, Image or Table Export With a Key or Instance Role
+General intrusion - Storage Account Keys or SAS Listed by an Application Identity
 General intrusion - Svchost Running Outside the Windows System Folder
+General intrusion - Terraform State Read by a Client Other Than Terraform
 General intrusion - Unsigned JWT With alg none Sent to a Web Application
+General intrusion - VM Run Command by an Application Identity
 General intrusion - WSUS Administration or Sync API Requested
 General intrusion - Web Server User Reads Cloud Credentials or Instance Metadata Credentials
 General intrusion - Web or Database Service Spawns a Shell or Download Tool on Linux
