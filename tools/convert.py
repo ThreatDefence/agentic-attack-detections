@@ -70,7 +70,20 @@ def ecs():
                                   "UserPrincipalName": "azure.signinlogs.properties.user_principal_name",
                                   "IPAddress": "source.ip", "userAgent": "user_agent.original"},
         ("azure", "activitylogs"): {"operationName": "azure.activitylogs.operation_name",
-                                    "caller": "azure.activitylogs.identity.claims_initiated_by_user.name"},
+                                    "caller": "azure.activitylogs.identity.claims_initiated_by_user.name",
+                                    "resultType": "azure.activitylogs.result_type", "callerIpAddress": "source.ip",
+                                    "identity.claims.idtyp": "azure.activitylogs.identity.claims.idtyp"},
+        # Key Vault and Storage resource logs arrive through the integration's platformlogs data stream.
+        ("azure", "keyvault"): {"operationName": "azure.platformlogs.operation_name",
+                                "resultSignature": "azure.platformlogs.result_signature", "callerIpAddress": "source.ip",
+                                "resourceId": "azure.resource.id",
+                                "identity.claim.idtyp": "azure.platformlogs.identity.claim.idtyp",
+                                "identity.claim.appid": "azure.platformlogs.identity.claim.appid",
+                                "properties.clientInfo": "azure.platformlogs.properties.clientInfo",
+                                "properties.requestUri": "azure.platformlogs.properties.requestUri"},
+        ("azure", "storage"): {"operationName": "azure.platformlogs.operation_name", "callerIpAddress": "source.ip",
+                               "properties.objectKey": "azure.platformlogs.properties.objectKey",
+                               "properties.userAgentHeader": "azure.platformlogs.properties.userAgentHeader"},
         ("azure", "auditlogs"): {"properties.message": "azure.auditlogs.operation_name"},
     }
     cloud_pipeline = ProcessingPipeline(name="ECS fields of the AWS and Azure integrations", priority=30, items=[

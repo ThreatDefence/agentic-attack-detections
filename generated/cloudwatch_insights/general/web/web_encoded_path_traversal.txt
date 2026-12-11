@@ -1,0 +1,8 @@
+# Double-Encoded or Backslash Path Traversal in a Request
+# Sigma id ab9714e8-5e93-5834-aab2-cda9b16d810e, pipeline access_log
+# Log: web server access logs (Apache or nginx combined format, shipped by the CloudWatch agent)
+parse @message /^(?<c_ip>\S+) \S+ (?<cs_username>\S+) \[(?<request_time>[^\]]+)\] "(?<cs_method>[A-Z]+) (?<cs_uri_stem>[^?" ]*)(?:\?(?<cs_uri_query>[^" ]*))? [^"]*" (?<sc_status>\d{3}) \S+(?: "(?<cs_referer>[^"]*)" "(?<cs_user_agent>[^"]*)")?/
+| filter (cs_uri_stem like /(?i)(?:%252e%252e|%252f|\.\.%5c|%5c\.\.|%u005c|%c0%ae|%c0%af)/ or cs_uri_query like /(?i)(?:%252e%252e|\.\.%252f|\.\.%5c|%5c\.\.|%u005c|%c0%ae)/)
+| display @timestamp, @logStream, c_ip, cs_method, cs_uri_stem, cs_uri_query, sc_status, cs_user_agent, @message
+| sort @timestamp desc
+| limit 1000

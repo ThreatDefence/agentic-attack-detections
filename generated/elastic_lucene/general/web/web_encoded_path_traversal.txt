@@ -1,0 +1,3 @@
+# Double-Encoded or Backslash Path Traversal in a Request
+# Sigma id ab9714e8-5e93-5834-aab2-cda9b16d810e, pipeline ecs
+(url.path:(*%252e%252e* OR *%252f* OR *..%5c* OR *%5c..* OR *%u005c* OR *%c0%ae* OR *%c0%af*)) OR (url.query:(*%252e%252e* OR *..%252f* OR *..%5c* OR *%5c..* OR *%u005c* OR *%c0%ae*))

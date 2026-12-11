@@ -1,0 +1,7 @@
+# Double-Encoded or Backslash Path Traversal in a Request
+# Sigma id ab9714e8-5e93-5834-aab2-cda9b16d810e, pipeline aws_waf
+# Log: AWS WAF logs (an aws-waf-logs-* log group)
+filter (httpRequest.uri like /(?i)(?:%252e%252e|%252f|\.\.%5c|%5c\.\.|%u005c|%c0%ae|%c0%af)/ or httpRequest.args like /(?i)(?:%252e%252e|\.\.%252f|\.\.%5c|%5c\.\.|%u005c|%c0%ae)/)
+| display @timestamp, @logStream, httpRequest.clientIp, action, httpRequest.httpMethod, httpRequest.uri, httpRequest.args, terminatingRuleId, @message
+| sort @timestamp desc
+| limit 1000

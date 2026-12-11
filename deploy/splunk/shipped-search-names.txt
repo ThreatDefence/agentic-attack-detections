@@ -158,19 +158,31 @@ Decepticon - Telemetry or Installer Domain Lookup
 Decepticon - Telemetry, Discovery, Sandbox or Model Gateway Requests in Proxy Logs
 General intrusion - AdaptixC2 Beacon With the Default HTTP Profile User Agent
 General intrusion - App Role or Directory Role Assigned to a Service Principal
+General intrusion - App Service Publishing Credentials or Settings Listed by an Application Identity
+General intrusion - Azure Diagnostic Setting Deleted
+General intrusion - Cloud Metadata or Loopback Address in a Request Parameter
 General intrusion - CloudWatch Logs Searched for Secrets
 General intrusion - Credential Added to an Entra ID Application
 General intrusion - DNS Query for an Out-of-Band Testing Domain
 General intrusion - DNS Query to Request Collection or DNS Callback Services
+General intrusion - Double-Encoded or Backslash Path Traversal in a Request
 General intrusion - FRP or NPS Reverse Tunnel Client Started
+General intrusion - Firewall or Network Security Rule Written by an Application Identity
+General intrusion - Key Vault Called by a Scripted HTTP Client
+General intrusion - Key Vault Secret Harvest by One Application Identity
+General intrusion - Next.js Revalidate or Draft API Called From Outside
+General intrusion - One Application Identity Refused on Several Key Vaults
 General intrusion - Password Spray Against Many Entra ID Accounts From One Address
 General intrusion - Process Started From Memory or Posing as a Kernel Worker on Linux
 General intrusion - Remote tasklist Fan-Out From One Host
 General intrusion - Run Key Named Updater That Starts PowerShell
 General intrusion - SNOWLIGHT Stager Fetching a VShell Payload
 General intrusion - SQL Server Spawns a Shell Through xp_cmdshell
+General intrusion - Storage Account Keys or SAS Listed by an Application Identity
 General intrusion - Svchost Running Outside the Windows System Folder
+General intrusion - Terraform State Read by a Client Other Than Terraform
 General intrusion - Unsigned JWT With alg none Sent to a Web Application
+General intrusion - VM Run Command by an Application Identity
 General intrusion - WSUS Administration or Sync API Requested
 General intrusion - Web or Database Service Spawns a Shell or Download Tool on Linux
 General intrusion - Web or Database Service Spawns a Shell or Download Tool on Windows

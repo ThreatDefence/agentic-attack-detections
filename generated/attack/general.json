@@ -1,12 +1,12 @@
 {
- "description": "49 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "63 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
    "#ffe9e9",
    "#dc2626"
   ],
-  "maxValue": 7,
+  "maxValue": 10,
   "minValue": 0
  },
  "hideDisabled": false,
@@ -155,6 +155,13 @@
    "techniqueID": "T1078.004"
   },
   {
+   "comment": "Sigma: Double-Encoded or Backslash Path Traversal in a Request",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1083"
+  },
+  {
    "comment": "KQL hunt: Kerberos user enumeration and SMB or WinRM fan-out from one address",
    "enabled": true,
    "score": 1,
@@ -232,9 +239,9 @@
    "techniqueID": "T1136.003"
   },
   {
-   "comment": "KQL hunt: A server calls back to the address that was probing it; KQL hunt: Configuration and backup file theft, and probes of internet-facing WSUS servers; KQL hunt: Servers resolving out-of-band testing domains: blind bugs being confirmed against you; KQL hunt: Web and database services starting shells and download tools; Sigma: DNS Query for an Out-of-Band Testing Domain; Sigma: Unsigned JWT With alg none Sent to a Web Application; Sigma: WSUS Administration or Sync API Requested",
+   "comment": "KQL hunt: A server calls back to the address that was probing it; KQL hunt: Configuration and backup file theft, and probes of internet-facing WSUS servers; KQL hunt: Servers resolving out-of-band testing domains: blind bugs being confirmed against you; KQL hunt: Web and database services starting shells and download tools; Sigma: Cloud Metadata or Loopback Address in a Request Parameter; Sigma: DNS Query for an Out-of-Band Testing Domain; Sigma: Double-Encoded or Backslash Path Traversal in a Request; Sigma: Next.js Revalidate or Draft API Called From Outside; Sigma: Unsigned JWT With alg none Sent to a Web Application; Sigma: WSUS Administration or Sync API Requested",
    "enabled": true,
-   "score": 7,
+   "score": 10,
    "showSubtechniques": true,
    "techniqueID": "T1190"
   },
@@ -267,9 +274,9 @@
    "techniqueID": "T1518.001"
   },
   {
-   "comment": "KQL hunt: Cognito sign-up abuse and the discovery sweep after it",
+   "comment": "KQL hunt: Cognito sign-up abuse and the discovery sweep after it; Sigma: Terraform State Read by a Client Other Than Terraform",
    "enabled": true,
-   "score": 1,
+   "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1530"
   },
@@ -281,16 +288,16 @@
    "techniqueID": "T1547.001"
   },
   {
-   "comment": "Sentinel analytics: CloudWatch logs searched for secrets; Sigma: CloudWatch Logs Searched for Secrets",
+   "comment": "Sentinel analytics: CloudWatch logs searched for secrets; Sigma: CloudWatch Logs Searched for Secrets; Sigma: Storage Account Keys or SAS Listed by an Application Identity",
    "enabled": true,
-   "score": 2,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1552"
   },
   {
-   "comment": "KQL hunt: Commands reading several kinds of secret files; KQL hunt: Configuration and backup file theft, and probes of internet-facing WSUS servers; Sentinel analytics: Configuration or backup file served to an external address during probing",
+   "comment": "KQL hunt: Commands reading several kinds of secret files; KQL hunt: Configuration and backup file theft, and probes of internet-facing WSUS servers; Sentinel analytics: Configuration or backup file served to an external address during probing; Sigma: App Service Publishing Credentials or Settings Listed by an Application Identity; Sigma: Terraform State Read by a Client Other Than Terraform",
    "enabled": true,
-   "score": 3,
+   "score": 5,
    "showSubtechniques": true,
    "techniqueID": "T1552.001"
   },
@@ -302,9 +309,16 @@
    "techniqueID": "T1552.004"
   },
   {
-   "comment": "KQL hunt: Bulk Key Vault secret reads",
+   "comment": "Sigma: Cloud Metadata or Loopback Address in a Request Parameter",
    "enabled": true,
    "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1552.005"
+  },
+  {
+   "comment": "KQL hunt: Bulk Key Vault secret reads; Sigma: Key Vault Called by a Scripted HTTP Client; Sigma: Key Vault Secret Harvest by One Application Identity; Sigma: Key Vault Secret Read by an Application Identity",
+   "enabled": true,
+   "score": 4,
    "showSubtechniques": true,
    "techniqueID": "T1555.006"
   },
@@ -351,9 +365,9 @@
    "techniqueID": "T1574.001"
   },
   {
-   "comment": "KQL hunt: Cognito sign-up abuse and the discovery sweep after it",
+   "comment": "KQL hunt: Cognito sign-up abuse and the discovery sweep after it; Sigma: Key Vault Request Refused for an Application Identity; Sigma: One Application Identity Refused on Several Key Vaults",
    "enabled": true,
-   "score": 1,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1580"
   },
@@ -384,6 +398,27 @@
    "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1620"
+  },
+  {
+   "comment": "Sigma: VM Run Command by an Application Identity",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1651"
+  },
+  {
+   "comment": "Sigma: Azure Diagnostic Setting Deleted",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1685.002"
+  },
+  {
+   "comment": "Sigma: Firewall or Network Security Rule Written by an Application Identity",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1686.001"
   }
  ],
  "versions": {
