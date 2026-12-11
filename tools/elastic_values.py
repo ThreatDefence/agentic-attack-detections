@@ -43,6 +43,13 @@ def _fold_class(body):
         if body[i].isalpha():
             extra += body[i].swapcase()
         i += 1
+    if not extra:
+        return body
+    # Keep an unescaped trailing literal '-' at the end so appending extra does not turn it into a range.
+    if body.endswith("-"):
+        backslashes = len(body) - 1 - len(body[:-1].rstrip("\\"))
+        if backslashes % 2 == 0:
+            return body[:-1] + extra + "-"
     return body + extra
 
 

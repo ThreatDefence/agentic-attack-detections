@@ -46,6 +46,17 @@ class LuceneRegex(unittest.TestCase):
             self.assertTrue(re.fullmatch(lucene, value), lucene)
         self.assertFalse(re.fullmatch(lucene, "abf1"))
 
+    def test_ignorecase_character_class_trailing_hyphen(self):
+        lucene = lucene_regex(r"^[a-z-]+$", ignorecase=True)
+        for value in ("abc", "ABC", "a-B-"):
+            self.assertTrue(re.fullmatch(lucene, value), lucene)
+        self.assertFalse(re.fullmatch(lucene, "a_b"))
+
+        lucene_single = lucene_regex(r"^[a-]+$", ignorecase=True)
+        for value in ("a", "A", "a-A"):
+            self.assertTrue(re.fullmatch(lucene_single, value), lucene_single)
+        self.assertFalse(re.fullmatch(lucene_single, "b"))
+
     def test_lucene_operators_escaped(self):
         self.assertEqual(lucene_regex(r'^a"b#c@d&e<f>g~h$'), r'a\"b\#c\@d\&e\<f\>g\~h')
 
