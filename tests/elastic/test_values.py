@@ -50,7 +50,7 @@ class LuceneRegex(unittest.TestCase):
         self.assertEqual(lucene_regex(r'^a"b#c@d&e<f>g~h$'), r'a\"b\#c\@d\&e\<f\>g\~h')
 
     def test_unsupported(self):
-        for regex in (r"\bword", r"a(?=b)", r"a^b", r"(?i)abc"):
+        for regex in (r"\bword", r"a(?=b)", r"a^b", r"(?i)abc", r"foo)"):
             with self.subTest(regex=regex), self.assertRaises(ValueError):
                 lucene_regex(regex)
 
