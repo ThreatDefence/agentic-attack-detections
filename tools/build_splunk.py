@@ -163,7 +163,7 @@ MACROS = [
      "Azure activity log."),
     ("aad_azure_keyvault", "`aad_indexes` (sourcetype=azure:keyvault OR (sourcetype=mscs:azure:eventhub category=AuditEvent))",
      "Azure Key Vault audit log (AuditEvent)."),
-    ("aad_azure_storage", "`aad_indexes` (sourcetype=mscs:azure:eventhub (category=StorageRead OR category=StorageWrite OR category=StorageDelete))",
+    ("aad_azure_storage", "`aad_indexes` (sourcetype=azure:storage OR (sourcetype=mscs:azure:eventhub (category=StorageRead OR category=StorageWrite OR category=StorageDelete)))",
      "Azure Storage resource logs (StorageRead, StorageWrite, StorageDelete)."),
     ("aad_okta", "`aad_indexes` (sourcetype=OktaIM2:log OR sourcetype=okta:im2)", "Okta system log."),
     ("aad_network", "`aad_indexes` (tag=network OR tag=web OR tag=authentication OR sourcetype=aws:cloudtrail)",

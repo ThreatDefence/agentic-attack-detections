@@ -21,7 +21,7 @@ Download `agentic-attack-detections-splunk.tgz` from the [latest release](https:
 | `aad_web` | Your web server, load balancer and WAF logs | `tag=web NOT tag=proxy` |
 | `aad_aws_cloudtrail` | AWS CloudTrail | `sourcetype=aws:cloudtrail` |
 | `aad_azure_signin`, `aad_azure_audit`, `aad_azure_activity` | Entra ID sign-ins and audit log, Azure activity log | the Microsoft add-on sourcetypes |
-| `aad_azure_keyvault`, `aad_azure_storage` | Azure Key Vault audit log, Azure Storage resource logs | Event Hub (`mscs:azure:eventhub`) by `category` |
+| `aad_azure_keyvault`, `aad_azure_storage` | Azure Key Vault audit log, Azure Storage resource logs | `azure:keyvault`, `azure:storage`, or Event Hub (`mscs:azure:eventhub`) by `category` |
 | `aad_okta` | Okta system log | `sourcetype=OktaIM2:log` |
 
 ## Searches
