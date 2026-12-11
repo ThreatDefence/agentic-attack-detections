@@ -25,14 +25,18 @@ detection:
             - 'metadata.google.internal'
             - '100.100.100.200'
             - 'metadata%2Fidentity%2Foauth2'
+            - 'metadata%2fidentity%2foauth2'
             - 'metadata/identity/oauth2'
     selection_loopback_url:
         cs-uri-query|contains:
             - '=http%3A%2F%2F127.0.0.1'
+            - '=http%3a%2f%2f127.0.0.1'
             - '=http%3A%2F%2Flocalhost'
+            - '=http%3a%2f%2flocalhost'
             - '=http://127.0.0.1'
             - '=http://localhost'
             - '=%2F%2F127.0.0.1'
+            - '=%2f%2f127.0.0.1'
     condition: 1 of selection_*
 falsepositives:
     - External attack surface scanners, which send the same payloads. Their hits answer 4xx; a 200 is worth a look whoever sent it

@@ -1046,7 +1046,7 @@
    "Type": "AWS::Logs::QueryDefinition",
    "Properties": {
     "Name": "agentic-attack-detections/general/Double-Encoded or Backslash Path Traversal in a Request",
-    "QueryString": "# Log: web server access logs (Apache or nginx combined format, shipped by the CloudWatch agent)\nparse @message /^(?<c_ip>\\S+) \\S+ (?<cs_username>\\S+) \\[(?<request_time>[^\\]]+)\\] \"(?<cs_method>[A-Z]+) (?<cs_uri_stem>[^?\" ]*)(?:\\?(?<cs_uri_query>[^\" ]*))? [^\"]*\" (?<sc_status>\\d{3}) \\S+(?: \"(?<cs_referer>[^\"]*)\" \"(?<cs_user_agent>[^\"]*)\")?/\n| filter (cs_uri_stem like /(?i)(?:%252e%252e|%252f|\\.\\.%5c|%5c\\.\\.|%u005c|%c0%ae|%c0%af)/ or cs_uri_query like /(?i)(?:%252e%252e|\\.\\.%252f|\\.\\.%5c|%5c\\.\\.|%u005c|%c0%ae)/)\n| display @timestamp, @logStream, c_ip, cs_method, cs_uri_stem, cs_uri_query, sc_status, cs_user_agent, @message\n| sort @timestamp desc\n| limit 1000",
+    "QueryString": "# Log: web server access logs (Apache or nginx combined format, shipped by the CloudWatch agent)\nparse @message /^(?<c_ip>\\S+) \\S+ (?<cs_username>\\S+) \\[(?<request_time>[^\\]]+)\\] \"(?<cs_method>[A-Z]+) (?<cs_uri_stem>[^?\" ]*)(?:\\?(?<cs_uri_query>[^\" ]*))? [^\"]*\" (?<sc_status>\\d{3}) \\S+(?: \"(?<cs_referer>[^\"]*)\" \"(?<cs_user_agent>[^\"]*)\")?/\n| filter (cs_uri_stem like /(?i)(?:%252e%252e|%252E%252E|%252f|%252F|\\.\\.%5c|\\.\\.%5C|%5c\\.\\.|%5C\\.\\.|%u005c|%u005C|%c0%ae|%C0%AE|%c0%af|%C0%AF)/ or cs_uri_query like /(?i)(?:%252e%252e|%252E%252E|\\.\\.%252f|\\.\\.%252F|\\.\\.%5c|\\.\\.%5C|%5c\\.\\.|%5C\\.\\.|%u005c|%u005C|%c0%ae|%C0%AE)/)\n| display @timestamp, @logStream, c_ip, cs_method, cs_uri_stem, cs_uri_query, sc_status, cs_user_agent, @message\n| sort @timestamp desc\n| limit 1000",
     "LogGroupNames": {
      "Fn::If": [
       "HasAccessLogGroup",
@@ -1106,7 +1106,7 @@
    "Type": "AWS::Logs::QueryDefinition",
    "Properties": {
     "Name": "agentic-attack-detections/general/Cloud Metadata or Loopback Address in a Request Parameter",
-    "QueryString": "# Log: web server access logs (Apache or nginx combined format, shipped by the CloudWatch agent)\nparse @message /^(?<c_ip>\\S+) \\S+ (?<cs_username>\\S+) \\[(?<request_time>[^\\]]+)\\] \"(?<cs_method>[A-Z]+) (?<cs_uri_stem>[^?\" ]*)(?:\\?(?<cs_uri_query>[^\" ]*))? [^\"]*\" (?<sc_status>\\d{3}) \\S+(?: \"(?<cs_referer>[^\"]*)\" \"(?<cs_user_agent>[^\"]*)\")?/\n| filter (cs_uri_query like /(?i)(?:169\\.254\\.169\\.254|169\\.254\\.170\\.2|metadata\\.google\\.internal|100\\.100\\.100\\.200|metadata%2Fidentity%2Foauth2|metadata\\/identity\\/oauth2)/ or cs_uri_query like /(?i)(?:=http%3A%2F%2F127\\.0\\.0\\.1|=http%3A%2F%2Flocalhost|=http:\\/\\/127\\.0\\.0\\.1|=http:\\/\\/localhost|=%2F%2F127\\.0\\.0\\.1)/)\n| display @timestamp, @logStream, c_ip, cs_method, cs_uri_stem, cs_uri_query, sc_status, cs_user_agent, @message\n| sort @timestamp desc\n| limit 1000",
+    "QueryString": "# Log: web server access logs (Apache or nginx combined format, shipped by the CloudWatch agent)\nparse @message /^(?<c_ip>\\S+) \\S+ (?<cs_username>\\S+) \\[(?<request_time>[^\\]]+)\\] \"(?<cs_method>[A-Z]+) (?<cs_uri_stem>[^?\" ]*)(?:\\?(?<cs_uri_query>[^\" ]*))? [^\"]*\" (?<sc_status>\\d{3}) \\S+(?: \"(?<cs_referer>[^\"]*)\" \"(?<cs_user_agent>[^\"]*)\")?/\n| filter (cs_uri_query like /(?i)(?:169\\.254\\.169\\.254|169\\.254\\.170\\.2|metadata\\.google\\.internal|100\\.100\\.100\\.200|metadata%2Fidentity%2Foauth2|metadata%2fidentity%2foauth2|metadata\\/identity\\/oauth2)/ or cs_uri_query like /(?i)(?:=http%3A%2F%2F127\\.0\\.0\\.1|=http%3a%2f%2f127\\.0\\.0\\.1|=http%3A%2F%2Flocalhost|=http%3a%2f%2flocalhost|=http:\\/\\/127\\.0\\.0\\.1|=http:\\/\\/localhost|=%2F%2F127\\.0\\.0\\.1|=%2f%2f127\\.0\\.0\\.1)/)\n| display @timestamp, @logStream, c_ip, cs_method, cs_uri_stem, cs_uri_query, sc_status, cs_user_agent, @message\n| sort @timestamp desc\n| limit 1000",
     "LogGroupNames": {
      "Fn::If": [
       "HasAccessLogGroup",
@@ -2426,7 +2426,7 @@
    "Type": "AWS::Logs::QueryDefinition",
    "Properties": {
     "Name": "agentic-attack-detections/general/Double-Encoded or Backslash Path Traversal in a Request (WAF)",
-    "QueryString": "# Log: AWS WAF logs (an aws-waf-logs-* log group)\nfilter (httpRequest.uri like /(?i)(?:%252e%252e|%252f|\\.\\.%5c|%5c\\.\\.|%u005c|%c0%ae|%c0%af)/ or httpRequest.args like /(?i)(?:%252e%252e|\\.\\.%252f|\\.\\.%5c|%5c\\.\\.|%u005c|%c0%ae)/)\n| display @timestamp, @logStream, httpRequest.clientIp, action, httpRequest.httpMethod, httpRequest.uri, httpRequest.args, terminatingRuleId, @message\n| sort @timestamp desc\n| limit 1000",
+    "QueryString": "# Log: AWS WAF logs (an aws-waf-logs-* log group)\nfilter (httpRequest.uri like /(?i)(?:%252e%252e|%252E%252E|%252f|%252F|\\.\\.%5c|\\.\\.%5C|%5c\\.\\.|%5C\\.\\.|%u005c|%u005C|%c0%ae|%C0%AE|%c0%af|%C0%AF)/ or httpRequest.args like /(?i)(?:%252e%252e|%252E%252E|\\.\\.%252f|\\.\\.%252F|\\.\\.%5c|\\.\\.%5C|%5c\\.\\.|%5C\\.\\.|%u005c|%u005C|%c0%ae|%C0%AE)/)\n| display @timestamp, @logStream, httpRequest.clientIp, action, httpRequest.httpMethod, httpRequest.uri, httpRequest.args, terminatingRuleId, @message\n| sort @timestamp desc\n| limit 1000",
     "LogGroupNames": {
      "Fn::If": [
       "HasWafLogGroup",
@@ -2486,7 +2486,7 @@
    "Type": "AWS::Logs::QueryDefinition",
    "Properties": {
     "Name": "agentic-attack-detections/general/Cloud Metadata or Loopback Address in a Request Parameter (WAF)",
-    "QueryString": "# Log: AWS WAF logs (an aws-waf-logs-* log group)\nfilter (httpRequest.args like /(?i)(?:169\\.254\\.169\\.254|169\\.254\\.170\\.2|metadata\\.google\\.internal|100\\.100\\.100\\.200|metadata%2Fidentity%2Foauth2|metadata\\/identity\\/oauth2)/ or httpRequest.args like /(?i)(?:=http%3A%2F%2F127\\.0\\.0\\.1|=http%3A%2F%2Flocalhost|=http:\\/\\/127\\.0\\.0\\.1|=http:\\/\\/localhost|=%2F%2F127\\.0\\.0\\.1)/)\n| display @timestamp, @logStream, httpRequest.clientIp, action, httpRequest.httpMethod, httpRequest.uri, httpRequest.args, terminatingRuleId, @message\n| sort @timestamp desc\n| limit 1000",
+    "QueryString": "# Log: AWS WAF logs (an aws-waf-logs-* log group)\nfilter (httpRequest.args like /(?i)(?:169\\.254\\.169\\.254|169\\.254\\.170\\.2|metadata\\.google\\.internal|100\\.100\\.100\\.200|metadata%2Fidentity%2Foauth2|metadata%2fidentity%2foauth2|metadata\\/identity\\/oauth2)/ or httpRequest.args like /(?i)(?:=http%3A%2F%2F127\\.0\\.0\\.1|=http%3a%2f%2f127\\.0\\.0\\.1|=http%3A%2F%2Flocalhost|=http%3a%2f%2flocalhost|=http:\\/\\/127\\.0\\.0\\.1|=http:\\/\\/localhost|=%2F%2F127\\.0\\.0\\.1|=%2f%2f127\\.0\\.0\\.1)/)\n| display @timestamp, @logStream, httpRequest.clientIp, action, httpRequest.httpMethod, httpRequest.uri, httpRequest.args, terminatingRuleId, @message\n| sort @timestamp desc\n| limit 1000",
     "LogGroupNames": {
      "Fn::If": [
       "HasWafLogGroup",
