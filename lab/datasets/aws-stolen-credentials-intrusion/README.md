@@ -1,6 +1,6 @@
 # AWS intrusion with stolen access keys: anonymised CloudTrail sample
 
-4,286 CloudTrail management events from one AWS account during a real intrusion, with the attacker's activity and the ordinary activity around it. Every event carries a `label`, so a rule run over the file
+4,950 CloudTrail management events from one AWS account during a real intrusion, with the attacker's activity and the ordinary activity around it. Every event carries a `label`, so a rule run over the file
 shows both what it catches and what it fires on that it should not. The AWS rules in
 [`general/sigma/cloud/aws/`](../../../general/sigma/cloud/aws) and [`general/sigma/correlations/`](../../../general/sigma/correlations)
 that came from this intrusion are checked against it.
@@ -28,14 +28,20 @@ The attacker had several long-lived IAM user access keys and used them from a ha
 - read SSM parameters with decryption and Secrets Manager secrets in bulk;
 - opened security groups to the internet, launched instances, pushed SSH keys with EC2 Instance Connect, attached instance
   profiles, changed user data, restored database snapshots, loosened S3 access and created SNS subscriptions;
-- read CloudTrail and log groups to see what was being recorded.
+- read CloudTrail and log groups to see what was being recorded;
+- later ran the same recon from inside the network: commands sent through SSM made the servers call AWS with their
+  own old `aws-cli` (1.9.1, 1.14.9, 1.18.107) and their own roles and keys, so the calls came from the account's NAT
+  and server addresses (`192.0.2.N`, `10.99.N.N`) instead of the attacker's.
+
+The SSM commands carry the operator's own labels in `requestParameters.comment` (`pentest i<number>`,
+`i<number> readonly inspection`). Those labels are kept; every other comment is dropped.
 
 ## Labels
 
 | `label` | Events | What it is |
 |---|---:|---|
-| `attacker` | 3,523 | Calls made with stolen keys or stolen instance role credentials, from the attacker's addresses |
-| `staff` | 469 | Staff signed in through SSO (`role-99`), mostly working with Lambda and CloudWatch |
+| `attacker` | 3,765 | Calls made with stolen keys or stolen instance role credentials, from the attacker's addresses, and 242 recon calls the attacker made from the servers themselves |
+| `staff` | 891 | Staff signed in through SSO (`role-99`): the days of the intrusion, and a whole normal working day. Also 3 `ListBuckets` calls by a backup job that uses the same old `aws-cli` on one of the same servers |
 | `aws_service` | 243 | AWS services and the account's own automation (Security Hub, Access Analyzer, Resource Explorer, `role-04` and others); sampled at 30% |
 | `responder` | 45 | The incident responders reading logs and running SSM commands during the response |
 | `attacker_resource` | 6 | Instances the attacker launched, writing their own CloudWatch logs |
@@ -47,29 +53,30 @@ The attacker's read-only calls that no rule looks at are sampled to keep the fil
 
 ```
 rule                                                                            hits  by label
-behaviors/sigma/cloud/aws/aws_cloudtrail_access_denied.yml                      1247  {'attacker': 1247}
-behaviors/sigma/cloud/aws/aws_cloudtrail_dryrun_events.yml                        19  {'attacker': 19}
+behaviors/sigma/cloud/aws/aws_cloudtrail_access_denied.yml                      1393  {'attacker': 1390, 'staff': 3}
+behaviors/sigma/cloud/aws/aws_cloudtrail_dryrun_events.yml                        22  {'attacker': 22}
 general/sigma/cloud/aws/aws_ec2_instance_connect_key_pushed.yml                   12  {'attacker': 12}
 general/sigma/cloud/aws/aws_ec2_instance_profile_attached_by_key_or_instance_role.yml     3  {'attacker': 3}
 general/sigma/cloud/aws/aws_ec2_network_exposure_by_key_or_instance_role.yml      22  {'attacker': 22}
-general/sigma/cloud/aws/aws_ec2_user_data_modified.yml                             6  {'attacker': 6}
-general/sigma/cloud/aws/aws_ec2_user_data_or_console_read_by_key_or_instance_role.yml   139  {'attacker': 139}
+general/sigma/cloud/aws/aws_ec2_user_data_modified.yml                             7  {'attacker': 7}
+general/sigma/cloud/aws/aws_ec2_user_data_or_console_read_by_key_or_instance_role.yml   146  {'attacker': 146}
 general/sigma/cloud/aws/aws_iam_permission_mapping_by_key_or_instance_role.yml   192  {'attacker': 192}
 general/sigma/cloud/aws/aws_iam_persistence_by_key_or_instance_role.yml            5  {'attacker': 5}
 general/sigma/cloud/aws/aws_rds_snapshot_restored_shared_or_public.yml             8  {'attacker': 8}
 general/sigma/cloud/aws/aws_s3_access_control_loosened.yml                         2  {'attacker': 2}
-general/sigma/cloud/aws/aws_secretsmanager_secret_read_by_key_or_instance_role.yml   108  {'attacker': 108}
+general/sigma/cloud/aws/aws_secretsmanager_secret_read_by_key_or_instance_role.yml   114  {'attacker': 114}
 general/sigma/cloud/aws/aws_security_logs_read_by_key_or_instance_role.yml        68  {'attacker': 32, 'responder': 36}
 general/sigma/cloud/aws/aws_snapshot_or_table_export_by_key_or_instance_role.yml     4  {'attacker': 4}
 general/sigma/cloud/aws/aws_sns_topic_or_subscription_by_key_or_instance_role.yml     3  {'attacker': 3}
+general/sigma/cloud/aws/aws_ssm_command_labelled_as_pentest.yml                  371  {'attacker': 371}
 general/sigma/cloud/aws/aws_ssm_command_or_session_by_key_or_instance_role.yml   454  {'attacker': 451, 'responder': 3}
 general/sigma/cloud/aws/aws_ssm_parameter_decrypted_by_access_key.yml             81  {'attacker': 81}
 general/sigma/cloud/aws/aws_sts_assume_role_denied.yml                           255  {'attacker': 255}
 general/sigma/cloud/aws/aws_sts_organization_admin_role_assumed.yml              319  {'attacker': 319}
-general/sigma/cloud/aws/aws_sts_session_or_signin_token_from_key.yml               2  {'attacker': 2}
+general/sigma/cloud/aws/aws_sts_session_or_signin_token_from_key.yml               4  {'attacker': 4}
 
 correlation                                                                    groups  labels in firing windows
-behaviors/sigma/correlations/aws_access_denied_sweep.yml                            9  {'attacker': 221}
+behaviors/sigma/correlations/aws_access_denied_sweep.yml                           15  {'attacker': 311}
 behaviors/sigma/correlations/aws_dryrun_burst.yml                                   0  {}
 general/sigma/correlations/aws_assume_role_spray.yml                                3  {'attacker': 9}
 general/sigma/correlations/aws_ec2_user_data_harvest.yml                            2  {'attacker': 6}
@@ -77,7 +84,7 @@ general/sigma/correlations/aws_secretsmanager_harvest.yml                       
 general/sigma/correlations/aws_ssm_parameter_harvest.yml                            2  {'attacker': 10}
 ```
 
-Every rule from this intrusion fires on the attacker and on nothing from staff or AWS services. Two fire on the responders:
+Every rule from this intrusion fires on the attacker and on nothing from staff or AWS services. The 3 staff hits on the older access-denied rule are the backup job being refused. Two fire on the responders:
 reading log groups and running SSM commands with an access key is what a responder does too, and those two rules say so in
 their false positives. `aws_dryrun_burst` stays quiet because the attacker sent only 19 DryRun calls, spread over days.
 

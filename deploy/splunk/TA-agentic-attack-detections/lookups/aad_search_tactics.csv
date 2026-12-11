@@ -179,6 +179,7 @@ General intrusion - IAM Persistence or Privilege Change With a Key or Instance R
 General intrusion - Instance Profile Attached or Swapped With a Key or Instance Role,persistence
 General intrusion - Key Vault Called by a Scripted HTTP Client,credential-access
 General intrusion - Key Vault Secret Harvest by One Application Identity,credential-access
+"General intrusion - Linux Search for Cloud Keys, SSH Keys or Application Secrets",credential-access
 General intrusion - Network Exposure or Egress Path Changed With a Key or Instance Role,defense-impairment
 General intrusion - Next.js Revalidate or Draft API Called From Outside,initial-access
 General intrusion - One Application Identity Refused on Several Key Vaults,discovery
@@ -194,6 +195,7 @@ General intrusion - SNOWLIGHT Stager Fetching a VShell Payload,command-and-contr
 General intrusion - SNS Topic or Subscription Created With a Key or Instance Role,exfiltration
 General intrusion - SQL Server Spawns a Shell Through xp_cmdshell,execution persistence
 General intrusion - SSH authorized_keys Written on Linux,persistence
+General intrusion - SSM Command Labelled as a Pentest or With an Iteration Number,execution
 General intrusion - SSM Command or Session Started With a Key or Instance Role,execution
 General intrusion - SSM Parameter Store Harvest With an IAM User Key,credential-access
 General intrusion - Secrets Manager Harvest,credential-access

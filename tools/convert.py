@@ -65,6 +65,7 @@ def ecs():
                                 "userAgent": "user_agent.original", "sourceIPAddress": "source.address",
                                 # The integration keeps request parameters as one string, so a contains match still works.
                                 "requestParameters.filterPattern": "aws.cloudtrail.request_parameters",
+                                "requestParameters.comment": "aws.cloudtrail.request_parameters",
                                 "requestParameters.userAttributes": "aws.cloudtrail.request_parameters"},
         ("azure", "signinlogs"): {"ResultType": "azure.signinlogs.properties.status.error_code",
                                   "UserPrincipalName": "azure.signinlogs.properties.user_principal_name",

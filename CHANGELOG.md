@@ -29,6 +29,13 @@ New frameworks and rules:
   - The build fails if a search is renamed without being listed, because a rename silently turns off a search enabled by name. Every shipped name is kept in `deploy/splunk/shipped-search-names.txt`.
   - The README explains how to update the app, and how to refresh the indicator lookups between releases.
 
+More from the AWS stolen-key intrusion, from data that came later:
+
+- **SSM commands labelled as a pentest** (Sigma `aws_ssm_command_labelled_as_pentest`): SendCommand whose comment calls it a pentest or starts with an iteration tag such as `i31200`. The operator labelled several hundred commands that way.
+- **Credential hunting on Linux** (Sigma `proc_creation_lnx_credential_file_hunting`): grep for AWS key IDs, and find for several kinds of secret file in one command.
+- **The CloudTrail sample** gains the attacker's recon from inside the network (242 calls made by the servers' own old aws-cli through SSM), a whole normal staff day, and a backup job that is the one known false positive. 4,950 events now.
+- `tools/convert.py` maps `requestParameters.comment` to the Elastic CloudTrail integration's `aws.cloudtrail.request_parameters`.
+
 New in the decoys:
 
 - **Decoys for OpenSearch with ElastAlert**, a fourth rule set next to Microsoft Sentinel, Splunk and Elastic. ElastAlert has no lookup join, so `decoy.py export --elastalert DIR` writes each tenant's decoys into the rules: one [ElastAlert 2](https://github.com/jertel/elastalert2) rule per decoy and rule, which carries the decoy's id and chain in every alert. The templates are in [`decoys/elastalert/rules/`](decoys/elastalert/rules), and `decoys/build.py` writes them into `decoy.py`, which stays one file. Index patterns and field names come from [`decoys/elastalert/settings.json`](decoys/elastalert/settings.json), which reads the raw records by default; `--elastalert-settings` takes a file of your own, so a pipeline's names live in one file that changes with a log source, not with a decoy. A Sentinel decoy rule without an ElastAlert template now fails the build, and a new CI job runs every rule in OpenSearch 2.19 with ElastAlert 2.32 over the same raw records as the Splunk and Elastic tests.

@@ -1,5 +1,5 @@
 {
- "description": "91 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "93 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -323,16 +323,16 @@
    "techniqueID": "T1552"
   },
   {
-   "comment": "KQL hunt: Commands reading several kinds of secret files; KQL hunt: Configuration and backup file theft, and probes of internet-facing WSUS servers; Sentinel analytics: Configuration or backup file served to an external address during probing; Sigma: App Service Publishing Credentials or Settings Listed by an Application Identity; Sigma: EC2 User Data, Console Output or Password Read With a Key or Instance Role; Sigma: Terraform State Read by a Client Other Than Terraform; Sigma: Web Server User Reads Cloud Credentials or Instance Metadata Credentials",
+   "comment": "KQL hunt: Commands reading several kinds of secret files; KQL hunt: Configuration and backup file theft, and probes of internet-facing WSUS servers; Sentinel analytics: Configuration or backup file served to an external address during probing; Sigma: App Service Publishing Credentials or Settings Listed by an Application Identity; Sigma: EC2 User Data, Console Output or Password Read With a Key or Instance Role; Sigma: Linux Search for Cloud Keys, SSH Keys or Application Secrets; Sigma: Terraform State Read by a Client Other Than Terraform; Sigma: Web Server User Reads Cloud Credentials or Instance Metadata Credentials",
    "enabled": true,
-   "score": 7,
+   "score": 8,
    "showSubtechniques": true,
    "techniqueID": "T1552.001"
   },
   {
-   "comment": "KQL hunt: Commands reading several kinds of secret files",
+   "comment": "KQL hunt: Commands reading several kinds of secret files; Sigma: Linux Search for Cloud Keys, SSH Keys or Application Secrets",
    "enabled": true,
-   "score": 1,
+   "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1552.004"
   },
@@ -435,9 +435,9 @@
    "techniqueID": "T1620"
   },
   {
-   "comment": "Sigma: SSM Command or Session Started With a Key or Instance Role; Sigma: VM Run Command by an Application Identity",
+   "comment": "Sigma: SSM Command Labelled as a Pentest or With an Iteration Number; Sigma: SSM Command or Session Started With a Key or Instance Role; Sigma: VM Run Command by an Application Identity",
    "enabled": true,
-   "score": 2,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1651"
   },

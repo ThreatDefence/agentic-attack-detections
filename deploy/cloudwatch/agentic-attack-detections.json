@@ -1302,6 +1302,26 @@
     }
    }
   },
+  "QueryGeneralCloudAwsAwsSsmCommandLabelledAsPentest": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/SSM Command Labelled as a Pentest or With an Iteration Number",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter ((eventSource like /(?i)^ssm\\.amazonaws\\.com$/ and eventName like /(?i)^SendCommand$/) and requestParameters.comment like /(?i)^(.*[ =])?(pentest|pen-test|redteam|red team|i[0-9]{4,6}([a-z][0-9]*)*)([ ,}].*)?$/)\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
   "QueryGeneralCloudAwsAwsSsmCommandOrSessionByKeyOrInstanceRole": {
    "Type": "AWS::Logs::QueryDefinition",
    "Properties": {

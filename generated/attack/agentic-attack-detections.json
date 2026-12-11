@@ -1,5 +1,5 @@
 {
- "description": "1935 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "1937 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -659,16 +659,16 @@
    "techniqueID": "T1552"
   },
   {
-   "comment": "KQL hunt: AntiFox intrusion pattern: an IIS web shell, web.config theft, then AWS enumeration from hosting infrastructure; KQL hunt: Commands reading several kinds of secret files; KQL hunt: Configuration and backup file theft, and probes of internet-facing WSUS servers; KQL hunt: Guardian running on a host you monitor; KQL hunt: KaliGPT (HackerX) running on a host you monitor; KQL hunt: Mitsu running on a host you monitor; KQL hunt: Probes for AI assistant files, MCP servers and model endpoints on your web servers; Sentinel analytics: Configuration or backup file served to an external address during probing; Sigma: AI Assistant Credential or MCP Configuration File Requested From a Web Server; Sigma: App Service Publishing Credentials or Settings Listed by an Application Identity; Sigma: BreachWeave (tch-agent) Home Folder, Solver State or Crawler Output Written; Sigma: EC2 User Data, Console Output or Password Read With a Key or Instance Role; Sigma: Guardian Session, Log or Configuration Files Written; Sigma: KaliGPT Installed or Configured; Sigma: Mitsu Session, Configuration or Report Files Written; Sigma: Terraform State Read by a Client Other Than Terraform; Sigma: Web Server User Reads Cloud Credentials or Instance Metadata Credentials; Suricata: 3801061 TD AI assistant credential file served by a web server (Claude Code OAuth tokens); Suricata: 3801062 TD MCP client configuration file served by a web server; Suricata: 3812604 TD AutoPT console configuration with model keys served; Suricata: 3818214 TD H-Pentest unauthenticated configuration dump response; YARA: BreachWeave_Host_Config_Files; YARA: CyberAutoAgent_Frontend_Config; YARA: KaliGPT_Provider_Config; YARA: Mitsu_Session_File; Zeek notice: AgenticBehaviors::AI_Assistant_File_Served; Zeek notice: AgenticBehaviors::Backup_File_Served",
+   "comment": "KQL hunt: AntiFox intrusion pattern: an IIS web shell, web.config theft, then AWS enumeration from hosting infrastructure; KQL hunt: Commands reading several kinds of secret files; KQL hunt: Configuration and backup file theft, and probes of internet-facing WSUS servers; KQL hunt: Guardian running on a host you monitor; KQL hunt: KaliGPT (HackerX) running on a host you monitor; KQL hunt: Mitsu running on a host you monitor; KQL hunt: Probes for AI assistant files, MCP servers and model endpoints on your web servers; Sentinel analytics: Configuration or backup file served to an external address during probing; Sigma: AI Assistant Credential or MCP Configuration File Requested From a Web Server; Sigma: App Service Publishing Credentials or Settings Listed by an Application Identity; Sigma: BreachWeave (tch-agent) Home Folder, Solver State or Crawler Output Written; Sigma: EC2 User Data, Console Output or Password Read With a Key or Instance Role; Sigma: Guardian Session, Log or Configuration Files Written; Sigma: KaliGPT Installed or Configured; Sigma: Linux Search for Cloud Keys, SSH Keys or Application Secrets; Sigma: Mitsu Session, Configuration or Report Files Written; Sigma: Terraform State Read by a Client Other Than Terraform; Sigma: Web Server User Reads Cloud Credentials or Instance Metadata Credentials; Suricata: 3801061 TD AI assistant credential file served by a web server (Claude Code OAuth tokens); Suricata: 3801062 TD MCP client configuration file served by a web server; Suricata: 3812604 TD AutoPT console configuration with model keys served; Suricata: 3818214 TD H-Pentest unauthenticated configuration dump response; YARA: BreachWeave_Host_Config_Files; YARA: CyberAutoAgent_Frontend_Config; YARA: KaliGPT_Provider_Config; YARA: Mitsu_Session_File; Zeek notice: AgenticBehaviors::AI_Assistant_File_Served; Zeek notice: AgenticBehaviors::Backup_File_Served",
    "enabled": true,
-   "score": 27,
+   "score": 28,
    "showSubtechniques": true,
    "techniqueID": "T1552.001"
   },
   {
-   "comment": "KQL hunt: Commands reading several kinds of secret files",
+   "comment": "KQL hunt: Commands reading several kinds of secret files; Sigma: Linux Search for Cloud Keys, SSH Keys or Application Secrets",
    "enabled": true,
-   "score": 1,
+   "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1552.004"
   },
@@ -981,9 +981,9 @@
    "techniqueID": "T1649"
   },
   {
-   "comment": "KQL hunt: AWS credentials used at machine speed from one outside address; Sigma: SSM Command or Session Started With a Key or Instance Role; Sigma: VM Run Command by an Application Identity",
+   "comment": "KQL hunt: AWS credentials used at machine speed from one outside address; Sigma: SSM Command Labelled as a Pentest or With an Iteration Number; Sigma: SSM Command or Session Started With a Key or Instance Role; Sigma: VM Run Command by an Application Identity",
    "enabled": true,
-   "score": 3,
+   "score": 4,
    "showSubtechniques": true,
    "techniqueID": "T1651"
   },
