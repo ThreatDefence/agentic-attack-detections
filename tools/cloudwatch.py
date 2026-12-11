@@ -308,7 +308,7 @@ def mf_string(value, kind):
         else:
             raise Unsupported("single-character wildcard in a metric filter")
     s = "".join(out)
-    if kind == "trailing_dot" and not s.endswith("*"):
+    if kind == "trailing_dot" and not s.endswith(("*", ".")):
         s += "."
     return s
 
