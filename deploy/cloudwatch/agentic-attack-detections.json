@@ -1002,6 +1002,406 @@
     }
    }
   },
+  "QueryGeneralCloudAwsAwsEc2InstanceConnectKeyPushed": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/EC2 Instance Connect SSH Key Pushed",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter (eventSource like /(?i)^ec2-instance-connect\\.amazonaws\\.com$/ and eventName like /(?i)(?:^SendSSHPublicKey$|^SendSerialConsoleSSHPublicKey$)/)\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsEc2InstanceProfileAttachedByKeyOrInstanceRole": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/Instance Profile Attached or Swapped With a Key or Instance Role",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter (((eventSource like /(?i)^ec2\\.amazonaws\\.com$/ and eventName like /(?i)(?:^AssociateIamInstanceProfile$|^ReplaceIamInstanceProfileAssociation$)/) or (eventSource like /(?i)^ec2\\.amazonaws\\.com$/ and eventName like /(?i)^RunInstances$/ and requestParameters.iamInstanceProfile.name like /./) or (eventSource like /(?i)^iam\\.amazonaws\\.com$/ and eventName like /(?i)(?:^CreateInstanceProfile$|^AddRoleToInstanceProfile$)/)) and (userIdentity.type like /(?i)^IAMUser$/ or userIdentity.principalId like /:i-[0-9a-f]{8,17}$/))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsEc2NetworkExposureByKeyOrInstanceRole": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/Network Exposure or Egress Path Changed With a Key or Instance Role",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter (((eventSource like /(?i)^ec2\\.amazonaws\\.com$/ and eventName like /(?i)(?:^CreateInternetGateway$|^AttachInternetGateway$|^CreateRoute$|^ReplaceRoute$|^AllocateAddress$|^AssociateAddress$|^AuthorizeSecurityGroupEgress$|^ModifyNetworkInterfaceAttribute$|^CreateVpcPeeringConnection$|^AcceptVpcPeeringConnection$|^CreateNatGateway$|^CreateCustomerGateway$|^CreateVpnConnection$)/) or (eventSource like /(?i)^ec2\\.amazonaws\\.com$/ and eventName like /(?i)^ModifySubnetAttribute$/ and requestParameters.mapPublicIpOnLaunch.value = true)) and (userIdentity.type like /(?i)^IAMUser$/ or userIdentity.principalId like /:i-[0-9a-f]{8,17}$/))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsEc2UserDataModified": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/EC2 User Data Changed on an Existing Instance",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter ((eventSource like /(?i)^ec2\\.amazonaws\\.com$/ and eventName like /(?i)^ModifyInstanceAttribute$/) and (requestParameters.attribute like /(?i)^userData$/ or not (not ispresent(requestParameters.userData))))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsEc2UserDataOrConsoleReadByKeyOrInstanceRole": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/EC2 User Data, Console Output or Password Read With a Key or Instance Role",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter (((eventSource like /(?i)^ec2\\.amazonaws\\.com$/ and eventName like /(?i)^DescribeInstanceAttribute$/ and requestParameters.attribute like /(?i)^userData$/) or (eventSource like /(?i)^ec2\\.amazonaws\\.com$/ and eventName like /(?i)(?:^GetConsoleOutput$|^GetConsoleScreenshot$|^GetPasswordData$)/)) and (userIdentity.type like /(?i)^IAMUser$/ or userIdentity.principalId like /:i-[0-9a-f]{8,17}$/))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsIamPermissionMappingByKeyOrInstanceRole": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/IAM Permission Mapping With a Key or Instance Role",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter ((eventSource like /(?i)^iam\\.amazonaws\\.com$/ and eventName like /(?i)(?:^SimulatePrincipalPolicy$|^GetAccountAuthorizationDetails$)/) and (userIdentity.type like /(?i)^IAMUser$/ or userIdentity.principalId like /:i-[0-9a-f]{8,17}$/))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsIamPersistenceByKeyOrInstanceRole": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/IAM Persistence or Privilege Change With a Key or Instance Role",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter ((eventSource like /(?i)^iam\\.amazonaws\\.com$/ and eventName like /(?i)(?:^CreateAccessKey$|^CreateUser$|^CreateLoginProfile$|^UpdateLoginProfile$|^AttachUserPolicy$|^PutUserPolicy$|^AttachRolePolicy$|^PutRolePolicy$|^AttachGroupPolicy$|^PutGroupPolicy$|^CreateRole$|^UpdateAssumeRolePolicy$|^AddUserToGroup$|^CreatePolicyVersion$|^SetDefaultPolicyVersion$|^UpdateAccessKey$|^CreateServiceSpecificCredential$|^UploadSSHPublicKey$|^DeactivateMFADevice$|^CreateOpenIDConnectProvider$|^CreateSAMLProvider$|^UpdateSAMLProvider$)/) and (userIdentity.type like /(?i)^IAMUser$/ or userIdentity.principalId like /:i-[0-9a-f]{8,17}$/))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsLoggingOrThreatDetectionTampered": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/CloudTrail, CloudWatch Logs or GuardDuty Tampered With",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter ((eventSource like /(?i)^cloudtrail\\.amazonaws\\.com$/ and eventName like /(?i)(?:^StopLogging$|^DeleteTrail$|^UpdateTrail$|^PutEventSelectors$|^DeleteEventDataStore$|^StopEventDataStoreIngestion$)/) or (eventSource like /(?i)^guardduty\\.amazonaws\\.com$/ and eventName like /(?i)(?:^DeleteDetector$|^UpdateDetector$|^DisassociateFromMasterAccount$|^DisassociateFromAdministratorAccount$|^DisassociateMembers$|^DeleteMembers$|^StopMonitoringMembers$|^ArchiveFindings$|^CreateFilter$|^UpdateFilter$|^CreateIPSet$|^UpdateIPSet$|^DeletePublishingDestination$|^UpdateOrganizationConfiguration$)/) or (eventSource like /(?i)^logs\\.amazonaws\\.com$/ and eventName like /(?i)(?:^DeleteLogGroup$|^DeleteRetentionPolicy$|^PutRetentionPolicy$|^DeleteSubscriptionFilter$)/) or eventName like /(?i)(?:^DeleteFlowLogs$|^DisableSecurityHub$|^StopConfigurationRecorder$|^DeleteConfigurationRecorder$|^DeleteDeliveryChannel$)/)\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsRdsSnapshotRestoredSharedOrPublic": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/RDS Snapshot Restored, Shared or Database Made Public",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter ((eventSource like /(?i)^rds\\.amazonaws\\.com$/ and eventName like /(?i)(?:^RestoreDBInstanceFromDBSnapshot$|^RestoreDBClusterFromSnapshot$|^RestoreDBInstanceToPointInTime$|^RestoreDBClusterToPointInTime$|^RestoreDBInstanceFromS3$|^CopyDBSnapshot$|^CopyDBClusterSnapshot$|^ModifyDBSnapshotAttribute$|^ModifyDBClusterSnapshotAttribute$|^StartExportTask$)/) or (eventSource like /(?i)^rds\\.amazonaws\\.com$/ and eventName like /(?i)(?:^CreateDBInstance|^ModifyDBInstance|^RestoreDB)/ and requestParameters.publiclyAccessible = true))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsRootUserActivity": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/AWS Root User Activity",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter ((userIdentity.type like /(?i)^Root$/ and not ispresent(userIdentity.invokedBy)) and not (eventType like /(?i)^AwsServiceEvent$/))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsS3AccessControlLoosened": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/S3 Bucket Access Control Loosened",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter ((eventSource like /(?i)^s3\\.amazonaws\\.com$/ and eventName like /(?i)(?:^PutBucketAcl$|^PutBucketPolicy$|^DeleteBucketPolicy$|^PutBucketPublicAccessBlock$|^DeleteBucketPublicAccessBlock$|^PutAccountPublicAccessBlock$|^DeleteAccountPublicAccessBlock$|^PutBucketOwnershipControls$|^PutBucketWebsite$)/) and ((userIdentity.type like /(?i)^IAMUser$/ or userIdentity.principalId like /:i-[0-9a-f]{8,17}$/) or (`requestParameters.x-amz-acl` like /(?i)(?:^public-read$|^public-read-write$|^authenticated-read$)/ or eventName like /(?i)(?:^DeleteBucketPublicAccessBlock$|^DeleteAccountPublicAccessBlock$)/)))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsSecretsmanagerSecretReadByKeyOrInstanceRole": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/Secrets Manager Secret Read With a Key or Instance Role",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter ((eventSource like /(?i)^secretsmanager\\.amazonaws\\.com$/ and eventName like /(?i)(?:^GetSecretValue$|^BatchGetSecretValue$)/) and (userIdentity.type like /(?i)^IAMUser$/ or userIdentity.principalId like /:i-[0-9a-f]{8,17}$/))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsSecurityLogsReadByKeyOrInstanceRole": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/Audit Logs or Security Findings Read With a Key or Instance Role",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter (((eventSource like /(?i)^cloudtrail\\.amazonaws\\.com$/ and eventName like /(?i)^LookupEvents$/) or ((eventSource like /(?i)^logs\\.amazonaws\\.com$/ and eventName like /(?i)(?:^FilterLogEvents$|^GetLogEvents$|^StartQuery$|^StartLiveTail$)/) and (requestParameters.logGroupName like /(?i)(?:cloudtrail|guardduty|flowlog|flow-log)/ or requestParameters.logGroupIdentifier like /(?i)(?:cloudtrail|guardduty|flowlog|flow-log)/)) or (eventSource like /(?i)(?:^guardduty\\.amazonaws\\.com$|^securityhub\\.amazonaws\\.com$)/ and eventName like /(?i)(?:^ListFindings$|^GetFindings$|^GetFindingsStatistics$)/)) and (userIdentity.type like /(?i)^IAMUser$/ or userIdentity.principalId like /:i-[0-9a-f]{8,17}$/))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsSnapshotOrTableExportByKeyOrInstanceRole": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/Snapshot, Volume, Image or Table Export With a Key or Instance Role",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter (eventName like /(?i)(?:^CreateSnapshot$|^CreateSnapshots$|^CopySnapshot$|^CreateVolume$|^CreateImage$|^CopyImage$|^ExportImage$|^CreateStoreImageTask$|^ExportTableToPointInTime$|^CreateBackup$|^RestoreTableFromBackup$|^RestoreTableToPointInTime$)/ and (userIdentity.type like /(?i)^IAMUser$/ or userIdentity.principalId like /:i-[0-9a-f]{8,17}$/))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsSnsTopicOrSubscriptionByKeyOrInstanceRole": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/SNS Topic or Subscription Created With a Key or Instance Role",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter ((eventSource like /(?i)^sns\\.amazonaws\\.com$/ and eventName like /(?i)(?:^CreateTopic$|^Subscribe$|^SetTopicAttributes$)/) and (userIdentity.type like /(?i)^IAMUser$/ or userIdentity.principalId like /:i-[0-9a-f]{8,17}$/) and not (sourceIPAddress like /(?i)^cloudformation\\.amazonaws\\.com$/))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsSsmCommandOrSessionByKeyOrInstanceRole": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/SSM Command or Session Started With a Key or Instance Role",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter ((eventSource like /(?i)^ssm\\.amazonaws\\.com$/ and eventName like /(?i)(?:^SendCommand$|^StartSession$|^ResumeSession$)/) and (userIdentity.type like /(?i)^IAMUser$/ or userIdentity.principalId like /:i-[0-9a-f]{8,17}$/))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsSsmParameterDecryptedByAccessKey": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/SSM Parameter Read With Decryption Using an IAM User Key",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter (eventSource like /(?i)^ssm\\.amazonaws\\.com$/ and eventName like /(?i)(?:^GetParameter$|^GetParameters$|^GetParametersByPath$)/ and requestParameters.withDecryption = true and userIdentity.type like /(?i)^IAMUser$/)\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsStsAssumeRoleDenied": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/AWS AssumeRole Denied",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter (eventSource like /(?i)^sts\\.amazonaws\\.com$/ and eventName like /(?i)^AssumeRole$/ and errorCode like /(?i)^AccessDenied$/)\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsStsOrganizationAdminRoleAssumed": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/Organization Cross-Account Admin Role Assumed or Attempted",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter ((eventSource like /(?i)^sts\\.amazonaws\\.com$/ and eventName like /(?i)^AssumeRole$/) and (requestParameters.roleArn like /(?i)(?:OrganizationAccountAccessRole|AWSControlTowerExecution)/ or errorMessage like /(?i)(?:OrganizationAccountAccessRole|AWSControlTowerExecution)/))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralCloudAwsAwsStsSessionOrSigninTokenFromKey": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/Session or Sign-in Token Minted From a Key",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter ((eventSource like /(?i)^sts\\.amazonaws\\.com$/ and eventName like /(?i)(?:^GetSessionToken$|^GetFederationToken$)/) or (eventSource like /(?i)^signin\\.amazonaws\\.com$/ and eventName like /(?i)^GetSigninToken$/) or (eventSource like /(?i)^signin\\.amazonaws\\.com$/ and eventName like /(?i)^ConsoleLogin$/ and userIdentity.type like /(?i)^IAMUser$/))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
   "QueryGeneralDnsQueryDnsQueryCallbackServicesFromServers": {
    "Type": "AWS::Logs::QueryDefinition",
    "Properties": {
@@ -1047,6 +1447,26 @@
    "Properties": {
     "Name": "agentic-attack-detections/general/Unsigned JWT With alg none Sent to a Web Application",
     "QueryString": "# Log: web server access logs (Apache or nginx combined format, shipped by the CloudWatch agent)\nparse @message /^(?<c_ip>\\S+) \\S+ (?<cs_username>\\S+) \\[(?<request_time>[^\\]]+)\\] \"(?<cs_method>[A-Z]+) (?<cs_uri_stem>[^?\" ]*)(?:\\?(?<cs_uri_query>[^\" ]*))? [^\"]*\" (?<sc_status>\\d{3}) \\S+(?: \"(?<cs_referer>[^\"]*)\" \"(?<cs_user_agent>[^\"]*)\")?/\n| filter cs_uri_query like /(?i)(?:eyJhbGciOiJub25lI|eyJ0eXAiOiJKV1QiLCJhbGciOiJub25lI|eyJhbGciOiJOb25lI|eyJhbGciOiJOT05FI|eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0\\.|eyJ0eXAiOiJKV1QiLCJhbGciOiJub25lIn0\\.)/\n| display @timestamp, @logStream, c_ip, cs_method, cs_uri_stem, cs_uri_query, sc_status, cs_user_agent, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasAccessLogGroup",
+      [
+       {
+        "Ref": "AccessLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryGeneralWebWebPhpExecutedFromUploads": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/general/PHP File Executed From an Uploads Folder",
+    "QueryString": "# Log: web server access logs (Apache or nginx combined format, shipped by the CloudWatch agent)\nparse @message /^(?<c_ip>\\S+) \\S+ (?<cs_username>\\S+) \\[(?<request_time>[^\\]]+)\\] \"(?<cs_method>[A-Z]+) (?<cs_uri_stem>[^?\" ]*)(?:\\?(?<cs_uri_query>[^\" ]*))? [^\"]*\" (?<sc_status>\\d{3}) \\S+(?: \"(?<cs_referer>[^\"]*)\" \"(?<cs_user_agent>[^\"]*)\")?/\n| filter (cs_uri_stem like /(?i)\\/uploads\\/.*\\.(?:php[0-9]?|phtml|phar)$/ and sc_status = 200)\n| display @timestamp, @logStream, c_ip, cs_method, cs_uri_stem, cs_uri_query, sc_status, cs_user_agent, @message\n| sort @timestamp desc\n| limit 1000",
     "LogGroupNames": {
      "Fn::If": [
       "HasAccessLogGroup",
@@ -3506,6 +3926,366 @@
      "Ref": "MetricNamespace"
     },
     "MetricName": "general-cloud-aws-aws_cloudtrail_filterlogevents_secret_search",
+    "Statistic": "Sum",
+    "Period": 300,
+    "EvaluationPeriods": 1,
+    "Threshold": 1,
+    "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+    "TreatMissingData": "notBreaching",
+    "AlarmActions": {
+     "Fn::If": [
+      "HasAlarmTopic",
+      [
+       {
+        "Ref": "AlarmTopicArn"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "FilterGeneralCloudAwsAwsEc2InstanceConnectKeyPushed": {
+   "Type": "AWS::Logs::MetricFilter",
+   "Condition": "HasCloudTrailLogGroup",
+   "Properties": {
+    "FilterName": "agentic-attack-detections-general-cloud-aws-aws_ec2_instance_connect_key_pushed",
+    "LogGroupName": {
+     "Ref": "CloudTrailLogGroup"
+    },
+    "FilterPattern": "{ $.eventSource = \"ec2-instance-connect.amazonaws.com\" && ($.eventName = \"SendSSHPublicKey\" || $.eventName = \"SendSerialConsoleSSHPublicKey\") }",
+    "MetricTransformations": [
+     {
+      "MetricName": "general-cloud-aws-aws_ec2_instance_connect_key_pushed",
+      "MetricNamespace": {
+       "Ref": "MetricNamespace"
+      },
+      "MetricValue": "1",
+      "Unit": "Count"
+     }
+    ]
+   }
+  },
+  "AlarmGeneralCloudAwsAwsEc2InstanceConnectKeyPushed": {
+   "Type": "AWS::CloudWatch::Alarm",
+   "Condition": "HasCloudTrailLogGroup",
+   "DependsOn": "FilterGeneralCloudAwsAwsEc2InstanceConnectKeyPushed",
+   "Properties": {
+    "AlarmName": "agentic-attack-detections general: EC2 Instance Connect SSH Key Pushed",
+    "AlarmDescription": "EC2 Instance Connect SSH Key Pushed (Sigma 937c08e7-6b02-567c-8e82-1000d4b318f2, level medium). Query: agentic-attack-detections/general/EC2 Instance Connect SSH Key Pushed in Logs Insights.",
+    "Namespace": {
+     "Ref": "MetricNamespace"
+    },
+    "MetricName": "general-cloud-aws-aws_ec2_instance_connect_key_pushed",
+    "Statistic": "Sum",
+    "Period": 300,
+    "EvaluationPeriods": 1,
+    "Threshold": 1,
+    "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+    "TreatMissingData": "notBreaching",
+    "AlarmActions": {
+     "Fn::If": [
+      "HasAlarmTopic",
+      [
+       {
+        "Ref": "AlarmTopicArn"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "FilterGeneralCloudAwsAwsEc2UserDataModified": {
+   "Type": "AWS::Logs::MetricFilter",
+   "Condition": "HasCloudTrailLogGroup",
+   "Properties": {
+    "FilterName": "agentic-attack-detections-general-cloud-aws-aws_ec2_user_data_modified",
+    "LogGroupName": {
+     "Ref": "CloudTrailLogGroup"
+    },
+    "FilterPattern": "{ ($.eventSource = \"ec2.amazonaws.com\" && $.eventName = \"ModifyInstanceAttribute\") && ($.requestParameters.attribute = \"userData\" || $.requestParameters.userData EXISTS) }",
+    "MetricTransformations": [
+     {
+      "MetricName": "general-cloud-aws-aws_ec2_user_data_modified",
+      "MetricNamespace": {
+       "Ref": "MetricNamespace"
+      },
+      "MetricValue": "1",
+      "Unit": "Count"
+     }
+    ]
+   }
+  },
+  "AlarmGeneralCloudAwsAwsEc2UserDataModified": {
+   "Type": "AWS::CloudWatch::Alarm",
+   "Condition": "HasCloudTrailLogGroup",
+   "DependsOn": "FilterGeneralCloudAwsAwsEc2UserDataModified",
+   "Properties": {
+    "AlarmName": "agentic-attack-detections general: EC2 User Data Changed on an Existing Instance",
+    "AlarmDescription": "EC2 User Data Changed on an Existing Instance (Sigma 4dba4b58-1996-5f57-9a06-0dabc623f210, level high). Query: agentic-attack-detections/general/EC2 User Data Changed on an Existing Instance in Logs Insights.",
+    "Namespace": {
+     "Ref": "MetricNamespace"
+    },
+    "MetricName": "general-cloud-aws-aws_ec2_user_data_modified",
+    "Statistic": "Sum",
+    "Period": 300,
+    "EvaluationPeriods": 1,
+    "Threshold": 1,
+    "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+    "TreatMissingData": "notBreaching",
+    "AlarmActions": {
+     "Fn::If": [
+      "HasAlarmTopic",
+      [
+       {
+        "Ref": "AlarmTopicArn"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "FilterGeneralCloudAwsAwsRdsSnapshotRestoredSharedOrPublic": {
+   "Type": "AWS::Logs::MetricFilter",
+   "Condition": "HasCloudTrailLogGroup",
+   "Properties": {
+    "FilterName": "agentic-attack-detections-general-cloud-aws-aws_rds_snapshot_restored_shared_or_public",
+    "LogGroupName": {
+     "Ref": "CloudTrailLogGroup"
+    },
+    "FilterPattern": "{ ($.eventSource = \"rds.amazonaws.com\" && ($.eventName = \"RestoreDBInstanceFromDBSnapshot\" || $.eventName = \"RestoreDBClusterFromSnapshot\" || $.eventName = \"RestoreDBInstanceToPointInTime\" || $.eventName = \"RestoreDBClusterToPointInTime\" || $.eventName = \"RestoreDBInstanceFromS3\" || $.eventName = \"CopyDBSnapshot\" || $.eventName = \"CopyDBClusterSnapshot\" || $.eventName = \"ModifyDBSnapshotAttribute\" || $.eventName = \"ModifyDBClusterSnapshotAttribute\" || $.eventName = \"StartExportTask\")) || ($.eventSource = \"rds.amazonaws.com\" && ($.eventName = \"CreateDBInstance*\" || $.eventName = \"ModifyDBInstance*\" || $.eventName = \"RestoreDB*\") && $.requestParameters.publiclyAccessible IS TRUE) }",
+    "MetricTransformations": [
+     {
+      "MetricName": "general-cloud-aws-aws_rds_snapshot_restored_shared_or_public",
+      "MetricNamespace": {
+       "Ref": "MetricNamespace"
+      },
+      "MetricValue": "1",
+      "Unit": "Count"
+     }
+    ]
+   }
+  },
+  "AlarmGeneralCloudAwsAwsRdsSnapshotRestoredSharedOrPublic": {
+   "Type": "AWS::CloudWatch::Alarm",
+   "Condition": "HasCloudTrailLogGroup",
+   "DependsOn": "FilterGeneralCloudAwsAwsRdsSnapshotRestoredSharedOrPublic",
+   "Properties": {
+    "AlarmName": "agentic-attack-detections general: RDS Snapshot Restored, Shared or Database Made Public",
+    "AlarmDescription": "RDS Snapshot Restored, Shared or Database Made Public (Sigma e0bcb1b2-4a81-5cd1-a099-a425e863433f, level high). Query: agentic-attack-detections/general/RDS Snapshot Restored, Shared or Database Made Public in Logs Insights.",
+    "Namespace": {
+     "Ref": "MetricNamespace"
+    },
+    "MetricName": "general-cloud-aws-aws_rds_snapshot_restored_shared_or_public",
+    "Statistic": "Sum",
+    "Period": 300,
+    "EvaluationPeriods": 1,
+    "Threshold": 1,
+    "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+    "TreatMissingData": "notBreaching",
+    "AlarmActions": {
+     "Fn::If": [
+      "HasAlarmTopic",
+      [
+       {
+        "Ref": "AlarmTopicArn"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "FilterGeneralCloudAwsAwsRootUserActivity": {
+   "Type": "AWS::Logs::MetricFilter",
+   "Condition": "HasCloudTrailLogGroup",
+   "Properties": {
+    "FilterName": "agentic-attack-detections-general-cloud-aws-aws_root_user_activity",
+    "LogGroupName": {
+     "Ref": "CloudTrailLogGroup"
+    },
+    "FilterPattern": "{ ($.userIdentity.type = \"Root\" && ($.userIdentity.invokedBy NOT EXISTS || $.userIdentity.invokedBy IS NULL)) && $.eventType != \"AwsServiceEvent\" }",
+    "MetricTransformations": [
+     {
+      "MetricName": "general-cloud-aws-aws_root_user_activity",
+      "MetricNamespace": {
+       "Ref": "MetricNamespace"
+      },
+      "MetricValue": "1",
+      "Unit": "Count"
+     }
+    ]
+   }
+  },
+  "AlarmGeneralCloudAwsAwsRootUserActivity": {
+   "Type": "AWS::CloudWatch::Alarm",
+   "Condition": "HasCloudTrailLogGroup",
+   "DependsOn": "FilterGeneralCloudAwsAwsRootUserActivity",
+   "Properties": {
+    "AlarmName": "agentic-attack-detections general: AWS Root User Activity",
+    "AlarmDescription": "AWS Root User Activity (Sigma 21595799-6da7-513d-ae3b-497b758c0f5b, level high). Query: agentic-attack-detections/general/AWS Root User Activity in Logs Insights.",
+    "Namespace": {
+     "Ref": "MetricNamespace"
+    },
+    "MetricName": "general-cloud-aws-aws_root_user_activity",
+    "Statistic": "Sum",
+    "Period": 300,
+    "EvaluationPeriods": 1,
+    "Threshold": 1,
+    "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+    "TreatMissingData": "notBreaching",
+    "AlarmActions": {
+     "Fn::If": [
+      "HasAlarmTopic",
+      [
+       {
+        "Ref": "AlarmTopicArn"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "FilterGeneralCloudAwsAwsSsmParameterDecryptedByAccessKey": {
+   "Type": "AWS::Logs::MetricFilter",
+   "Condition": "HasCloudTrailLogGroup",
+   "Properties": {
+    "FilterName": "agentic-attack-detections-general-cloud-aws-aws_ssm_parameter_decrypted_by_access_key",
+    "LogGroupName": {
+     "Ref": "CloudTrailLogGroup"
+    },
+    "FilterPattern": "{ $.eventSource = \"ssm.amazonaws.com\" && ($.eventName = \"GetParameter\" || $.eventName = \"GetParameters\" || $.eventName = \"GetParametersByPath\") && $.requestParameters.withDecryption IS TRUE && $.userIdentity.type = \"IAMUser\" }",
+    "MetricTransformations": [
+     {
+      "MetricName": "general-cloud-aws-aws_ssm_parameter_decrypted_by_access_key",
+      "MetricNamespace": {
+       "Ref": "MetricNamespace"
+      },
+      "MetricValue": "1",
+      "Unit": "Count"
+     }
+    ]
+   }
+  },
+  "FilterGeneralCloudAwsAwsStsAssumeRoleDenied": {
+   "Type": "AWS::Logs::MetricFilter",
+   "Condition": "HasCloudTrailLogGroup",
+   "Properties": {
+    "FilterName": "agentic-attack-detections-general-cloud-aws-aws_sts_assume_role_denied",
+    "LogGroupName": {
+     "Ref": "CloudTrailLogGroup"
+    },
+    "FilterPattern": "{ $.eventSource = \"sts.amazonaws.com\" && $.eventName = \"AssumeRole\" && $.errorCode = \"AccessDenied\" }",
+    "MetricTransformations": [
+     {
+      "MetricName": "general-cloud-aws-aws_sts_assume_role_denied",
+      "MetricNamespace": {
+       "Ref": "MetricNamespace"
+      },
+      "MetricValue": "1",
+      "Unit": "Count"
+     }
+    ]
+   }
+  },
+  "FilterGeneralCloudAwsAwsStsOrganizationAdminRoleAssumed": {
+   "Type": "AWS::Logs::MetricFilter",
+   "Condition": "HasCloudTrailLogGroup",
+   "Properties": {
+    "FilterName": "agentic-attack-detections-general-cloud-aws-aws_sts_organization_admin_role_assumed",
+    "LogGroupName": {
+     "Ref": "CloudTrailLogGroup"
+    },
+    "FilterPattern": "{ ($.eventSource = \"sts.amazonaws.com\" && $.eventName = \"AssumeRole\") && (($.requestParameters.roleArn = \"*OrganizationAccountAccessRole*\" || $.requestParameters.roleArn = \"*AWSControlTowerExecution*\") || ($.errorMessage = \"*OrganizationAccountAccessRole*\" || $.errorMessage = \"*AWSControlTowerExecution*\")) }",
+    "MetricTransformations": [
+     {
+      "MetricName": "general-cloud-aws-aws_sts_organization_admin_role_assumed",
+      "MetricNamespace": {
+       "Ref": "MetricNamespace"
+      },
+      "MetricValue": "1",
+      "Unit": "Count"
+     }
+    ]
+   }
+  },
+  "AlarmGeneralCloudAwsAwsStsOrganizationAdminRoleAssumed": {
+   "Type": "AWS::CloudWatch::Alarm",
+   "Condition": "HasCloudTrailLogGroup",
+   "DependsOn": "FilterGeneralCloudAwsAwsStsOrganizationAdminRoleAssumed",
+   "Properties": {
+    "AlarmName": "agentic-attack-detections general: Organization Cross-Account Admin Role Assumed or Attempted",
+    "AlarmDescription": "Organization Cross-Account Admin Role Assumed or Attempted (Sigma 1a6c6e91-5d9f-54d2-9150-2f3ca2cf05f7, level high). Query: agentic-attack-detections/general/Organization Cross-Account Admin Role Assumed or Attempted in Logs Insights.",
+    "Namespace": {
+     "Ref": "MetricNamespace"
+    },
+    "MetricName": "general-cloud-aws-aws_sts_organization_admin_role_assumed",
+    "Statistic": "Sum",
+    "Period": 300,
+    "EvaluationPeriods": 1,
+    "Threshold": 1,
+    "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+    "TreatMissingData": "notBreaching",
+    "AlarmActions": {
+     "Fn::If": [
+      "HasAlarmTopic",
+      [
+       {
+        "Ref": "AlarmTopicArn"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "FilterGeneralCloudAwsAwsStsSessionOrSigninTokenFromKey": {
+   "Type": "AWS::Logs::MetricFilter",
+   "Condition": "HasCloudTrailLogGroup",
+   "Properties": {
+    "FilterName": "agentic-attack-detections-general-cloud-aws-aws_sts_session_or_signin_token_from_key",
+    "LogGroupName": {
+     "Ref": "CloudTrailLogGroup"
+    },
+    "FilterPattern": "{ ($.eventSource = \"sts.amazonaws.com\" && ($.eventName = \"GetSessionToken\" || $.eventName = \"GetFederationToken\")) || ($.eventSource = \"signin.amazonaws.com\" && $.eventName = \"GetSigninToken\") || ($.eventSource = \"signin.amazonaws.com\" && $.eventName = \"ConsoleLogin\" && $.userIdentity.type = \"IAMUser\") }",
+    "MetricTransformations": [
+     {
+      "MetricName": "general-cloud-aws-aws_sts_session_or_signin_token_from_key",
+      "MetricNamespace": {
+       "Ref": "MetricNamespace"
+      },
+      "MetricValue": "1",
+      "Unit": "Count"
+     }
+    ]
+   }
+  },
+  "AlarmGeneralCloudAwsAwsStsSessionOrSigninTokenFromKey": {
+   "Type": "AWS::CloudWatch::Alarm",
+   "Condition": "HasCloudTrailLogGroup",
+   "DependsOn": "FilterGeneralCloudAwsAwsStsSessionOrSigninTokenFromKey",
+   "Properties": {
+    "AlarmName": "agentic-attack-detections general: Session or Sign-in Token Minted From a Key",
+    "AlarmDescription": "Session or Sign-in Token Minted From a Key (Sigma e867cfdb-2f7f-5c57-a161-272aef51cf17, level medium). Query: agentic-attack-detections/general/Session or Sign-in Token Minted From a Key in Logs Insights.",
+    "Namespace": {
+     "Ref": "MetricNamespace"
+    },
+    "MetricName": "general-cloud-aws-aws_sts_session_or_signin_token_from_key",
     "Statistic": "Sum",
     "Period": 300,
     "EvaluationPeriods": 1,

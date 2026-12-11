@@ -52,7 +52,7 @@ def ecs():
         "dns_query": {"QueryName": "dns.question.name"},
         "proxy": {"c-uri": "url.original", "c-useragent": "user_agent.original", "cs-host": "url.domain", "cs-method": "http.request.method"},
         "webserver": {"cs-uri-stem": "url.path", "cs-uri-query": "url.query", "cs-user-agent": "user_agent.original", "cs-host": "url.domain",
-                      "cs-method": "http.request.method", "cs-referer": "http.request.referrer"},
+                      "cs-method": "http.request.method", "cs-referer": "http.request.referrer", "sc-status": "http.response.status_code"},
     }
     network_pipeline = ProcessingPipeline(name="ECS DNS, proxy and web server fields", priority=30, items=[
         ProcessingItem(identifier=f"ecs_{category}_fields", transformation=FieldMappingTransformation(fields),

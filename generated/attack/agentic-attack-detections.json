@@ -1,5 +1,5 @@
 {
- "description": "1893 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "1921 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -141,6 +141,13 @@
    "techniqueID": "T1036.012"
   },
   {
+   "comment": "Sigma: EC2 User Data Changed on an Existing Instance; Sigma: cloud-init Boothook or Per-Instance Script Written",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1037"
+  },
+  {
    "comment": "KQL hunt: Outbound volume far above a host's own baseline; Sentinel analytics: Traffic to or from published Cairn campaign infrastructure; Suricata: 3813445 TD Ares SQL Server hive dump, ___ARES_HIVE_ delimiter in a result set",
    "enabled": true,
    "score": 3,
@@ -239,9 +246,9 @@
    "techniqueID": "T1059.007"
   },
   {
-   "comment": "KQL hunt: Scripted Microsoft Graph bursts by an application",
+   "comment": "KQL hunt: Scripted Microsoft Graph bursts by an application; Sigma: IAM Permission Mapping With a Key or Instance Role",
    "enabled": true,
-   "score": 1,
+   "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1069.003"
   },
@@ -295,9 +302,9 @@
    "techniqueID": "T1078.001"
   },
   {
-   "comment": "KQL hunt: A spray that ends in a successful sign-in; KQL hunt: AWS credentials used at machine speed from one outside address; KQL hunt: AWS permission testing and the foothold that follows; KQL hunt: Azure capability checks, validate sweeps and Kudu sign-ins; KQL hunt: CloudWatch log searches with a stolen AWS key; KQL hunt: Headless browsers and ARTEX clients signing in, and the pause while a person relays the MFA code; KQL hunt: One application requesting tokens for many resources in minutes; KQL hunt: Service principal secret guessing followed by a success; Sigma: ARTEX User Agent in Entra ID Sign-In Logs; Sigma: ARTEX User Agent in Okta System Log; Sigma: Cognito Sign-Up With ARTEX Artifacts",
+   "comment": "KQL hunt: A spray that ends in a successful sign-in; KQL hunt: AWS credentials used at machine speed from one outside address; KQL hunt: AWS permission testing and the foothold that follows; KQL hunt: Azure capability checks, validate sweeps and Kudu sign-ins; KQL hunt: CloudWatch log searches with a stolen AWS key; KQL hunt: Headless browsers and ARTEX clients signing in, and the pause while a person relays the MFA code; KQL hunt: One application requesting tokens for many resources in minutes; KQL hunt: Service principal secret guessing followed by a success; Sigma: ARTEX User Agent in Entra ID Sign-In Logs; Sigma: ARTEX User Agent in Okta System Log; Sigma: AWS AssumeRole Denied; Sigma: AWS Role Assumption Spray; Sigma: AWS Root User Activity; Sigma: Cognito Sign-Up With ARTEX Artifacts; Sigma: Organization Cross-Account Admin Role Assumed or Attempted; Sigma: Session or Sign-in Token Minted From a Key",
    "enabled": true,
-   "score": 11,
+   "score": 16,
    "showSubtechniques": true,
    "techniqueID": "T1078.004"
   },
@@ -316,9 +323,9 @@
    "techniqueID": "T1087.002"
   },
   {
-   "comment": "KQL hunt: Scripted Microsoft Graph bursts by an application",
+   "comment": "KQL hunt: Scripted Microsoft Graph bursts by an application; Sigma: IAM Permission Mapping With a Key or Instance Role",
    "enabled": true,
-   "score": 1,
+   "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1087.004"
   },
@@ -344,18 +351,25 @@
    "techniqueID": "T1098"
   },
   {
-   "comment": "KQL hunt: AWS permission testing and the foothold that follows; KQL hunt: Applications changing their own access; Sigma: Credential Added to an Entra ID Application",
+   "comment": "KQL hunt: AWS permission testing and the foothold that follows; KQL hunt: Applications changing their own access; Sigma: Credential Added to an Entra ID Application; Sigma: IAM Persistence or Privilege Change With a Key or Instance Role",
    "enabled": true,
-   "score": 3,
+   "score": 4,
    "showSubtechniques": true,
    "techniqueID": "T1098.001"
   },
   {
-   "comment": "KQL hunt: Applications changing their own access; Sigma: App Role or Directory Role Assigned to a Service Principal",
+   "comment": "KQL hunt: Applications changing their own access; Sigma: App Role or Directory Role Assigned to a Service Principal; Sigma: Instance Profile Attached or Swapped With a Key or Instance Role",
    "enabled": true,
-   "score": 2,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1098.003"
+  },
+  {
+   "comment": "Sigma: EC2 Instance Connect SSH Key Pushed; Sigma: EC2 User Data Changed on an Existing Instance; Sigma: SSH authorized_keys Written on Linux",
+   "enabled": true,
+   "score": 3,
+   "showSubtechniques": true,
+   "techniqueID": "T1098.004"
   },
   {
    "comment": "Sigma: DNS Query to Request Collection or DNS Callback Services",
@@ -463,9 +477,9 @@
    "techniqueID": "T1136.002"
   },
   {
-   "comment": "KQL hunt: Cognito sign-up abuse and the discovery sweep after it; Sigma: Cognito Sign-Up With ARTEX Artifacts; Suricata: 3812908 TD DarkMoon SCIM write proof user darkmoon-test",
+   "comment": "KQL hunt: Cognito sign-up abuse and the discovery sweep after it; Sigma: Cognito Sign-Up With ARTEX Artifacts; Sigma: IAM Persistence or Privilege Change With a Key or Instance Role; Suricata: 3812908 TD DarkMoon SCIM write proof user darkmoon-test",
    "enabled": true,
-   "score": 3,
+   "score": 4,
    "showSubtechniques": true,
    "techniqueID": "T1136.003"
   },
@@ -540,16 +554,16 @@
    "techniqueID": "T1505.001"
   },
   {
-   "comment": "KQL hunt: AntiFox intrusion pattern: an IIS web shell, web.config theft, then AWS enumeration from hosting infrastructure; KQL hunt: BreachWeave Redis web root pages, NPS client downloads and console calls in web and proxy logs; KQL hunt: CyberStrikeAI webshell manager driving a webshell on your servers; KQL hunt: NeuroSploit C2 beacons, NSUpdate persistence and web shells on hosts it compromised; KQL hunt: Scripts written into web directories; KQL hunt: Short-lived web shells with numbered names; KQL hunt: Uploader web shells and skimmer loaders written by the web server; KQL hunt: Web and database services starting shells and download tools; Sentinel analytics: CyberStrikeAI webshell manager or OS probe; Sigma: BreachWeave Redis Web Root Pages Requested; Sigma: CyberStrikeAI Webshell Manager User Agent or OS Probe in Web Logs; Sigma: CyberStrikeAI Webshell OS Probe Command; Sigma: JSP Web Shell Names Seen in ARTEX Intrusions; Sigma: Web or Database Service Spawns a Shell or Download Tool on Linux; Sigma: Web or Database Service Spawns a Shell or Download Tool on Windows; Suricata: 3800027 TD ARTEX persistence marker ARTX_PERSIST_OK in request; Suricata: 3804001 TD CyberStrikeAI webshell manager user agent; Suricata: 3804002 TD CyberStrikeAI webshell OS probe in URI; Suricata: 3804003 TD CyberStrikeAI webshell OS probe in request body; Suricata: 3804004 TD CyberStrikeAI webshell OS probe answered by a Windows server; Suricata: 3817211 TD NeuroSploit web shell manager user agent; Suricata: 3817212 TD NeuroSploit web shell default password in request body; Suricata: 3817213 TD NeuroSploit web shell default password in URI; Suricata: 3817221 TD NeuroSploit generated web shell uploaded; Suricata: 3819316 TD BreachWeave Redis web root canary POST (cmd=RCOK); Suricata: 3819317 TD BreachWeave Redis web root page request (redis_test, redis_diag, redis_exec, redis_echo); Suricata: 3819318 TD BreachWeave PHP diagnostic page answer (DIAG_START, disable_functions, com_loaded); YARA: BreachWeave_Redis_Webroot_Pages; YARA: NeuroSploit_Generated_WebShell; YARA: Uploader_Web_Shell_Move_Uploaded_File; Zeek notice: CyberStrikeAI::OS_Probe; Zeek notice: CyberStrikeAI::OS_Probe_Answered; Zeek notice: CyberStrikeAI::Webshell_Manager",
+   "comment": "KQL hunt: AntiFox intrusion pattern: an IIS web shell, web.config theft, then AWS enumeration from hosting infrastructure; KQL hunt: BreachWeave Redis web root pages, NPS client downloads and console calls in web and proxy logs; KQL hunt: CyberStrikeAI webshell manager driving a webshell on your servers; KQL hunt: NeuroSploit C2 beacons, NSUpdate persistence and web shells on hosts it compromised; KQL hunt: Scripts written into web directories; KQL hunt: Short-lived web shells with numbered names; KQL hunt: Uploader web shells and skimmer loaders written by the web server; KQL hunt: Web and database services starting shells and download tools; Sentinel analytics: CyberStrikeAI webshell manager or OS probe; Sigma: BreachWeave Redis Web Root Pages Requested; Sigma: CyberStrikeAI Webshell Manager User Agent or OS Probe in Web Logs; Sigma: CyberStrikeAI Webshell OS Probe Command; Sigma: JSP Web Shell Names Seen in ARTEX Intrusions; Sigma: PHP File Executed From an Uploads Folder; Sigma: Web or Database Service Spawns a Shell or Download Tool on Linux; Sigma: Web or Database Service Spawns a Shell or Download Tool on Windows; Suricata: 3800027 TD ARTEX persistence marker ARTX_PERSIST_OK in request; Suricata: 3804001 TD CyberStrikeAI webshell manager user agent; Suricata: 3804002 TD CyberStrikeAI webshell OS probe in URI; Suricata: 3804003 TD CyberStrikeAI webshell OS probe in request body; Suricata: 3804004 TD CyberStrikeAI webshell OS probe answered by a Windows server; Suricata: 3817211 TD NeuroSploit web shell manager user agent; Suricata: 3817212 TD NeuroSploit web shell default password in request body; Suricata: 3817213 TD NeuroSploit web shell default password in URI; Suricata: 3817221 TD NeuroSploit generated web shell uploaded; Suricata: 3819316 TD BreachWeave Redis web root canary POST (cmd=RCOK); Suricata: 3819317 TD BreachWeave Redis web root page request (redis_test, redis_diag, redis_exec, redis_echo); Suricata: 3819318 TD BreachWeave PHP diagnostic page answer (DIAG_START, disable_functions, com_loaded); YARA: BreachWeave_Redis_Webroot_Pages; YARA: NeuroSploit_Generated_WebShell; YARA: Uploader_Web_Shell_Move_Uploaded_File; Zeek notice: CyberStrikeAI::OS_Probe; Zeek notice: CyberStrikeAI::OS_Probe_Answered; Zeek notice: CyberStrikeAI::Webshell_Manager",
    "enabled": true,
-   "score": 33,
+   "score": 34,
    "showSubtechniques": true,
    "techniqueID": "T1505.003"
   },
   {
-   "comment": "Sigma: Remote Process Listing With tasklist; Sigma: Remote tasklist Fan-Out From One Host",
+   "comment": "Sigma: Audit Logs or Security Findings Read With a Key or Instance Role; Sigma: Remote Process Listing With tasklist; Sigma: Remote tasklist Fan-Out From One Host",
    "enabled": true,
-   "score": 2,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1518.001"
   },
@@ -568,11 +582,18 @@
    "techniqueID": "T1526"
   },
   {
-   "comment": "KQL hunt: Cognito sign-up abuse and the discovery sweep after it; Suricata: 3800021 TD ARTEX placeholder object name in S3 or storage probe",
+   "comment": "KQL hunt: Cognito sign-up abuse and the discovery sweep after it; Sigma: RDS Snapshot Restored, Shared or Database Made Public; Sigma: S3 Bucket Access Control Loosened; Suricata: 3800021 TD ARTEX placeholder object name in S3 or storage probe",
+   "enabled": true,
+   "score": 4,
+   "showSubtechniques": true,
+   "techniqueID": "T1530"
+  },
+  {
+   "comment": "Sigma: SNS Topic or Subscription Created With a Key or Instance Role; Sigma: Snapshot, Volume, Image or Table Export With a Key or Instance Role",
    "enabled": true,
    "score": 2,
    "showSubtechniques": true,
-   "techniqueID": "T1530"
+   "techniqueID": "T1537"
   },
   {
    "comment": "KQL hunt: CyberStrikeAI implant persistence and the file names seen in real attacks; Sentinel analytics: CyberStrikeAI implant persistence; Sigma: CyberStrikeAI Implant LaunchAgent com.apple.systemupdate; YARA: CyberStrikeAI_Persistence_Artifacts",
@@ -610,6 +631,13 @@
    "techniqueID": "T1547.001"
   },
   {
+   "comment": "Sigma: Organization Cross-Account Admin Role Assumed or Attempted; Sigma: Session or Sign-in Token Minted From a Key",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1550.001"
+  },
+  {
    "comment": "Sigma: Ares Kerberos Ticket Helpers; YARA: Ares_Cross_Realm_TGS_Helper",
    "enabled": true,
    "score": 2,
@@ -624,9 +652,9 @@
    "techniqueID": "T1552"
   },
   {
-   "comment": "KQL hunt: AntiFox intrusion pattern: an IIS web shell, web.config theft, then AWS enumeration from hosting infrastructure; KQL hunt: Commands reading several kinds of secret files; KQL hunt: Configuration and backup file theft, and probes of internet-facing WSUS servers; KQL hunt: Guardian running on a host you monitor; KQL hunt: KaliGPT (HackerX) running on a host you monitor; KQL hunt: Mitsu running on a host you monitor; KQL hunt: Probes for AI assistant files, MCP servers and model endpoints on your web servers; Sentinel analytics: Configuration or backup file served to an external address during probing; Sigma: AI Assistant Credential or MCP Configuration File Requested From a Web Server; Sigma: BreachWeave (tch-agent) Home Folder, Solver State or Crawler Output Written; Sigma: Guardian Session, Log or Configuration Files Written; Sigma: KaliGPT Installed or Configured; Sigma: Mitsu Session, Configuration or Report Files Written; Suricata: 3801061 TD AI assistant credential file served by a web server (Claude Code OAuth tokens); Suricata: 3801062 TD MCP client configuration file served by a web server; Suricata: 3812604 TD AutoPT console configuration with model keys served; Suricata: 3818214 TD H-Pentest unauthenticated configuration dump response; YARA: BreachWeave_Host_Config_Files; YARA: CyberAutoAgent_Frontend_Config; YARA: KaliGPT_Provider_Config; YARA: Mitsu_Session_File; Zeek notice: AgenticBehaviors::AI_Assistant_File_Served; Zeek notice: AgenticBehaviors::Backup_File_Served",
+   "comment": "KQL hunt: AntiFox intrusion pattern: an IIS web shell, web.config theft, then AWS enumeration from hosting infrastructure; KQL hunt: Commands reading several kinds of secret files; KQL hunt: Configuration and backup file theft, and probes of internet-facing WSUS servers; KQL hunt: Guardian running on a host you monitor; KQL hunt: KaliGPT (HackerX) running on a host you monitor; KQL hunt: Mitsu running on a host you monitor; KQL hunt: Probes for AI assistant files, MCP servers and model endpoints on your web servers; Sentinel analytics: Configuration or backup file served to an external address during probing; Sigma: AI Assistant Credential or MCP Configuration File Requested From a Web Server; Sigma: BreachWeave (tch-agent) Home Folder, Solver State or Crawler Output Written; Sigma: EC2 User Data, Console Output or Password Read With a Key or Instance Role; Sigma: Guardian Session, Log or Configuration Files Written; Sigma: KaliGPT Installed or Configured; Sigma: Mitsu Session, Configuration or Report Files Written; Sigma: Web Server User Reads Cloud Credentials or Instance Metadata Credentials; Suricata: 3801061 TD AI assistant credential file served by a web server (Claude Code OAuth tokens); Suricata: 3801062 TD MCP client configuration file served by a web server; Suricata: 3812604 TD AutoPT console configuration with model keys served; Suricata: 3818214 TD H-Pentest unauthenticated configuration dump response; YARA: BreachWeave_Host_Config_Files; YARA: CyberAutoAgent_Frontend_Config; YARA: KaliGPT_Provider_Config; YARA: Mitsu_Session_File; Zeek notice: AgenticBehaviors::AI_Assistant_File_Served; Zeek notice: AgenticBehaviors::Backup_File_Served",
    "enabled": true,
-   "score": 23,
+   "score": 25,
    "showSubtechniques": true,
    "techniqueID": "T1552.001"
   },
@@ -638,6 +666,13 @@
    "techniqueID": "T1552.004"
   },
   {
+   "comment": "Sigma: EC2 User Data or Console Output Harvested Across Instances; Sigma: EC2 User Data, Console Output or Password Read With a Key or Instance Role; Sigma: Web Server User Reads Cloud Credentials or Instance Metadata Credentials",
+   "enabled": true,
+   "score": 3,
+   "showSubtechniques": true,
+   "techniqueID": "T1552.005"
+  },
+  {
    "comment": "KQL hunt: Clearwing on a host you monitor; Sigma: Claude Code Keychain Credential Read by a Python Process",
    "enabled": true,
    "score": 2,
@@ -645,9 +680,9 @@
    "techniqueID": "T1555.001"
   },
   {
-   "comment": "KQL hunt: AWS credentials used at machine speed from one outside address; KQL hunt: Bulk Key Vault secret reads",
+   "comment": "KQL hunt: AWS credentials used at machine speed from one outside address; KQL hunt: Bulk Key Vault secret reads; Sigma: SSM Parameter Read With Decryption Using an IAM User Key; Sigma: SSM Parameter Store Harvest With an IAM User Key; Sigma: Secrets Manager Harvest; Sigma: Secrets Manager Secret Read With a Key or Instance Role",
    "enabled": true,
-   "score": 2,
+   "score": 6,
    "showSubtechniques": true,
    "techniqueID": "T1555.006"
   },
@@ -755,6 +790,13 @@
    "score": 4,
    "showSubtechniques": true,
    "techniqueID": "T1574.001"
+  },
+  {
+   "comment": "Sigma: RDS Snapshot Restored, Shared or Database Made Public",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1578.002"
   },
   {
    "comment": "KQL hunt: AWS credentials used at machine speed from one outside address; KQL hunt: AWS permission testing and the foothold that follows; KQL hunt: AntiFox intrusion pattern: an IIS web shell, web.config theft, then AWS enumeration from hosting infrastructure; KQL hunt: Azure capability checks, validate sweeps and Kudu sign-ins; KQL hunt: Cognito sign-up abuse and the discovery sweep after it; Sentinel analytics: Burst of EC2 DryRun permission tests; Sigma: ARTEX User Agent in AWS CloudTrail; Sigma: AWS API Call Denied; Sigma: AWS Access Denied Sweep Across Many APIs; Sigma: Azure Resource Manager Deployment Validate Call; Sigma: Azure Resource Manager Validate Sweep; Sigma: Burst of EC2 DryRun Calls From One Identity; Sigma: EC2 DryRun Permission Test; Sigma: Guardian Tool Wrapper Markers in a Command Line",
@@ -932,11 +974,18 @@
    "techniqueID": "T1649"
   },
   {
-   "comment": "KQL hunt: AWS credentials used at machine speed from one outside address",
+   "comment": "KQL hunt: AWS credentials used at machine speed from one outside address; Sigma: SSM Command or Session Started With a Key or Instance Role",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1651"
+  },
+  {
+   "comment": "Sigma: Audit Logs or Security Findings Read With a Key or Instance Role",
    "enabled": true,
    "score": 1,
    "showSubtechniques": true,
-   "techniqueID": "T1651"
+   "techniqueID": "T1654"
   },
   {
    "comment": "KQL hunt: Commands and files from Sage tasks on Windows hosts; Sigma: Sage (Mythic) Encoded Marker Script Such as Its Defender Change; YARA: SageMythic_Target_Proof_File",
@@ -944,6 +993,20 @@
    "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1685"
+  },
+  {
+   "comment": "Sigma: CloudTrail, CloudWatch Logs or GuardDuty Tampered With",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1685.002"
+  },
+  {
+   "comment": "Sigma: Network Exposure or Egress Path Changed With a Key or Instance Role",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1686.001"
   },
   {
    "comment": "KQL hunt: Hermes Agent set up for attack on a host you monitor: yolo mode, jailbreak skill, red-team persona, attack tools; Sentinel analytics: Hermes Agent set up for attack (approvals off, jailbreak skill or attack persona); Sigma: Hermes Agent Jailbreak, Loot or Carbonato Files Written; Suricata: 3801020 TD Cairn anti-refusal task prompt in model request; Suricata: 3802020 TD PentAGI pre-authorization prompt in model request; Suricata: 3812502 TD VulnBot command-writing prompt in model request; Suricata: 3812503 TD VulnBot certified-simulation task prompt in model request; Suricata: 3813244 TD Pensar Apex example prompt injection marker; YARA: Cairn_Task_Prompt_Templates; YARA: Hermes_Carbonato_GH0ST_Persona; YARA: Hermes_Godmode_Jailbreak_Installed; YARA: Hermes_Red_Team_Operator_Persona; YARA: PentAGI_Prompt_Templates; YARA: PentestSwarmAI_Prompt_Or_Probe_Markers",

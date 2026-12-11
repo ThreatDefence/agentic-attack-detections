@@ -1,12 +1,12 @@
 {
- "description": "49 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "77 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
    "#ffe9e9",
    "#dc2626"
   ],
-  "maxValue": 7,
+  "maxValue": 8,
   "minValue": 0
  },
  "hideDisabled": false,
@@ -64,6 +64,13 @@
    "techniqueID": "T1036.005"
   },
   {
+   "comment": "Sigma: EC2 User Data Changed on an Existing Instance; Sigma: cloud-init Boothook or Per-Instance Script Written",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1037"
+  },
+  {
    "comment": "KQL hunt: Outbound volume far above a host's own baseline",
    "enabled": true,
    "score": 1,
@@ -113,9 +120,9 @@
    "techniqueID": "T1059.004"
   },
   {
-   "comment": "KQL hunt: Scripted Microsoft Graph bursts by an application",
+   "comment": "KQL hunt: Scripted Microsoft Graph bursts by an application; Sigma: IAM Permission Mapping With a Key or Instance Role",
    "enabled": true,
-   "score": 1,
+   "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1069.003"
   },
@@ -148,9 +155,9 @@
    "techniqueID": "T1071.004"
   },
   {
-   "comment": "KQL hunt: A spray that ends in a successful sign-in; KQL hunt: CloudWatch log searches with a stolen AWS key; KQL hunt: Service principal secret guessing followed by a success",
+   "comment": "KQL hunt: A spray that ends in a successful sign-in; KQL hunt: CloudWatch log searches with a stolen AWS key; KQL hunt: Service principal secret guessing followed by a success; Sigma: AWS AssumeRole Denied; Sigma: AWS Role Assumption Spray; Sigma: AWS Root User Activity; Sigma: Organization Cross-Account Admin Role Assumed or Attempted; Sigma: Session or Sign-in Token Minted From a Key",
    "enabled": true,
-   "score": 3,
+   "score": 8,
    "showSubtechniques": true,
    "techniqueID": "T1078.004"
   },
@@ -162,9 +169,9 @@
    "techniqueID": "T1087.002"
   },
   {
-   "comment": "KQL hunt: Scripted Microsoft Graph bursts by an application",
+   "comment": "KQL hunt: Scripted Microsoft Graph bursts by an application; Sigma: IAM Permission Mapping With a Key or Instance Role",
    "enabled": true,
-   "score": 1,
+   "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1087.004"
   },
@@ -183,18 +190,25 @@
    "techniqueID": "T1098"
   },
   {
-   "comment": "KQL hunt: Applications changing their own access; Sigma: Credential Added to an Entra ID Application",
+   "comment": "KQL hunt: Applications changing their own access; Sigma: Credential Added to an Entra ID Application; Sigma: IAM Persistence or Privilege Change With a Key or Instance Role",
    "enabled": true,
-   "score": 2,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1098.001"
   },
   {
-   "comment": "KQL hunt: Applications changing their own access; Sigma: App Role or Directory Role Assigned to a Service Principal",
+   "comment": "KQL hunt: Applications changing their own access; Sigma: App Role or Directory Role Assigned to a Service Principal; Sigma: Instance Profile Attached or Swapped With a Key or Instance Role",
    "enabled": true,
-   "score": 2,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1098.003"
+  },
+  {
+   "comment": "Sigma: EC2 Instance Connect SSH Key Pushed; Sigma: EC2 User Data Changed on an Existing Instance; Sigma: SSH authorized_keys Written on Linux",
+   "enabled": true,
+   "score": 3,
+   "showSubtechniques": true,
+   "techniqueID": "T1098.004"
   },
   {
    "comment": "Sigma: DNS Query to Request Collection or DNS Callback Services",
@@ -225,9 +239,9 @@
    "techniqueID": "T1110.003"
   },
   {
-   "comment": "KQL hunt: Cognito sign-up abuse and the discovery sweep after it",
+   "comment": "KQL hunt: Cognito sign-up abuse and the discovery sweep after it; Sigma: IAM Persistence or Privilege Change With a Key or Instance Role",
    "enabled": true,
-   "score": 1,
+   "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1136.003"
   },
@@ -253,25 +267,32 @@
    "techniqueID": "T1505.001"
   },
   {
-   "comment": "KQL hunt: Scripts written into web directories; KQL hunt: Short-lived web shells with numbered names; KQL hunt: Web and database services starting shells and download tools; Sigma: Web or Database Service Spawns a Shell or Download Tool on Linux; Sigma: Web or Database Service Spawns a Shell or Download Tool on Windows",
+   "comment": "KQL hunt: Scripts written into web directories; KQL hunt: Short-lived web shells with numbered names; KQL hunt: Web and database services starting shells and download tools; Sigma: PHP File Executed From an Uploads Folder; Sigma: Web or Database Service Spawns a Shell or Download Tool on Linux; Sigma: Web or Database Service Spawns a Shell or Download Tool on Windows",
    "enabled": true,
-   "score": 5,
+   "score": 6,
    "showSubtechniques": true,
    "techniqueID": "T1505.003"
   },
   {
-   "comment": "Sigma: Remote Process Listing With tasklist; Sigma: Remote tasklist Fan-Out From One Host",
+   "comment": "Sigma: Audit Logs or Security Findings Read With a Key or Instance Role; Sigma: Remote Process Listing With tasklist; Sigma: Remote tasklist Fan-Out From One Host",
    "enabled": true,
-   "score": 2,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1518.001"
   },
   {
-   "comment": "KQL hunt: Cognito sign-up abuse and the discovery sweep after it",
+   "comment": "KQL hunt: Cognito sign-up abuse and the discovery sweep after it; Sigma: RDS Snapshot Restored, Shared or Database Made Public; Sigma: S3 Bucket Access Control Loosened",
    "enabled": true,
-   "score": 1,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1530"
+  },
+  {
+   "comment": "Sigma: SNS Topic or Subscription Created With a Key or Instance Role; Sigma: Snapshot, Volume, Image or Table Export With a Key or Instance Role",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1537"
   },
   {
    "comment": "Sentinel analytics: AdaptixC2 default beacon user agent or persistence on a host; Sigma: Run Key Named Updater That Starts PowerShell",
@@ -281,6 +302,13 @@
    "techniqueID": "T1547.001"
   },
   {
+   "comment": "Sigma: Organization Cross-Account Admin Role Assumed or Attempted; Sigma: Session or Sign-in Token Minted From a Key",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1550.001"
+  },
+  {
    "comment": "Sentinel analytics: CloudWatch logs searched for secrets; Sigma: CloudWatch Logs Searched for Secrets",
    "enabled": true,
    "score": 2,
@@ -288,9 +316,9 @@
    "techniqueID": "T1552"
   },
   {
-   "comment": "KQL hunt: Commands reading several kinds of secret files; KQL hunt: Configuration and backup file theft, and probes of internet-facing WSUS servers; Sentinel analytics: Configuration or backup file served to an external address during probing",
+   "comment": "KQL hunt: Commands reading several kinds of secret files; KQL hunt: Configuration and backup file theft, and probes of internet-facing WSUS servers; Sentinel analytics: Configuration or backup file served to an external address during probing; Sigma: EC2 User Data, Console Output or Password Read With a Key or Instance Role; Sigma: Web Server User Reads Cloud Credentials or Instance Metadata Credentials",
    "enabled": true,
-   "score": 3,
+   "score": 5,
    "showSubtechniques": true,
    "techniqueID": "T1552.001"
   },
@@ -302,9 +330,16 @@
    "techniqueID": "T1552.004"
   },
   {
-   "comment": "KQL hunt: Bulk Key Vault secret reads",
+   "comment": "Sigma: EC2 User Data or Console Output Harvested Across Instances; Sigma: EC2 User Data, Console Output or Password Read With a Key or Instance Role; Sigma: Web Server User Reads Cloud Credentials or Instance Metadata Credentials",
    "enabled": true,
-   "score": 1,
+   "score": 3,
+   "showSubtechniques": true,
+   "techniqueID": "T1552.005"
+  },
+  {
+   "comment": "KQL hunt: Bulk Key Vault secret reads; Sigma: SSM Parameter Read With Decryption Using an IAM User Key; Sigma: SSM Parameter Store Harvest With an IAM User Key; Sigma: Secrets Manager Harvest; Sigma: Secrets Manager Secret Read With a Key or Instance Role",
+   "enabled": true,
+   "score": 5,
    "showSubtechniques": true,
    "techniqueID": "T1555.006"
   },
@@ -351,6 +386,13 @@
    "techniqueID": "T1574.001"
   },
   {
+   "comment": "Sigma: RDS Snapshot Restored, Shared or Database Made Public",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1578.002"
+  },
+  {
    "comment": "KQL hunt: Cognito sign-up abuse and the discovery sweep after it",
    "enabled": true,
    "score": 1,
@@ -384,6 +426,34 @@
    "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1620"
+  },
+  {
+   "comment": "Sigma: SSM Command or Session Started With a Key or Instance Role",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1651"
+  },
+  {
+   "comment": "Sigma: Audit Logs or Security Findings Read With a Key or Instance Role",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1654"
+  },
+  {
+   "comment": "Sigma: CloudTrail, CloudWatch Logs or GuardDuty Tampered With",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1685.002"
+  },
+  {
+   "comment": "Sigma: Network Exposure or Egress Path Changed With a Key or Instance Role",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1686.001"
   }
  ],
  "versions": {

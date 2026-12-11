@@ -155,25 +155,49 @@ Decepticon - Markers in Web Server Logs,reconnaissance
 "Decepticon - Sandbox, Agent Server or C2 Container Process",command-and-control execution
 Decepticon - Telemetry or Installer Domain Lookup,command-and-control resource-development
 "Decepticon - Telemetry, Discovery, Sandbox or Model Gateway Requests in Proxy Logs",command-and-control reconnaissance
+General intrusion - AWS Role Assumption Spray,privilege-escalation
+General intrusion - AWS Root User Activity,privilege-escalation
 General intrusion - AdaptixC2 Beacon With the Default HTTP Profile User Agent,command-and-control
 General intrusion - App Role or Directory Role Assigned to a Service Principal,privilege-escalation
+General intrusion - Audit Logs or Security Findings Read With a Key or Instance Role,discovery
+"General intrusion - CloudTrail, CloudWatch Logs or GuardDuty Tampered With",defense-impairment
 General intrusion - CloudWatch Logs Searched for Secrets,credential-access
 General intrusion - Credential Added to an Entra ID Application,persistence
 General intrusion - DNS Query for an Out-of-Band Testing Domain,initial-access
 General intrusion - DNS Query to Request Collection or DNS Callback Services,command-and-control exfiltration
+General intrusion - EC2 Instance Connect SSH Key Pushed,persistence
+General intrusion - EC2 User Data Changed on an Existing Instance,persistence
+General intrusion - EC2 User Data or Console Output Harvested Across Instances,credential-access
 General intrusion - FRP or NPS Reverse Tunnel Client Started,command-and-control
+General intrusion - IAM Permission Mapping With a Key or Instance Role,discovery
+General intrusion - IAM Persistence or Privilege Change With a Key or Instance Role,persistence
+General intrusion - Instance Profile Attached or Swapped With a Key or Instance Role,persistence
+General intrusion - Network Exposure or Egress Path Changed With a Key or Instance Role,defense-impairment
+General intrusion - Organization Cross-Account Admin Role Assumed or Attempted,lateral-movement privilege-escalation
+General intrusion - PHP File Executed From an Uploads Folder,persistence
 General intrusion - Password Spray Against Many Entra ID Accounts From One Address,credential-access
 General intrusion - Process Started From Memory or Posing as a Kernel Worker on Linux,stealth
+"General intrusion - RDS Snapshot Restored, Shared or Database Made Public",collection defense-impairment
 General intrusion - Remote tasklist Fan-Out From One Host,discovery
 General intrusion - Run Key Named Updater That Starts PowerShell,execution persistence
+General intrusion - S3 Bucket Access Control Loosened,collection
 General intrusion - SNOWLIGHT Stager Fetching a VShell Payload,command-and-control
+General intrusion - SNS Topic or Subscription Created With a Key or Instance Role,exfiltration
 General intrusion - SQL Server Spawns a Shell Through xp_cmdshell,execution persistence
+General intrusion - SSH authorized_keys Written on Linux,persistence
+General intrusion - SSM Command or Session Started With a Key or Instance Role,execution
+General intrusion - SSM Parameter Store Harvest With an IAM User Key,credential-access
+General intrusion - Secrets Manager Harvest,credential-access
+General intrusion - Session or Sign-in Token Minted From a Key,lateral-movement
+"General intrusion - Snapshot, Volume, Image or Table Export With a Key or Instance Role",exfiltration
 General intrusion - Svchost Running Outside the Windows System Folder,stealth
 General intrusion - Unsigned JWT With alg none Sent to a Web Application,credential-access initial-access
 General intrusion - WSUS Administration or Sync API Requested,initial-access
+General intrusion - Web Server User Reads Cloud Credentials or Instance Metadata Credentials,credential-access
 General intrusion - Web or Database Service Spawns a Shell or Download Tool on Linux,execution persistence
 General intrusion - Web or Database Service Spawns a Shell or Download Tool on Windows,execution persistence
 General intrusion - Windows System Binary Name Running From the Wrong Folder,stealth
+General intrusion - cloud-init Boothook or Per-Instance Script Written,persistence
 General intrusion - msimg32.dll Written to the User Templates Folder,stealth
 Guardian - AI Pentest CLI Started,execution reconnaissance
 Guardian - Scanner Started Directly by Guardian,reconnaissance
