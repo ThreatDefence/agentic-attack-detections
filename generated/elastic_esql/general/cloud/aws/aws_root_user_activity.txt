@@ -1,3 +1,3 @@
 # AWS Root User Activity
 # Sigma id 21595799-6da7-513d-ae3b-497b758c0f5b, pipeline ecs
-from * metadata _id, _index, _version | where userIdentity.type=="Root" and userIdentity.invokedBy is null and not eventType=="AwsServiceEvent"
+from * metadata _id, _index, _version | where aws.cloudtrail.user_identity.type=="Root" and aws.cloudtrail.user_identity.invoked_by is null and not aws.cloudtrail.event_type=="AwsServiceEvent"

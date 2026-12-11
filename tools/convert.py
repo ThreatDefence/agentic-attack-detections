@@ -58,10 +58,14 @@ def ecs():
         ProcessingItem(identifier=f"ecs_{category}_fields", transformation=FieldMappingTransformation(fields),
                        rule_conditions=[LogsourceCondition(category=category)])
         for category, fields in network_fields.items()])
-    # Cloud logs: the field names of Elastic's AWS and Azure integrations (logs-aws.cloudtrail-*, logs-azure.*-*).
+    # Cloud logs: the field names of Elastic's AWS, Azure and Okta integrations (logs-aws.cloudtrail-*, logs-azure.*-*, logs-okta.system-*).
     cloud_fields = {
         ("aws", "cloudtrail"): {"eventName": "event.action", "eventSource": "event.provider", "errorCode": "aws.cloudtrail.error_code",
                                 "errorMessage": "aws.cloudtrail.error_message", "userIdentity.arn": "aws.cloudtrail.user_identity.arn",
+                                "userIdentity.type": "aws.cloudtrail.user_identity.type",
+                                "userIdentity.invokedBy": "aws.cloudtrail.user_identity.invoked_by",
+                                # The integration moves principalId to user.id for every caller but an AWS service.
+                                "userIdentity.principalId": "user.id", "eventType": "aws.cloudtrail.event_type",
                                 "userAgent": "user_agent.original", "sourceIPAddress": "source.address",
                                 # The integration keeps request parameters as one string, so a contains match still works.
                                 "requestParameters.filterPattern": "aws.cloudtrail.request_parameters",
@@ -86,8 +90,9 @@ def ecs():
                                "properties.objectKey": "azure.platformlogs.properties.objectKey",
                                "properties.userAgentHeader": "azure.platformlogs.properties.userAgentHeader"},
         ("azure", "auditlogs"): {"properties.message": "azure.auditlogs.operation_name"},
+        ("okta", "okta"): {"client.userAgent.rawUserAgent": "user_agent.original"},
     }
-    cloud_pipeline = ProcessingPipeline(name="ECS fields of the AWS and Azure integrations", priority=30, items=[
+    cloud_pipeline = ProcessingPipeline(name="ECS fields of the AWS, Azure and Okta integrations", priority=30, items=[
         ProcessingItem(identifier=f"ecs_{product}_{service}_fields", transformation=FieldMappingTransformation(fields),
                        rule_conditions=[LogsourceCondition(product=product, service=service)])
         for (product, service), fields in cloud_fields.items()] + [
