@@ -208,7 +208,11 @@ class Insights:
             flags = {f.name for f in value.flags}
             if flags - {"IGNORECASE"}:
                 raise Unsupported(f"regex flags {flags}")
-            rx = re.sub(r'(?<!\\)/', r'\\/', str(value.regexp))
+            rx = re.sub(
+                r"(\\*)(\/)",
+                lambda m: m.group(1) + ("/" if len(m.group(1)) % 2 else r"\/"),
+                str(value.regexp),
+            )
             target = "@message" if kind == "keyword" else name
             return [((target, "IGNORECASE" not in flags), rx, None)]
         if isinstance(value, T.SigmaString):
