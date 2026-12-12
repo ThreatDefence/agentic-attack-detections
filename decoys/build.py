@@ -203,10 +203,12 @@ def elastalert_templates():
     out = {}
     for stem, d in rules:
         t = public(json.loads(found[stem]))
-        for source in t["sources"]:
+        ways = [t] + t.get("also", [])  # also: a second log that records the same touch
+        for source in [s for w in ways for s in w["sources"]]:
             if source not in settings["indexes"]:
                 raise SystemExit(f"decoys/elastalert/rules/{stem}.json: no index for source {source} in settings.json")
-        names = [c[0] for c in walk(t["where"])] + [x["field"] for x in t["decoys"]] + [t["query_key"]]
+        names = [c[0] for w in ways for c in walk(w["where"])] + [x["field"] for w in ways for x in w["decoys"]]
+        names += t["query_key"] if isinstance(t["query_key"], list) else [t["query_key"]]
         if t.get("planter") == "not_planter":
             names.append("caller")
         missing = sorted(set(names) - set(settings["fields"]))

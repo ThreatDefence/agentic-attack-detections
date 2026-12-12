@@ -9,7 +9,8 @@ The test:
 1. Sends the raw records of decoys/tests/siem_events.py to OpenSearch, one index per source, with dynamic mapping and
    the record's own time as @timestamp: the records as the sources write them, which is what the default settings in
    decoys/elastalert/settings.json read. Only the index names are changed, through a settings file, so the
-   --elastalert-settings path is tested too.
+   --elastalert-settings path is tested too. With them go the Microsoft 365 audit records of a honey user that no
+   Entra ID log names, for the rules that read either log.
 2. Writes the rules with `decoy.py export --elastalert` for the test decoys, the same rows the Splunk and Elastic tests
    load into their lookups.
 3. Runs ElastAlert's elastalert-test-rule on every rule, which checks it against ElastAlert's schema and runs its query,
@@ -99,6 +100,11 @@ def main():
 
     now = dt.datetime.now(dt.timezone.utc)
     rows, records, expected = S.cases(now)
+    # This rule set also reads the Microsoft 365 audit log for the honey user and directory rules.
+    more_rows, more_records, more_expected = S.m365_audit_cases(now)
+    rows, records = rows + more_rows, records + more_records
+    for stem, ids in more_expected.items():
+        expected[stem] = expected[stem] + ids
     send(url, records)
 
     with tempfile.TemporaryDirectory() as tmp:

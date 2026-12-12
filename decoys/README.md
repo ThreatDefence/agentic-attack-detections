@@ -54,6 +54,8 @@ For Splunk, Elastic or OpenSearch, send the decoys' logs to the event hub your a
 python3 decoy.py plant --event-hub <namespace>/<event hub>
 ```
 
+A set of honey users, applications, documents and AWS keys needs neither: the Entra ID, Microsoft 365 and CloudTrail logs you already collect record every touch, so plain `python3 decoy.py plant` is enough. A decoy vault, storage account, SQL server or canary secret needs a workspace or an event hub for its audit log, and `plant` stops and says so.
+
 `plant` shows the set, asks for a yes, then:
 
 1. Creates the honey user (disabled) and the honey application with its secret.
@@ -63,7 +65,7 @@ python3 decoy.py plant --event-hub <namespace>/<event hub>
 5. With `--canary-vaults`: checks that each vault's audit log reaches the workspace and the event hub and adds a diagnostic setting called `decoy-audit` only for a destination it does not reach, then writes the canary secret with your own access. It grants itself nothing in your vaults: if you cannot write secrets there, it stops and says so.
 6. With `--vaults`: creates the resource group and the vault, sends its audit logs to the workspace or event hub, writes the secrets under a short-lived role of your own, then removes that role and gives the honey application Reader on the resource group and Key Vault Secrets User on the vault. It leaves no deployment record and no tags.
 7. Writes the honey documents to the `bait` folder and the decoy files to `bait/files`.
-8. Fills the `DECOY_ASSETS` watchlist (with a workspace), and writes `decoy_assets.csv` and `decoy-assets.ndjson` for Splunk and Elastic (with an event hub).
+8. Fills the `DECOY_ASSETS` watchlist (with a workspace), and writes `decoy_assets.csv` and `decoy-assets.ndjson` for Splunk and Elastic (with an event hub, or with no workspace).
 9. Deploys the rules in [`deploy/sentinel.json`](deploy/sentinel.json), enabled (with a workspace).
 
 Add `--dry-run` to see every command without running any.
@@ -116,7 +118,7 @@ Then import [`deploy/elastic-rules.ndjson`](deploy/elastic-rules.ndjson) in Secu
 
 - Azure sends a resource's logs only to an event hub namespace in the same region, so the decoys are made in the hub's region. A canary vault in another region whose audit log does not already reach the hub stops the run with a message.
 - The diagnostic settings use the namespace's `RootManageSharedAccessKey` rule unless you give `--event-hub-rule`. You need the right to list that rule's keys (Owner or Contributor on the namespace does it).
-- If you run `plant` with neither, it stops and names the hubs your Entra ID diagnostic settings already stream to, which is usually the one to use.
+- If you run `plant` with neither for a set that has a decoy vault, storage account, SQL server or canary secret, it stops and names the hubs your Entra ID diagnostic settings already stream to, which is usually the one to use.
 - Honey users, applications, documents and AWS keys need nothing extra: their events come through the tenant-wide Entra ID, Microsoft 365 and CloudTrail feeds you already collect.
 
 ## OpenSearch with ElastAlert
@@ -137,7 +139,9 @@ Copy the files into ElastAlert's `rules_folder`; ElastAlert loads new and change
 - `timestamp_field` is the field ElastAlert reads time from. If your pipeline records when it ingested each record, use that: Microsoft 365 records can arrive hours late, behind ElastAlert's window.
 - `realert` (default 15 minutes) is per rule and source address, so one intruder touching one decoy raises one alert per quarter hour.
 
-**Where the logs go.** As for Splunk and Elastic: give `plant` the event hub your pipeline reads with `--event-hub`.
+**Where the logs go.** As for Splunk and Elastic: give `plant` the event hub your pipeline reads with `--event-hub`. Without one, plant the honey users, applications, documents and AWS keys alone.
+
+**Microsoft 365 audit log only.** The honey user and directory rules read the Entra ID sign-in and audit logs, or the Azure Active Directory records of the Microsoft 365 audit log, whichever you collect: a sign-in attempt on a honey user and a change to a honey user or application are in both. So a tenant that collects only the Microsoft 365 audit log is covered for honey users and documents. Sign-ins as a honey application are only in the Entra ID service principal sign-in log. If you collect both logs, one touch can raise two alerts, one from each log, unless your settings give `azure_ip` and `o365_ip` the same field.
 
 ## What you need
 

@@ -312,8 +312,22 @@ with tempfile.TemporaryDirectory() as tmp:
     check("plant with a workspace and an event hub sends each decoy's log to both",
           r3.returncode == 0 and len(diag3) == 3 and all(hub in l and "--workspace /subscriptions/" in l for l in diag3)
           and "--ehts Enabled" in r3.stdout and "--lats Enabled" in r3.stdout and "watchlist DECOY_ASSETS" in r3.stdout, r3.stderr)
-    check("plant with neither a workspace nor an event hub stops and says what to give",
-          r4.returncode != 0 and "--event-hub" in r4.stderr)
+    check("plant with neither a workspace nor an event hub stops when the set has a decoy that needs one, and says what to give",
+          r4.returncode != 0 and "--event-hub" in r4.stderr and "decoy Key Vault" in r4.stderr and "canary secret" in r4.stderr)
+
+# A set of honey users, applications, documents and AWS keys needs no workspace and no event hub: the Entra ID,
+# Microsoft 365 and CloudTrail logs record every touch, so plant runs with neither and sets up no log destination.
+with tempfile.TemporaryDirectory() as tmp:
+    env, py = {"PATH": "/nonexistent"}, sys.executable
+    lp = str(ROOT / "decoys" / "decoy.py")
+    r1 = subprocess.run([py, lp, "roll", "--seed", "bare1", "--domain", "contoso.com", "--aws-keys", "1", "--files", "1"],
+                        cwd=tmp, env=env, capture_output=True, text=True)
+    r2 = subprocess.run([py, lp, "plant", "--dry-run"], cwd=tmp, env=env, capture_output=True, text=True)
+    check("plant with neither runs for a set of honey users, applications, documents and AWS keys",
+          r1.returncode == 0 and r2.returncode == 0 and "No workspace and no event hub" in r2.stdout
+          and "would run: aws iam create-access-key" in r2.stdout, r1.stderr + r2.stderr)
+    check("plant with neither sets up no diagnostic setting, watchlist or Sentinel rule",
+          not any(x in r2.stdout for x in ("diagnostic-settings", "watchlist DECOY_ASSETS", "deployment group create", "audit-policy")))
 
 # export writes the same rows as the watchlist, as a Splunk lookup and as _bulk lines for the Elastic lookup index.
 with tempfile.TemporaryDirectory() as tmp:
@@ -354,12 +368,24 @@ with tempfile.TemporaryDirectory() as tmp:
               and {"decoy_id", "chain_id"} <= set(rr["include_rule_params_in_matches"]) and rr["alert"] == ["debug"]
               and any(row[0] in json.dumps(rr["filter"]) for row in wl if row[2] == rr["decoy_id"]) for n, rr in rules.items()))
     check("every ElastAlert match ignores case", all('"case_insensitive": true' in json.dumps(rr["filter"]) for rr in rules.values()))
+    # The honey user and directory rules read the Entra ID log or the Microsoft 365 audit log, whichever is collected.
+    both = {n: rr for n, rr in rules.items() if "sign-in-attempt" in n or "directory-object-changed" in n}
+    check("the honey user and directory rules match the Entra ID log or the Microsoft 365 audit log",
+          both and all(rr["index"].endswith(",o365-*") and len(rr["filter"][0]["bool"]["should"]) == 2
+                       and all(json.dumps(w).count(row[0]) >= 1 for w in rr["filter"][0]["bool"]["should"]
+                               for row in wl if row[2] == rr["decoy_id"] and row[1] in ("entra_user", "entra_object")
+                               and ("sign-in" in n) == (row[1] == "entra_user"))
+                       and rr["query_key"][-1] == "ClientIP" and len(rr["query_key"]) == 2 for n, rr in both.items()),
+          json.dumps(next(iter(both.values()), {}))[:600])
+    check("a rule that reads one log keeps one index and one query key",
+          all(isinstance(rr["query_key"], str) and "," not in rr["index"].replace("azure-*,azure-*", "") for n, rr in rules.items()
+              if n not in both and "storage" not in n))
     (Path(tmp) / "rules" / "mine.yaml").write_text("name: someone else's rule\n")
     r2 = run("--elastalert-settings", str(mine))
     mine_rules = {p.name: yaml.safe_load(p.read_text(encoding="utf-8")) for p in (Path(tmp) / "rules").glob("decoys-*.yaml")}
     signin = [rr for n, rr in mine_rules.items() if "sign-in-attempt" in n]
     check("a settings file sets indexes, fields and alert options, and keeps the defaults it leaves out",
-          r2.returncode == 0 and signin and all(rr["index"] == "siem-eventhub-*" and '"upn"' in json.dumps(rr["filter"])
+          r2.returncode == 0 and signin and all(rr["index"] == "siem-eventhub-*,o365-*" and '"upn"' in json.dumps(rr["filter"])
           and rr["alert"] == ["post"] and rr["realert"] == {"minutes": 15} for rr in signin)
           and all(rr["index"] == "cloudtrail-*" for n, rr in mine_rules.items() if "aws" in n), r2.stderr)
     state = json.loads(state_file.read_text(encoding="utf-8"))

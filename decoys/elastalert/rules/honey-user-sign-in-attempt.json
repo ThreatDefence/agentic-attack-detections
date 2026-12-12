@@ -1,6 +1,12 @@
 {
+  "_why": "The Entra ID sign-in log, and the Microsoft 365 audit log for where only that is collected: its Azure Active Directory records name the account in UserId, so any record there in the honey user's name is a sign-in attempt, or the account acting after one.",
   "sources": ["signin"],
   "where": [{"is": ["category", "SignInLogs", "NonInteractiveUserSignInLogs"]}],
   "decoys": [{"kind": "entra_user", "field": "signin_upn"}],
-  "query_key": "azure_ip"
+  "also": [{
+    "sources": ["o365"],
+    "where": [{"is": ["o365_workload", "AzureActiveDirectory"]}],
+    "decoys": [{"kind": "entra_user", "field": "o365_user"}]
+  }],
+  "query_key": ["azure_ip", "o365_ip"]
 }

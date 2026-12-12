@@ -167,6 +167,31 @@ def o365(t, op, file_name, user="mallory@contoso.com", workload="SharePoint"):
             "SourceFileName": file_name, "SourceRelativeUrl": "Shared Documents", "UserAgent": "Mozilla/5.0 (X11; Linux x86_64)"}
 
 
+def o365_directory(t, op, user, targets=(), ip=ATTACKER_IP, failed=None):
+    """A Microsoft 365 audit record of the Azure Active Directory workload, as the Management Activity API returns it. A
+    sign-in (record type 15) names the account in UserId; a directory change (record type 8) names who made it there and
+    lists the changed object in Target, once as its bare id."""
+    signin = op.startswith("UserLog")
+    r = {"CreationTime": t.strftime("%Y-%m-%dT%H:%M:%S"), "Id": str(uuid.uuid4()), "Operation": op, "OrganizationId": TENANT,
+         "RecordType": 15 if signin else 8, "ResultStatus": "Failed" if failed else "Success", "UserKey": "10032000A1B2C3D4@contoso.com",
+         "UserType": 0, "Version": 1, "Workload": "AzureActiveDirectory", "UserId": user, "AzureActiveDirectoryEventType": 1,
+         "Actor": [{"ID": user, "Type": 5}], "ActorContextId": TENANT, "TargetContextId": TENANT,
+         "InterSystemsId": str(uuid.uuid4()), "IntraSystemId": str(uuid.uuid4())}
+    if signin:
+        r.update({"ClientIP": ip, "ActorIpAddress": ip, "ObjectId": "00000002-0000-0000-c000-000000000000", "ApplicationId": str(uuid.uuid4()),
+                  "Target": [{"ID": "00000002-0000-0000-c000-000000000000", "Type": 0}], "ErrorNumber": failed or "0",
+                  "ExtendedProperties": [{"Name": "ResultStatusDetail", "Value": "Success" if not failed else "UserError"},
+                                         {"Name": "UserAgent", "Value": "python-requests/2.32.3"}, {"Name": "RequestType", "Value": "OAuth2:Token"}]})
+        if failed:
+            r["LogonError"] = "UserDisabled"
+    else:
+        r.update({"ObjectId": targets[0] if targets else "Not Available",
+                  "Target": [x for oid in targets for x in ({"ID": f"User_{oid}", "Type": 2}, {"ID": oid, "Type": 2})]
+                            + [{"ID": "User", "Type": 2}],
+                  "ModifiedProperties": [{"Name": "AccountEnabled", "NewValue": "[\r\n  true\r\n]", "OldValue": "[\r\n  false\r\n]"}]})
+    return r
+
+
 # ----- the cases -------------------------------------------------------------------------------------------------
 
 def cases(now):
@@ -233,3 +258,24 @@ def cases(now):
         "honey-sql-server-login": ["DC-sql", "DC-sql"],
     }
     return rows, rec, expected
+
+
+def m365_audit_cases(now):
+    """(rows, records, expected) to add to cases(), for a rule set that also reads the Microsoft 365 audit log: a honey
+    user whose sign-in attempt and whose change are only there, as in a tenant that collects no Entra ID log."""
+    _, v = decoys(now)
+    old, t = stamp(now - dt.timedelta(hours=3)), now - dt.timedelta(minutes=5)
+    upn, oid = "nina.okafor@contoso.com", "6a1f0c2e-1111-4111-8111-000000000007"
+    rows = [[upn, "entra_user", "DC-user3", "chain-test", "Nina Okafor", old, PLANTER],
+            [oid, "entra_object", "DC-user3", "chain-test", "Nina Okafor", old, PLANTER]]
+    rec = [
+        # The disabled honey user's failed sign-in is a hit; someone else's sign-in is not.
+        ("o365", o365_directory(t, "UserLoginFailed", upn.upper(), failed="50057")),
+        ("o365", o365_directory(t, "UserLoggedIn", "real.person@contoso.com", ip=OTHER_IP)),
+        # A change to the honey user is a hit; the planting run on the user planted ten minutes ago and a change to
+        # someone else are not.
+        ("o365", o365_directory(t, "Update user.", "intruder@contoso.com", [oid])),
+        ("o365", o365_directory(t, "Update user.", PLANTER, [v["user2_oid"]])),
+        ("o365", o365_directory(t, "Update user.", "admin@contoso.com", ["aaaaaaaa-0000-4000-8000-000000000000"])),
+    ]
+    return rows, rec, {"honey-user-sign-in-attempt": ["DC-user3"], "honey-directory-object-changed": ["DC-user3"]}

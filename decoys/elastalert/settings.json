@@ -34,6 +34,7 @@
     "o365_operation": ["Operation"],
     "o365_user": ["UserId"],
     "o365_file": ["SourceFileName"],
+    "o365_target_id": ["Target.ID"],
     "o365_ip": ["ClientIP"]
   },
   "rule": {
