@@ -72,6 +72,9 @@ AutoPT - Page Reader User Agent in Web Logs,reconnaissance
 AutoPT - Run Result Written,execution
 "AutoPentester - Agent, Tree Window or Child Process",execution
 AutoPentester - Run Files Written,execution
+AutoRedTeam - Exploit Tooling Run on an Operator Host,execution
+AutoRedTeam - Samba usermap_script Payload Run on a Target,execution initial-access
+AutoRedTeam - Web Exploit Markers in Web Logs,initial-access
 "Blitz Strike - Home Folder, Reports or Agent Personas Written",resource-development
 Blitz Strike - MCP Server or CLI on a Host,resource-development
 Blitz Strike - SSRF Canary Fetched or Blitz Strike User Agent Through a Proxy,initial-access reconnaissance
@@ -155,6 +158,7 @@ Decepticon - Markers in Web Server Logs,reconnaissance
 "Decepticon - Sandbox, Agent Server or C2 Container Process",command-and-control execution
 Decepticon - Telemetry or Installer Domain Lookup,command-and-control resource-development
 "Decepticon - Telemetry, Discovery, Sandbox or Model Gateway Requests in Proxy Logs",command-and-control reconnaissance
+Echidna - Pentest Server Helper Commands,discovery execution
 General intrusion - AWS Role Assumption Spray,privilege-escalation
 General intrusion - AWS Root User Activity,privilege-escalation
 General intrusion - AdaptixC2 Beacon With the Default HTTP Profile User Agent,command-and-control
@@ -262,6 +266,8 @@ MCP Kali Server - API Server or MCP Client Started,execution resource-developmen
 MCP Kali Server - Files Written,resource-development
 MCP Kali Server - Health Check or Tool Run Under Its API Server,discovery execution
 MCP Kali Server - Metasploit Resource File Run,execution
+Mergen - Engagement Files Written,execution
+Mergen - Offensive Agent CLI Started,execution reconnaissance
 Mitsu - Codex or Claude Code CLI Started by Mitsu,execution resource-development
 Mitsu - Local SearXNG Container,reconnaissance
 Mitsu - Offensive Tool Started Directly by Mitsu,reconnaissance

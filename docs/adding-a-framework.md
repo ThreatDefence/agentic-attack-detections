@@ -84,5 +84,8 @@ The range requested for this project is full, so frameworks added from November 
 | Offensive prompt packs (no Suricata rules) | 3817300 to 3817319 |
 | exploit_agent (no Suricata rules) | 3813460 to 3813479 |
 | CLPZ (no Suricata rules) | 3813480 to 3813499 |
+| AutoRedTeam | 3817320 to 3817339 |
+| Echidna | 3817340 to 3817359 |
+| Mergen | 3817360 to 3817379 |
 
-3817320 to 3817399 and 3817800 to 3817899 stay free for further blocks of 20.
+3817380 to 3817399 and 3817800 to 3817899 stay free for further blocks of 20.

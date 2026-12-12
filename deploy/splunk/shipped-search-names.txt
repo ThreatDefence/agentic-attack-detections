@@ -73,6 +73,9 @@ AutoPT - Page Reader User Agent in Web Logs
 AutoPT - Run Result Written
 AutoPentester - Agent, Tree Window or Child Process
 AutoPentester - Run Files Written
+AutoRedTeam - Exploit Tooling Run on an Operator Host
+AutoRedTeam - Samba usermap_script Payload Run on a Target
+AutoRedTeam - Web Exploit Markers in Web Logs
 Blitz Strike - Home Folder, Reports or Agent Personas Written
 Blitz Strike - MCP Server or CLI on a Host
 Blitz Strike - SSRF Canary Fetched or Blitz Strike User Agent Through a Proxy
@@ -156,6 +159,7 @@ Decepticon - Markers in Web Server Logs
 Decepticon - Sandbox, Agent Server or C2 Container Process
 Decepticon - Telemetry or Installer Domain Lookup
 Decepticon - Telemetry, Discovery, Sandbox or Model Gateway Requests in Proxy Logs
+Echidna - Pentest Server Helper Commands
 General intrusion - AWS Role Assumption Spray
 General intrusion - AWS Root User Activity
 General intrusion - AdaptixC2 Beacon With the Default HTTP Profile User Agent
@@ -263,6 +267,8 @@ MCP Kali Server - API Server or MCP Client Started
 MCP Kali Server - Files Written
 MCP Kali Server - Health Check or Tool Run Under Its API Server
 MCP Kali Server - Metasploit Resource File Run
+Mergen - Engagement Files Written
+Mergen - Offensive Agent CLI Started
 Mitsu - Codex or Claude Code CLI Started by Mitsu
 Mitsu - Local SearXNG Container
 Mitsu - Offensive Tool Started Directly by Mitsu

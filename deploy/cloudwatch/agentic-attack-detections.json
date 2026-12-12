@@ -422,6 +422,26 @@
     }
    }
   },
+  "QueryAutoredteamWebWebAutoredteamExploitMarkers": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/autoredteam/AutoRedTeam Web Exploit Markers in Web Logs",
+    "QueryString": "# Log: web server access logs (Apache or nginx combined format, shipped by the CloudWatch agent)\nparse @message /^(?<c_ip>\\S+) \\S+ (?<cs_username>\\S+) \\[(?<request_time>[^\\]]+)\\] \"(?<cs_method>[A-Z]+) (?<cs_uri_stem>[^?\" ]*)(?:\\?(?<cs_uri_query>[^\" ]*))? [^\"]*\" (?<sc_status>\\d{3}) \\S+(?: \"(?<cs_referer>[^\"]*)\" \"(?<cs_user_agent>[^\"]*)\")?/\n| filter (cs_uri_query like /(?i)ART_MARKER_12345/ or (cs_method like /(?i)^PUT$/ and cs_uri_stem like /(?i)\\/art_test\\.txt$/))\n| display @timestamp, @logStream, c_ip, cs_method, cs_uri_stem, cs_uri_query, sc_status, cs_user_agent, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasAccessLogGroup",
+      [
+       {
+        "Ref": "AccessLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
   "QueryBehaviorsCloudAwsAwsCloudtrailAccessDenied": {
    "Type": "AWS::Logs::QueryDefinition",
    "Properties": {
@@ -2447,6 +2467,26 @@
    "Properties": {
     "Name": "agentic-attack-detections/autopt/AutoPT Page Reader User Agent in Web Logs (WAF)",
     "QueryString": "# Log: AWS WAF logs (an aws-waf-logs-* log group)\nfilter @message like /(?i)(?:\"name\":\\s*\"(?i:user\\-agent)\",\\s*\"value\":\\s*\"AutoPT\\/(?:[^\"\\\\]|\\\\.)*|\"name\":\\s*\"(?i:user\\-agent)\",\\s*\"value\":\\s*\"Mozilla\\/5\\.0 \\(Windows NT 10\\.0; Win64; x64\\) AppleWebKit\\/537\\.36\")/\n| display @timestamp, @logStream, httpRequest.clientIp, action, httpRequest.httpMethod, httpRequest.uri, httpRequest.args, terminatingRuleId, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasWafLogGroup",
+      [
+       {
+        "Ref": "WafLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "WafQueryAutoredteamWebWebAutoredteamExploitMarkers": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/autoredteam/AutoRedTeam Web Exploit Markers in Web Logs (WAF)",
+    "QueryString": "# Log: AWS WAF logs (an aws-waf-logs-* log group)\nfilter (httpRequest.args like /(?i)ART_MARKER_12345/ or (httpRequest.httpMethod like /(?i)^PUT$/ and httpRequest.uri like /(?i)\\/art_test\\.txt$/))\n| display @timestamp, @logStream, httpRequest.clientIp, action, httpRequest.httpMethod, httpRequest.uri, httpRequest.args, terminatingRuleId, @message\n| sort @timestamp desc\n| limit 1000",
     "LogGroupNames": {
      "Fn::If": [
       "HasWafLogGroup",

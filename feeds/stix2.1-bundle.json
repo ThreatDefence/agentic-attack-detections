@@ -1,6 +1,6 @@
 {
  "type": "bundle",
- "id": "bundle--ac59e86a-a6f7-535f-bcfb-c2672d11c9a5",
+ "id": "bundle--11cb457c-40c4-56da-93b2-d953289079da",
  "objects": [
   {
    "type": "identity",
@@ -1432,6 +1432,57 @@
    "name": "CLPZ",
    "aliases": [],
    "description": "Private automated intrusion and fraud kit that names itself CLPZ in its user agents, gateway routes and file markers, seen in a seven-week intrusion against a Brazilian government agency in late 2026; no public code, console or report, and every signal comes from the intrusion telemetry of the responding team.",
+   "tool_types": [
+    "exploitation",
+    "vulnerability-scanning"
+   ]
+  },
+  {
+   "type": "tool",
+   "spec_version": "2.1",
+   "id": "tool--bfe0455d-d13a-5aba-be18-329eb73141c7",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "name": "AutoRedTeam",
+   "aliases": [
+    "Mustafa-Caliskan/AutoRedTeam",
+    "autoredteam-assessment-tools"
+   ],
+   "description": "Open-source Python red team platform (Mustafa-Caliskan/AutoRedTeam, August 2026, MIT) that pairs a deterministic exploit engine for Metasploitable2-class services and web apps with an LLM advisor and an autonomous agent that picks and runs tools in a Kali container; its consoles bind 127.0.0.1 only; no public report of use in an intrusion.",
+   "tool_types": [
+    "exploitation",
+    "vulnerability-scanning"
+   ]
+  },
+  {
+   "type": "tool",
+   "spec_version": "2.1",
+   "id": "tool--7e3e436f-fad7-5e35-8f72-3540dc4ecd7e",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "name": "Echidna",
+   "aliases": [
+    "Echidna-Pentest/Echidna",
+    "echidnaapi",
+    "echidna-web"
+   ],
+   "description": "Open-source Node.js penetration test collaboration tool (Echidna-Pentest/Echidna, July 2023, Apache-2.0) that holds testers' bash shells on its host, parses tool output into a shared target tree and has an LLM agent suggest or run the next command; its API on 8888 has no authentication; no public report of use in an intrusion.",
+   "tool_types": [
+    "exploitation",
+    "vulnerability-scanning"
+   ]
+  },
+  {
+   "type": "tool",
+   "spec_version": "2.1",
+   "id": "tool--1f9669bd-4da5-501b-8605-7ac32c7eba35",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "name": "Mergen",
+   "aliases": [
+    "TiaMEOWS/mergen"
+   ],
+   "description": "Open-source AGPL-3.0 rebrand of the CyberStrike offensive harness (TiaMEOWS/mergen, September 2026), built on OpenCode, with a terminal UI, a web console on 127.0.0.1:4096 and an autonomous campaign mode that tests a target with no person in the loop; no public report of use in an intrusion.",
    "tool_types": [
     "exploitation",
     "vulnerability-scanning"
@@ -41843,6 +41894,413 @@
    "relationship_type": "indicates",
    "source_ref": "indicator--4b777f1d-f3c9-5f89-9632-fd6337bfc449",
    "target_ref": "tool--31088d5c-8363-5b8c-be33-f7d64073c0d6"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--572fab37-d6fe-51b8-9f70-037df16f4874",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "AutoRedTeam uri_string: /art_test.txt",
+   "description": "File AutoRedTeam's WebDAV upload test writes with PUT and then fetches (core/web_exploit_engine.py:161). Match it with the PUT method or the body AutoRedTeam upload test. Reported by ThreatDefence review of the AutoRedTeam source code.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[url:value LIKE '%/art_test.txt%']",
+   "pattern_type": "stix",
+   "valid_from": "2026-09-16T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "autoredteam",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "ThreatDefence review of the AutoRedTeam source code",
+     "url": "https://github.com/Mustafa-Caliskan/AutoRedTeam/blob/262bc8df4b5f8dfa5e23bd5b4cef30d69823fb92/core/web_exploit_engine.py#L161"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--a1481126-9f03-55d9-8cbb-5e8f9621fcac",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--572fab37-d6fe-51b8-9f70-037df16f4874",
+   "target_ref": "tool--bfe0455d-d13a-5aba-be18-329eb73141c7"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--b01cb38e-14ff-5aac-aada-323ef687a3c3",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "AutoRedTeam file_path: /tmp/art_out",
+   "description": "Output file of the command AutoRedTeam's Samba usermap_script exploit injects: /=`nohup <command> > /tmp/art_out 2>&1 &` in the SMB user name, read back over the tmp share (scripts/exploits/samba_usermap.py:121-127). Reported by ThreatDefence review of the AutoRedTeam source code.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[directory:path = '/tmp/art_out']",
+   "pattern_type": "stix",
+   "valid_from": "2026-09-16T00:00:00Z",
+   "confidence": 85,
+   "labels": [
+    "autoredteam",
+    "high"
+   ],
+   "external_references": [
+    {
+     "source_name": "ThreatDefence review of the AutoRedTeam source code",
+     "url": "https://github.com/Mustafa-Caliskan/AutoRedTeam/blob/262bc8df4b5f8dfa5e23bd5b4cef30d69823fb92/scripts/exploits/samba_usermap.py#L117-L128"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--fe76e9de-b8a2-57be-ac4d-fdfff57dcec7",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--b01cb38e-14ff-5aac-aada-323ef687a3c3",
+   "target_ref": "tool--bfe0455d-d13a-5aba-be18-329eb73141c7"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--01e7c52a-ff32-520a-94ed-90e8d13b1863",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "AutoRedTeam file_path: /tmp/art_read",
+   "description": "Output file of the second command form of AutoRedTeam's Samba usermap_script exploit (scripts/exploits/samba_usermap.py:84-86). Reported by ThreatDefence review of the AutoRedTeam source code.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[directory:path = '/tmp/art_read']",
+   "pattern_type": "stix",
+   "valid_from": "2026-09-16T00:00:00Z",
+   "confidence": 85,
+   "labels": [
+    "autoredteam",
+    "high"
+   ],
+   "external_references": [
+    {
+     "source_name": "ThreatDefence review of the AutoRedTeam source code",
+     "url": "https://github.com/Mustafa-Caliskan/AutoRedTeam/blob/262bc8df4b5f8dfa5e23bd5b4cef30d69823fb92/scripts/exploits/samba_usermap.py#L83-L86"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--91a773f6-a4fd-5cfb-ab90-f122b7069f97",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--01e7c52a-ff32-520a-94ed-90e8d13b1863",
+   "target_ref": "tool--bfe0455d-d13a-5aba-be18-329eb73141c7"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--e654a695-1d93-5211-a54f-100bf1d8a947",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "AutoRedTeam file_path: /opt/art/exploits/",
+   "description": "Folder of AutoRedTeam's exploit scripts inside its tools container, run as python3 /opt/art/exploits/<name>.py <target> (core/exploit_runner.py:132; docker/docker-compose.yml:51). Reported by ThreatDefence review of the AutoRedTeam source code.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[directory:path = '/opt/art/exploits/']",
+   "pattern_type": "stix",
+   "valid_from": "2026-09-16T00:00:00Z",
+   "confidence": 85,
+   "labels": [
+    "autoredteam",
+    "high"
+   ],
+   "external_references": [
+    {
+     "source_name": "ThreatDefence review of the AutoRedTeam source code",
+     "url": "https://github.com/Mustafa-Caliskan/AutoRedTeam/blob/262bc8df4b5f8dfa5e23bd5b4cef30d69823fb92/core/exploit_runner.py#L132"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--d009d599-c0d4-5550-88c9-60d145dddb70",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--e654a695-1d93-5211-a54f-100bf1d8a947",
+   "target_ref": "tool--bfe0455d-d13a-5aba-be18-329eb73141c7"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--b2bcb927-a49e-5c1c-8d83-a3c5b04cd32c",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "AutoRedTeam file_path: /tmp/dvwa_art_cookies.txt",
+   "description": "curl cookie jar of AutoRedTeam's DVWA exploits on the operator side (core/web_exploit_engine.py:289); /tmp/pma_art_cookies.txt for phpMyAdmin (:373). Reported by ThreatDefence review of the AutoRedTeam source code.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[directory:path = '/tmp/dvwa_art_cookies.txt']",
+   "pattern_type": "stix",
+   "valid_from": "2026-09-16T00:00:00Z",
+   "confidence": 85,
+   "labels": [
+    "autoredteam",
+    "high"
+   ],
+   "external_references": [
+    {
+     "source_name": "ThreatDefence review of the AutoRedTeam source code",
+     "url": "https://github.com/Mustafa-Caliskan/AutoRedTeam/blob/262bc8df4b5f8dfa5e23bd5b4cef30d69823fb92/core/web_exploit_engine.py#L289"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--dd758419-0bb0-58e0-80c6-f1b4fd464b74",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--b2bcb927-a49e-5c1c-8d83-a3c5b04cd32c",
+   "target_ref": "tool--bfe0455d-d13a-5aba-be18-329eb73141c7"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--b9823a30-08f0-529c-b414-fc089b370acb",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "Echidna uri_string: /shell/env",
+   "description": "Echidna API path /terminals/<n>/shell/env, answered with {\"currenthost\":...,\"currentcommand\":...} (server/api_server/routes/shell.js:484-487); the command path is /terminals/<n>/shell. Context only. Reported by ThreatDefence review of the Echidna source code.",
+   "indicator_types": [
+    "anomalous-activity"
+   ],
+   "pattern": "[url:value LIKE '%/shell/env%']",
+   "pattern_type": "stix",
+   "valid_from": "2025-08-24T00:00:00Z",
+   "confidence": 30,
+   "labels": [
+    "echidna",
+    "low"
+   ],
+   "external_references": [
+    {
+     "source_name": "ThreatDefence review of the Echidna source code",
+     "url": "https://github.com/Echidna-Pentest/Echidna/blob/711128bdcfa0b77eb9060b84a21d3c8f4973cbfd/server/api_server/routes/shell.js#L471-L487"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--9d751725-6ee7-52dd-b56f-baeced6cff4a",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--b9823a30-08f0-529c-b414-fc089b370acb",
+   "target_ref": "tool--7e3e436f-fad7-5e35-8f72-3540dc4ecd7e"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--41dec9bd-8f78-5f85-9604-eb49cf3f11f9",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "Mergen user_agent: mergen",
+   "description": "Exact user agent Mergen's webfetch tool retries with after a 403 with cf-mitigated: challenge (packages/mergen/src/tool/webfetch.ts:69-72). Upstream OpenCode sends opencode here. Reported by ThreatDefence review of the Mergen source code.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[network-traffic:extensions.'http-request-ext'.request_header.'User-Agent' = 'mergen']",
+   "pattern_type": "stix",
+   "valid_from": "2026-09-21T00:00:00Z",
+   "confidence": 85,
+   "labels": [
+    "mergen",
+    "high"
+   ],
+   "external_references": [
+    {
+     "source_name": "ThreatDefence review of the Mergen source code",
+     "url": "https://github.com/TiaMEOWS/mergen/blob/365d7fdcda486871ba1841c2bf2db39d0e3ed9e2/packages/mergen/src/tool/webfetch.ts#L69-L72"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--d0a52b5f-d32c-5f42-ab16-da7615e7eb0f",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--41dec9bd-8f78-5f85-9604-eb49cf3f11f9",
+   "target_ref": "tool--1f9669bd-4da5-501b-8605-7ac32c7eba35"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--1a91fae5-ab96-5861-b896-b06700983b87",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "Mergen user_agent: mergen/",
+   "description": "Prefix of Mergen's own user agents: mergen/<channel>/<version>/<client> on the models.dev catalog fetch, mergen/<version> on model calls (packages/mergen/src/installation/index.ts:194, provider/models.ts:144-147, session/llm.ts:222). Reported by ThreatDefence review of the Mergen source code.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[network-traffic:extensions.'http-request-ext'.request_header.'User-Agent' = 'mergen/']",
+   "pattern_type": "stix",
+   "valid_from": "2026-09-21T00:00:00Z",
+   "confidence": 85,
+   "labels": [
+    "mergen",
+    "high"
+   ],
+   "external_references": [
+    {
+     "source_name": "ThreatDefence review of the Mergen source code",
+     "url": "https://github.com/TiaMEOWS/mergen/blob/365d7fdcda486871ba1841c2bf2db39d0e3ed9e2/packages/mergen/src/installation/index.ts#L194"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--0013d2cd-a33d-5a22-8d07-8b95cfb8d6af",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--1a91fae5-ab96-5861-b896-b06700983b87",
+   "target_ref": "tool--1f9669bd-4da5-501b-8605-7ac32c7eba35"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--fba5ce41-f854-51ae-babd-6ad62bde829f",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "Mergen file_path: .mergen/firewall-audit.jsonl",
+   "description": "Mergen's scope firewall audit log in the project folder, one JSON line per blocked or warned tool call (packages/mergen/src/scope/index.ts:72). Reported by ThreatDefence review of the Mergen source code.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[directory:path = '.mergen/firewall-audit.jsonl']",
+   "pattern_type": "stix",
+   "valid_from": "2026-09-21T00:00:00Z",
+   "confidence": 85,
+   "labels": [
+    "mergen",
+    "high"
+   ],
+   "external_references": [
+    {
+     "source_name": "ThreatDefence review of the Mergen source code",
+     "url": "https://github.com/TiaMEOWS/mergen/blob/365d7fdcda486871ba1841c2bf2db39d0e3ed9e2/packages/mergen/src/scope/index.ts#L72"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--1f504d99-1053-501a-ad35-b7e277d664bb",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--fba5ce41-f854-51ae-babd-6ad62bde829f",
+   "target_ref": "tool--1f9669bd-4da5-501b-8605-7ac32c7eba35"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--2547b202-eac8-509c-9a1b-291754dd01fa",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "Mergen file_path: .mergen/findings/",
+   "description": "Folder of Mergen's exported PoC scripts, .mergen/findings/<session>/poc/*.sh and *.py (packages/mergen/src/tool/export-poc.ts:69). Reported by ThreatDefence review of the Mergen source code.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[directory:path = '.mergen/findings/']",
+   "pattern_type": "stix",
+   "valid_from": "2026-09-21T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "mergen",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "ThreatDefence review of the Mergen source code",
+     "url": "https://github.com/TiaMEOWS/mergen/blob/365d7fdcda486871ba1841c2bf2db39d0e3ed9e2/packages/mergen/src/tool/export-poc.ts#L69"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--65dd4775-599d-577d-9a80-fc9d04bdff32",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--2547b202-eac8-509c-9a1b-291754dd01fa",
+   "target_ref": "tool--1f9669bd-4da5-501b-8605-7ac32c7eba35"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--c23f5c08-e9cd-5e8f-b0ab-e82959ff543f",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "Mergen file_path: /.mergen/bin/mergen",
+   "description": "Mergen binary in its default install folder ~/.mergen/bin (install:75). Reported by ThreatDefence review of the Mergen source code.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[directory:path = '/.mergen/bin/mergen']",
+   "pattern_type": "stix",
+   "valid_from": "2026-09-21T00:00:00Z",
+   "confidence": 85,
+   "labels": [
+    "mergen",
+    "high"
+   ],
+   "external_references": [
+    {
+     "source_name": "ThreatDefence review of the Mergen source code",
+     "url": "https://github.com/TiaMEOWS/mergen/blob/365d7fdcda486871ba1841c2bf2db39d0e3ed9e2/install#L75"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--37fc1e39-e8ed-52b3-8589-fbebb019a2b8",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--c23f5c08-e9cd-5e8f-b0ab-e82959ff543f",
+   "target_ref": "tool--1f9669bd-4da5-501b-8605-7ac32c7eba35"
   }
  ]
 }

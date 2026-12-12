@@ -127,6 +127,8 @@ decepticon-telemetry/1.0
 deepseek-harness/0.0.1
 dm-edge
 lazyown-depconfuse/1.0
+mergen
+mergen/
 nebula-chat
 neurosploit-logship/4.4
 norma/0.4
