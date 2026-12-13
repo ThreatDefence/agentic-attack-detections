@@ -3,7 +3,7 @@
   "contentVersion": "1.0.0.0",
   "metadata": {
     "title": "Decoy rules",
-    "description": "Analytics rules (10) and hunting queries (1) that match the DECOY_ASSETS watchlist filled by decoys/decoy.py. Built by decoys/build.py from https://github.com/ThreatDefence/agentic-attack-detections"
+    "description": "Analytics rules (11) and hunting queries (1) that match the DECOY_ASSETS watchlist filled by decoys/decoy.py. Built by decoys/build.py from https://github.com/ThreatDefence/agentic-attack-detections"
   },
   "parameters": {
     "workspace": {
@@ -423,6 +423,71 @@
       "type": "Microsoft.SecurityInsights/alertRules",
       "apiVersion": "2024-03-01",
       "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
+      "name": "05fbf354-7fa5-5c11-8fde-d3c9068a5321",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Decoy file read or copied on a host",
+        "description": "A decoy file planted by decoys/decoy.py (a .env, AWS credentials, terraform.tfvars or appsettings.json file left on a\nhost) was opened for reading. A copy reads the file too. Nothing legitimate uses these files, so a read means someone\nis going through the host for credentials, which is what an attacking agent does first. This fires even when nothing\ninside the file is ever used. On Windows it is Security event 4663 for a path that `decoy.py place` recorded, which\nneeds the read audit rule that `place` prints; on Linux it is an auditd record carrying the file's own key from the\nsame rule. Antivirus scanners (MsMpEng.exe, wdavdaemon) and the Windows search indexer are left out. Sysmon does not\nlog file reads, so it cannot see this. The DecoyId names the file; Process and Account say what read it.\nAgentic attack detections by ThreatDefence (decoys): https://github.com/ThreatDefence/agentic-attack-detections/tree/main/decoys",
+        "severity": "High",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let Decoys = _GetWatchlist('DECOY_ASSETS')\n    | extend Kind = tostring(column_ifexists(\"Kind\", \"\")), DecoyId = tostring(column_ifexists(\"DecoyId\", \"\")),\n        ChainId = tostring(column_ifexists(\"ChainId\", \"\"))\n    | where Kind in (\"decoy_file_path\", \"decoy_file_audit_key\")\n    | project Key = tolower(tostring(SearchKey)), Kind, DecoyId, ChainId;\nlet Scanners = dynamic([\"msmpeng.exe\", \"searchprotocolhost.exe\", \"searchfilterhost.exe\", \"wdavdaemon\"]);\nlet WindowsReads = SecurityEvent\n    | where ingestion_time() > ago(15m)  // the longer window catches late rows; this keeps each row to one run\n    | where EventID == 4663\n    | extend Key = tolower(ObjectName), Kind = \"decoy_file_path\", Process = ProcessName,\n        Account = strcat(SubjectDomainName, \"\\\\\", SubjectUserName), Host = Computer;\nlet LinuxReads = Syslog\n    | where ingestion_time() > ago(15m)\n    | where SyslogMessage has \"type=SYSCALL\" and SyslogMessage has \"key=\"\n    | extend Key = tolower(extract(@'\\bkey=\"([^\"]+)\"', 1, SyslogMessage)), Kind = \"decoy_file_audit_key\",\n        Process = extract(@'\\bexe=\"([^\"]+)\"', 1, SyslogMessage),\n        Account = strcat(\"auid=\", extract(@'\\bauid=(\\d+)', 1, SyslogMessage), \" uid=\", extract(@'\\buid=(\\d+)', 1, SyslogMessage)),\n        Host = Computer\n    | where isnotempty(Key);\nunion WindowsReads, LinuxReads\n| where tostring(extract(@'([^\\\\/]+)$', 1, tolower(Process))) !in (Scanners)\n| join kind=inner Decoys on Key, Kind\n| summarize Reads=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Processes=make_set(Process, 10),\n    Paths=make_set(Key, 10)\n    by Host, Account, DecoyId, ChainId",
+        "queryFrequency": "PT15M",
+        "queryPeriod": "PT1H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "CredentialAccess"
+        ],
+        "techniques": [
+          "T1552"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        },
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        },
+        "entityMappings": [
+          {
+            "entityType": "Host",
+            "fieldMappings": [
+              {
+                "identifier": "HostName",
+                "columnName": "Host"
+              }
+            ]
+          },
+          {
+            "entityType": "Account",
+            "fieldMappings": [
+              {
+                "identifier": "Name",
+                "columnName": "Account"
+              }
+            ]
+          }
+        ],
+        "customDetails": {
+          "DecoyId": "DecoyId",
+          "ChainId": "ChainId"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2024-03-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspace'))]",
       "name": "ce384769-da15-5306-9ccc-1a925428a97a",
       "kind": "Scheduled",
       "properties": {
@@ -750,7 +815,7 @@
   "outputs": {
     "analyticsRules": {
       "type": "int",
-      "value": 10
+      "value": 11
     },
     "huntingQueries": {
       "type": "int",

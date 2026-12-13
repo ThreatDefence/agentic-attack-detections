@@ -1,0 +1,13 @@
+{
+  "_why": "Linux: an auditd record carrying the key of the decoy file's audit rule (Auditbeat puts the key in tags, the Filebeat auditd module in auditd.log.key). Windows: Security event 4663 for a path that decoy.py place recorded. Antivirus scanners and the Windows search indexer are left out.",
+  "sources": ["linux"],
+  "where": [{"not": {"contains": ["file_process", "/wdavdaemon"]}}],
+  "decoys": [{"kind": "decoy_file_audit_key", "field": "audit_key"}],
+  "also": [{
+    "sources": ["windows"],
+    "where": [{"is": ["win_event_id", "4663"]},
+              {"not": {"contains": ["file_process", "\\msmpeng.exe", "\\searchprotocolhost.exe", "\\searchfilterhost.exe"]}}],
+    "decoys": [{"kind": "decoy_file_path", "field": "win_object"}]
+  }],
+  "query_key": "file_host"
+}

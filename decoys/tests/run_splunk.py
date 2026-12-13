@@ -8,8 +8,8 @@ password in SPLUNK_PASSWORD and a HTTP Event Collector token in SPLUNK_HEC_TOKEN
 
 1. Creates index decoys_test and points the decoys_indexes macro at it, so nothing else in the Splunk is read.
 2. Fills the decoy_assets lookup with the test decoys, in the columns `decoy.py export --splunk` writes.
-3. Sends the raw records of decoys/tests/siem_events.py under the sourcetypes the Microsoft Cloud Services, AWS and
-   Microsoft 365 add-ons give them.
+3. Sends the raw records of decoys/tests/siem_events.py under the sourcetypes the Microsoft Cloud Services, AWS,
+   Microsoft 365, Windows and Unix and Linux add-ons give them.
 4. Runs every saved search of the app, with decoys_window widened to the test's own events, and checks each returns
    exactly the expected decoys: hits found, near misses left out. The macros are put back afterwards.
 
@@ -40,7 +40,12 @@ import build  # noqa: E402
 APP = build.APP
 INDEX = "decoys_test"
 SOURCETYPE = {"signin": "mscs:azure:eventhub", "audit": "mscs:azure:eventhub", "activity": "mscs:azure:eventhub",
-              "resource": "mscs:azure:eventhub", "cloudtrail": "aws:cloudtrail", "o365": "o365:management:activity"}
+              "resource": "mscs:azure:eventhub", "cloudtrail": "aws:cloudtrail", "o365": "o365:management:activity",
+              "windows": "XmlWinEventLog", "linux": "linux:audit"}
+# The Windows add-on names the source after the event log; the others' sources are free.
+SOURCE = {"windows": "XmlWinEventLog:Security"}
+# What each add-on indexes: the event's XML for Windows, the audit.log line for Linux, the JSON record for the rest.
+RENDER = {"windows": S.win_xml, "linux": S.auditd_line}
 CTX = ssl.create_default_context()
 CTX.check_hostname = False
 CTX.verify_mode = ssl.CERT_NONE
@@ -151,7 +156,8 @@ def main():
         events = []
         stamp = (now - dt.timedelta(minutes=5)).timestamp()  # siem_events.cases stamps every record five minutes ago
         for src, r in records:
-            events.append({"time": stamp, "index": INDEX, "sourcetype": SOURCETYPE[src], "source": f"decoys-test:{src}", "event": r})
+            events.append({"time": stamp, "index": INDEX, "sourcetype": SOURCETYPE[src], "source": SOURCE.get(src, f"decoys-test:{src}"),
+                           "event": RENDER[src](r) if src in RENDER else r})
         sp.send(events)
         for _ in range(30):
             got, _ = sp.search(f"search index={INDEX} | stats count")

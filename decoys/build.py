@@ -43,6 +43,7 @@ ELASTALERT = bs.ROOT / "decoys" / "elastalert"
 DECOY_PY = bs.ROOT / "decoys" / "decoy.py"
 BEGIN = "# BEGIN ELASTALERT TEMPLATES."
 END = "# END ELASTALERT TEMPLATES"
+DATA_SOURCES = {"honey-file-read": ["Data Source: Windows", "Data Source: Linux", "Data Source: Auditd"]}
 SPLUNK_SEVERITY = {"Informational": 2, "Low": 3, "Medium": 4, "High": 5}
 KIBANA_SEVERITY = {"Informational": ("low", 21), "Low": ("low", 21), "Medium": ("medium", 47), "High": ("high", 73)}
 HEADER = (f"# Decoy searches for Splunk. Built by decoys/build.py from {bs.REPO} (decoys/).\n"
@@ -180,7 +181,7 @@ def elastic_rules():
             "type": "esql", "language": "esql", "query": queries[stem],
             "from": "now-6h", "interval": "15m", "max_signals": 100, "enabled": True,
             "severity": severity, "risk_score": risk, "author": ["Agentic Attack Detections contributors"], "license": "MIT",
-            "tags": ["Decoys", "Use Case: Threat Detection", "Data Source: Azure" if "aws" not in stem else "Data Source: AWS"],
+            "tags": ["Decoys", "Use Case: Threat Detection", *DATA_SOURCES.get(stem, ["Data Source: AWS" if "aws" in stem else "Data Source: Azure"])],
             "references": [f"{bs.REPO}/tree/main/decoys"],
             "threat": attack.elastic_threat(d.get("relevantTechniques", []), preferred),
             "note": "Matches the decoy-assets lookup index that `decoy.py export --elastic` fills. See decoys/README.md.",

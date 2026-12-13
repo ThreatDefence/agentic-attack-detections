@@ -40,7 +40,7 @@ import siem_events as S  # noqa: E402
 import decoy  # noqa: E402
 
 PREFIX = "decoystest-"
-SOURCES = ("signin", "audit", "resource", "activity", "cloudtrail", "o365")
+SOURCES = ("signin", "audit", "resource", "activity", "cloudtrail", "o365", "windows", "linux")
 WRITEBACK = "decoystest-elastalert"
 failures = []
 
@@ -61,8 +61,9 @@ def call(url, method="GET", body=None, raw=None, ctype="application/json"):
 
 
 def record_time(r):
-    """The record's own time, to the second: Azure's time, CloudTrail's eventTime or Microsoft 365's CreationTime."""
-    return (r.get("time") or r.get("eventTime") or r["CreationTime"])[:19] + "Z"
+    """The record's own time, to the second: Azure's time, CloudTrail's eventTime, Microsoft 365's CreationTime or the
+    Beats' @timestamp."""
+    return (r.get("time") or r.get("eventTime") or r.get("CreationTime") or r["@timestamp"])[:19] + "Z"
 
 
 def send(url, records):
@@ -72,6 +73,8 @@ def send(url, records):
         call(f"{url}/{WRITEBACK}{name}", "DELETE")
     lines = []
     for src, r in records:
+        if src == "linux":  # as Auditbeat writes it
+            r = S.auditbeat(r)
         lines.append(json.dumps({"index": {"_index": PREFIX + src}}))
         lines.append(json.dumps({**r, "@timestamp": record_time(r)}))
     res = call(f"{url}/_bulk?refresh=true", "POST", raw=("\n".join(lines) + "\n").encode(), ctype="application/x-ndjson")
