@@ -243,6 +243,8 @@ def define_cases(work):
     http("near miss: another product ending in artex-agent", [], get("/", ua="smartex-agent/2.0"))
     http("artex auth-pentest user agent (FBI PSA I-120526-PSA)", [3800090], get("/", ua="artex-auth-pentest"))
     http("near miss: another product ending in artex-auth-pentest", [], get("/", ua="smartex-auth-pentest/1.0"))
+    http("artex opt-in assessment user agent with an engagement reference (ARTEX 0.7.x)", [3800091], get("/", ua="ARTEX-Assessment/1.0 (engagement=FS-17)"))
+    http("near miss: assessment label of another product", [], get("/", ua="Acme-ARTEX-Assessment/1.0"))
     http("artex norma WebFetch code-default user agent (lab-captured)", [3800087], get("/", ua="norma/0.4"))
     http("near miss: a Norma product that is not the WebFetch default", [], get("/", ua="NormaCorp/0.4"))
     http("near miss: a user agent that starts with norma/0.4", [], get("/", ua="norma/0.4.2 (android 14)"))

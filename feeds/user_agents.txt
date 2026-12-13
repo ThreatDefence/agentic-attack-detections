@@ -4,6 +4,7 @@
 ARIA-X/0.1 (authorized security research)
 ARIA-X/0.2.1 (authorized security research)
 ARIA-X/0.3.0 (authorized security research)
+ARTEX-Assessment/1.0
 ARTEX-worker/1.0
 ArtEx/1.0
 AutoPT/1.0

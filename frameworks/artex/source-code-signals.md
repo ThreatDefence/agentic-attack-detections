@@ -4,6 +4,23 @@ What a blue team can see from ARTEX, read from the code itself: [BaaRai/ARTEX](h
 
 **Fragility** says what it takes for an operator to remove the signal: *code* means a rebuild, *config* means an environment variable or a UI setting, *flag* means a command-line option the model or operator can pass.
 
+## What changed up to ARTEX 0.7.x (checked December 13, 2026)
+
+Rechecked against [BaaRai/ARTEX](https://github.com/BaaRai/ARTEX) at `ad8d12f8` (December 12, 2026, 388 commits after `4dc6f33f`) and Norma v0.4.13, with a lab build of that commit: its console was fetched and its WebFetch, enrichment probe and recording proxy were driven against a lab web server, and the capture was replayed through every Suricata rule in this repository.
+
+| Signal | Status at `ad8d12f8` | What to do |
+|---|---|---|
+| WebFetch `norma/0.4` (Norma v0.4.13 `tool/webfetch.go:236`), enrichment probe `Go-http-client/1.1`, `spa-api-recon`, `artex-update-check`, `X-Keenable-Title: ARTEX`, the capture extension, the model-request strings, MCP `clientInfo` | Unchanged. Suricata 3800087 fired on the lab capture | Nothing |
+| Console title, page description, `_next/static`, favicon mmh3 `-576220750`, `/api/health` `{"ok":true}` | Unchanged. Suricata 3800040 fired on the lab console | Nothing |
+| `/icon.png` mmh3 `-1898746557` | **Changed** on November 22 (`b61306f7`, icon resized): `/icon.png` is now `81682008` and `/logo.png` `-408041191` | Both added to the indicators and the Shodan queries; keep the old hash for older builds |
+| `/api` responses with `Access-Control-Allow-Origin: *` | **Gone** since November 28 (`814b603f`, same-origin CORS). Every response now carries `Content-Security-Policy: frame-ancestors 'self'; img-src 'self' data: blob:` | No rule used it |
+| Agent shells with `HTTP_PROXY=http://artex-pace:artex-pace@127.0.0.1:8788` and the `artex-exec-` shim | **Only with the sandbox off.** Since 0.7.1 (`643e814a`, November 30) `ARTEX_SANDBOX=required` is the default: each task gets an `artex-worker-<task>` container and an `artex-egress-<id>` proxy (3128, SOCKS 1080) started by `artex-runner` (8789); commands run as `/usr/local/bin/artex-exec-wrap <timeout_ms> -- <argv>` under uid 10001 (`sandbox/docker.go:1140, 1323, 1486`); the egress proxy hands traffic to the recording proxy as user `artex-capture` (`sandbox/types.go:62`). Kubernetes pods are `artex-w-<hash>` and `artex-p-<hash>` | Hunt 28, the agent shell analytics rule and the osquery pack now look for the wrapper, the marker, the containers and the ports |
+| Enrichment DNS to eight public resolvers | **Gone** since December 1 (`08f5cf2a`): resolvers come from `/etc/resolv.conf` or `ARTEX_DNS_RESOLVERS` | Hunt 28 keeps that part for older builds |
+| nmap | In the sandbox `nmap` is ARTEX's own `artex-nmap`, a TCP connect scan through the egress proxy: no SYN scan, no UDP, no NSE (`cmd/artex-nmap`) | Rules on nmap NSE user agents and SYN scans will not see sandboxed scans |
+| Toolchain | Playwright 1.65.1 (Chromium 159), bbot 3.1.0, nuclei templates baked in at v10.5.1; sqlmap, ffuf, nuclei, httpx, katana, dalfox and bookworm curl and Wget unchanged | Hunt 24 matches families, not versions: nothing |
+| Recording proxy TLS | go-mitmproxy v1.9.5 (was v1.9.2), same handshake code. Lab JA4 for upstream legs: WebFetch and the enrichment probe `t13d131100_f57a46bbacb6_ab7e3b40a677`, curl through the proxy `t13d2012h2_314f1408a5a6_ab7e3b40a677`, Python through the proxy `t13d111100_df48822fadde_ab7e3b40a677`. The proxy copies the client's cipher list and ALPN, filtered to what Go supports, so only the third JA4 part (Go's extensions and signature algorithms) is the same for every proxied tool | Fingerprint on JA4_c, not on the cipher part |
+| New: opt-in `ARTEX-Assessment/1.0` and `ARTEX-Assessment/1.0 (engagement=<reference>)` user agents for authorized assessments, sent by http custom tools on origins the operator lists (`config/task_user_agents.go:15`, `docs/scanner-user-agent.md`) | New | Suricata 3800091 (policy, informational) and the indicators. The label is self-declared: confirm the engagement |
+
 ## How ARTEX behaves on the wire
 
 ARTEX is a planner and a pool of worker agents (three by default, `server/manager.go:338`) that run real tools from one host. It has no beacon. Idle workers poll the local database every 800 ms (`server/engine.go:1167`), busy workers renew their claim in the database every 15 seconds (`db/exploration.go:37`), and the only periodic network traffic is the server-sent events ping to the operator's browser every 20 seconds (`server/server.go:3395`). Nothing reaches a target on a timer.

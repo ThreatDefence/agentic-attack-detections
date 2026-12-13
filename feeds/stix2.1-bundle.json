@@ -1,6 +1,6 @@
 {
  "type": "bundle",
- "id": "bundle--11cb457c-40c4-56da-93b2-d953289079da",
+ "id": "bundle--920ef7a6-41e1-511e-b33c-a001ff4a7b96",
  "objects": [
   {
    "type": "identity",
@@ -8250,6 +8250,43 @@
    "modified": "2026-11-21T00:00:00.000Z",
    "relationship_type": "indicates",
    "source_ref": "indicator--4454430a-b893-59e3-9ad3-059e40fd7b86",
+   "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--c7702078-d491-50e5-9415-92c5105cb7c5",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "created_by_ref": "identity--cfb32124-d0d1-5d3a-8537-b5b8d8c30a0d",
+   "name": "ARTEX user_agent: ARTEX-Assessment/1.0",
+   "description": "Opt-in label an operator can turn on per task for authorized assessments, sent as ARTEX-Assessment/1.0 or ARTEX-Assessment/1.0 (engagement=<reference>) by http custom tools (config/task_user_agents.go:15, docs/scanner-user-agent.md, ARTEX 0.7.x). Self-declared: confirm the engagement independently. Reported by ThreatDefence review of the ARTEX source code.",
+   "indicator_types": [
+    "malicious-activity"
+   ],
+   "pattern": "[network-traffic:extensions.'http-request-ext'.request_header.'User-Agent' = 'ARTEX-Assessment/1.0']",
+   "pattern_type": "stix",
+   "valid_from": "2026-12-13T00:00:00Z",
+   "confidence": 60,
+   "labels": [
+    "artex",
+    "medium"
+   ],
+   "external_references": [
+    {
+     "source_name": "ThreatDefence review of the ARTEX source code",
+     "url": "https://github.com/BaaRai/ARTEX"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--dbfb3181-3e6c-58a8-abbe-6e0e45df76f7",
+   "created": "2026-11-21T00:00:00.000Z",
+   "modified": "2026-11-21T00:00:00.000Z",
+   "relationship_type": "indicates",
+   "source_ref": "indicator--c7702078-d491-50e5-9415-92c5105cb7c5",
    "target_ref": "tool--0f9509c5-a733-5dc8-864c-0afd7bd3c84c"
   },
   {

@@ -4,6 +4,10 @@ description: |
   A process carried a marker that only the ARTEX binary creates: its "bash" shim in a temporary artex-exec- folder
   (server/execpriv.go, server/execpriv_unix.go:539-575), the MCP launcher argument "__artex-exec-drop", or the recording
   proxy credential "artex-pace:artex-pace" that ARTEX puts in every agent shell's HTTP_PROXY (egress/pace.go:20).
+  Since ARTEX 0.7.1 the container sandbox is the default (ARTEX_SANDBOX=required): agent commands run in a per-task
+  artex-worker container as "/usr/local/bin/artex-exec-wrap <timeout_ms> -- <argv>" (sandbox/docker.go:1486), and the
+  task egress proxy hands traffic to the recording proxy with the user "artex-capture" (sandbox/types.go:62). An EDR that
+  sees container processes on the host reports both. Checked against BaaRai/ARTEX ad8d12f8 (December 12, 2026).
   Someone is running ARTEX on this host: an authorized tester, an insider or an intruder staging from your network.
   Agentic attack detections by ThreatDefence (ARTEX): https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting
 severity: High
@@ -26,8 +30,10 @@ query: |
   | where FolderPath contains "/artex-exec-" or InitiatingProcessFolderPath contains "/artex-exec-"
       or ProcessCommandLine contains "__artex-exec-drop" or ProcessCommandLine contains "artex-pace:artex-pace"
       or InitiatingProcessCommandLine contains "__artex-exec-drop" or InitiatingProcessCommandLine contains "artex-pace:artex-pace"
+      or ProcessCommandLine contains "artex-exec-wrap" or InitiatingProcessCommandLine contains "artex-exec-wrap"
+      or ProcessCommandLine contains "artex-capture:" or InitiatingProcessCommandLine contains "artex-capture:"
   | summarize Events=count(), Commands=make_set(ProcessCommandLine, 20), Accounts=make_set(AccountName, 5),
       Parents=make_set(InitiatingProcessFolderPath, 5), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated)
       by DeviceName, DeviceId
-version: 1.0.0
+version: 1.1.0
 kind: Scheduled

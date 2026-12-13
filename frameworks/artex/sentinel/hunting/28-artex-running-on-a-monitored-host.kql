@@ -8,15 +8,24 @@
 //    run as uid/gid 10001, and MCP servers start as "artex __artex-exec-drop <uid> <gid> -- <cmd>"
 //    (server/execpriv.go:25, server/execpriv_unix.go:539-575).
 //  - Agent shells carry HTTP_PROXY=http://artex-pace:artex-pace@127.0.0.1:8788 (egress/pace.go:20, agent/worker.go:229-252).
+//    That holds with the sandbox off. Since ARTEX 0.7.1 the container sandbox is the default (ARTEX_SANDBOX=required):
+//    every agent command runs in a per-task container "artex-worker-<task>" as
+//    "/usr/local/bin/artex-exec-wrap <timeout_ms> -- <argv>" under uid 10001 (sandbox/docker.go:1140, 1486), its
+//    HTTP_PROXY is the task's own "artex-egress-<id>:3128" (SOCKS on 1080), the egress proxy hands traffic to the recording
+//    proxy as user "artex-capture" (sandbox/types.go:62), and a runner "artex-runner" listens on 8789. On Kubernetes the
+//    pods are "artex-w-<hash>" and "artex-p-<hash>" (sandbox/kube.go). In the sandbox, nmap is ARTEX's own artex-nmap:
+//    a TCP connect scan through the egress proxy, with no SYN scan and no NSE (cmd/artex-nmap).
 //  - The UI listens on 8787 and the recording proxy on 8788, both on loopback by default and on every interface in the
 //    Docker image (cmd/artex/main.go:101-103, Dockerfile:243-245).
-//  - The enrichment engine resolves every new domain by sending UDP/53 straight to eight public resolvers, past your
-//    own DNS servers (enrich/enrich.go:71-76, dnsx DefaultResolvers).
+//  - Builds before December 2026 resolve every new domain by sending UDP/53 straight to eight public resolvers, past your
+//    own DNS servers (enrich/enrich.go:71-76, dnsx DefaultResolvers). Current builds use /etc/resolv.conf or
+//    ARTEX_DNS_RESOLVERS instead, so this part only finds older builds.
 //  - Skill scripts and outputs: harvest_static.py, spider_mpa.py, runtime_harvest.js, bbot runs with "-o bbot-output".
 //  - Noise-profile scanner flags are handed to the agents verbatim (agent/noise_profile.go:56-67).
 //  - Task archives can go to S3 under "artex/tasks/task-" (archivestore/s3.go:76-79).
 //  - The browser capture extension is named "ARTEX Traffic Capture" (extension/manifest.json).
-// The shim, the proxy credential and the resolver list need a code change to remove. Ports, paths and flags do not.
+// The shim, the wrapper, the proxy credentials and the container names need a code change to remove. Ports, paths
+// and flags do not. Checked against BaaRai/ARTEX ad8d12f8 (December 12, 2026).
 
 let Window = 30d;
 let PublicResolvers = dynamic(["1.1.1.1", "1.0.0.1", "8.8.8.8", "8.8.4.4", "9.9.9.9", "149.112.112.112",
@@ -26,16 +35,19 @@ union isfuzzy=true
     (DeviceProcessEvents
         | where Timestamp > ago(Window)
         | where FolderPath contains "/artex-exec-" or InitiatingProcessFolderPath contains "/artex-exec-"
-            or ProcessCommandLine matches regex @"__artex-exec-drop|artex-pace:artex-pace|harvest_static\.py|spider_mpa\.py|runtime_harvest\.js|-o bbot-output"
+            or ProcessCommandLine matches regex @"__artex-exec-drop|artex-exec-wrap|artex-pace:artex-pace|artex-capture:|harvest_static\.py|spider_mpa\.py|runtime_harvest\.js|-o bbot-output"
+            or InitiatingProcessCommandLine has "artex-exec-wrap"
             or (ProcessCommandLine matches regex NoiseFlags and FileName in~ ("nmap", "nuclei", "httpx", "katana", "ffuf", "dalfox", "python3", "sqlmap"))
             or (InitiatingProcessFileName =~ "artex" and FileName in~ ("bash", "sh", "nuclei", "httpx", "katana", "ffuf", "nmap", "node"))
         | project Timestamp, DeviceName, Signal="process", Process=FileName, Path=FolderPath, Account=AccountName,
             CommandLine=ProcessCommandLine, Detail=InitiatingProcessCommandLine),
     (DeviceNetworkEvents
         | where Timestamp > ago(Window)
-        | where ActionType == "ListeningConnectionCreated" and LocalPort in (8787, 8788)
-            and (InitiatingProcessFileName =~ "artex" or InitiatingProcessFolderPath endswith "/artex")
-        | project Timestamp, DeviceName, Signal="console or recording proxy listening", Process=InitiatingProcessFileName,
+        | where ActionType == "ListeningConnectionCreated"
+        | where (LocalPort in (8787, 8788) and (InitiatingProcessFileName =~ "artex" or InitiatingProcessFolderPath endswith "/artex"))
+            or (LocalPort == 8789 and InitiatingProcessFileName =~ "artex-runner")
+            or (LocalPort in (3128, 1080) and InitiatingProcessFileName =~ "artex-egress-proxy")
+        | project Timestamp, DeviceName, Signal="console, recording proxy, sandbox runner or egress proxy listening", Process=InitiatingProcessFileName,
             Path=InitiatingProcessFolderPath, Account=InitiatingProcessAccountName, CommandLine=InitiatingProcessCommandLine,
             Detail=strcat("port ", LocalPort)),
     (DeviceNetworkEvents
