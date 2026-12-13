@@ -12,13 +12,15 @@ Nothing here is a fixed decoy. `decoy.py` rolls a set that is unique to you: nam
 | Honey application | An app registration with a real client secret and no permissions | Any sign-in as it, successful or not |
 | Honey document | A credentials sheet (xlsx, csv or txt) that holds both, among filler rows | Any open, preview, download, sync, copy, move or rename in SharePoint or OneDrive |
 | Honey AWS key (optional) | An IAM user in your own AWS account with an access key and an inline policy that denies everything | Any call with the key, including `sts get-caller-identity`, which key scanners use to test a find |
-| Decoy files (optional) | `.env`, AWS `credentials`, `terraform.tfvars` or `appsettings.json` files holding the application secret, the vault address and an AWS key, for you to leave on hosts and in repositories | The use of anything inside them |
+| Decoy files (optional) | `.env`, AWS `credentials`, `terraform.tfvars` or `appsettings.json` files holding the application secret, the vault address and an AWS key, for you to leave on hosts and in repositories | The use of anything inside them, and any read or copy of a copy you recorded with `place` |
 | Decoy key vault (optional) | A Key Vault in a resource group of its own, holding made-up connection strings and keys. The honey application can read it, and the document names it | Any request to the vault, from any identity |
 | Canary secret (optional) | One bait secret written into each of your own, real key vaults that you name, named in the style of the secrets already there. Its value is the decoy SQL or storage connection string when the set has one | Any read of that secret, by any identity |
 | Decoy SQL server (optional) | An Azure SQL server in a resource group of its own, open to any address and audited, whose admin password is thrown away at creation. The vault's SQL secret, the document and the decoy files hold a login and password for it that do not work | Any login attempt on the server, and any try of the bait login on an audited SQL server |
 | Decoy storage (optional) | A storage account in a resource group of its own, with terraform state, an export or a `.env` in its containers. Its account key is in the vault's storage secret, the document and the decoy files, and the honey application can read its blobs | Any blob request, with the key or as any identity, and any listing of its keys |
 
 The pieces form a chain. Someone opens the document, then tries the user or the application secret, then follows the application into the vault: that is up to four alerts in four log sources, joined by the same `ChainId`. A storage secret in the vault holds the decoy storage account's real key, so the chain goes on one more step. A SQL secret in the vault points at the decoy SQL server the same way.
+
+A decoy file left on a host can raise an alert before anything inside it is used: when it is read (see [Place the decoy files](#place-the-decoy-files)).
 
 A fourth rule fires when a honey user or application is changed: enabled, given a new password or secret, given a role, or deleted.
 
@@ -72,6 +74,23 @@ Add `--dry-run` to see every command without running any.
 
 Then upload the files in `bait` to the SharePoint library or OneDrive folder where an intruder would look. Keep the file names, because the document rule matches them. Download the files from Cloud Shell with the upload and download button in its toolbar.
 
+## Place the decoy files
+
+A decoy file raises an alert when something inside it is used. To know when it is only read or copied, which is what an agent does first when it goes through a host for credentials, tell the script where each copy went:
+
+```bash
+python3 decoy.py place file-58d3bf9f 'C:\inetpub\billing\.env' /home/deploy/billing/.env -w <workspace> -g <resource group>
+```
+
+Name the file by the id or file name that `plant` printed, and give the full path on each host. `place` records the paths in `decoy-state.json`, adds them to the watchlist (or rewrites `decoy_assets.csv` and `decoy-assets.ndjson` for a set planted without a workspace; load them again, and run `export --elastalert` again), and prints what to run on each host after you copy the file there:
+
+- **Windows**, in PowerShell as an administrator: turn on the File System audit subcategory, and add a read audit rule for Everyone to the file. Windows then writes Security event 4663 each time the file is opened for reading. A domain audit policy from Group Policy overrides `auditpol`; if you have one, turn on File System success auditing there.
+- **Linux**, as root: an auditd watch on the file (`-w <path> -p r -k cred-<id>`), and the same line in `/etc/audit/rules.d/` so it stays after a restart. The key is the file's own, so the rule knows which file was read even where the record has no path.
+
+The rule "Decoy file read or copied on a host" reads Windows Security events (`SecurityEvent` in Sentinel, the Windows add-on's `XmlWinEventLog` in Splunk, the System integration in Elastic, Winlogbeat for OpenSearch) and Linux audit records (`Syslog` through the audisp syslog plugin in Sentinel, `linux:audit` from the Unix and Linux add-on in Splunk, the Auditd or Auditd Manager integration in Elastic, Auditbeat or the Filebeat auditd module for OpenSearch). Sysmon does not log file reads, so it cannot see this.
+
+Leave each file where your own tools do not read it. An application that loads `.env` or `appsettings` files from its folder, a backup agent or a file scanner opens it too. Microsoft Defender (`MsMpEng.exe`, `wdavdaemon`) and the Windows search indexer are left out of the rule; exclude anything else you see once.
+
 ## Test it
 
 - Open an uploaded document once. The upload is ignored; the open raises "Honey document opened, downloaded or copied".
@@ -80,13 +99,14 @@ Then upload the files in `bait` to the SharePoint library or OneDrive folder whe
 - Sign in as the honey application with the secret from `decoy-state.json` and list the vault's secrets. That raises "Sign-in as a honey application" and "Request to a decoy Key Vault".
 - An hour after planting (the rule ignores the planter for the first hour), read a canary secret: `az keyvault secret show --vault-name <vault> -n <canary>`. That raises "Canary secret read in a key vault".
 - Connect to the decoy SQL server with the connection string from the vault's SQL secret or a decoy file (`sqlcmd -S <server>.database.windows.net -U <login> -P <password>`). The login fails, and that raises "Login attempt on a decoy SQL server".
+- On a host where you placed a decoy file, read it (`cat`, `type` or `Get-Content`). That raises "Decoy file read or copied on a host".
 - List the decoy storage account's blobs, either as the honey application or with the account key from the vault's storage secret (`az storage blob list --account-name <account> -c <container> --account-key <key>`). That raises "Request to a decoy storage account".
 
 Give the watchlist about 15 minutes after planting. The rules run every 15 minutes, look back an hour (six for Microsoft 365, whose logs arrive late) and keep only rows that arrived since the last run, so one touch raises one incident. The vault and storage rules ignore the account that planted them for the first hour, which covers the script's own writes.
 
 ## Splunk and Elastic
 
-The same ten rules come as a Splunk app and as Kibana Security rules. They match the same list of decoys, which `export` writes from `decoy-state.json` after `plant`:
+The same eleven rules come as a Splunk app and as Kibana Security rules. They match the same list of decoys, which `export` writes from `decoy-state.json` after `plant`:
 
 ```bash
 python3 decoy.py export --splunk decoy_assets.csv --elastic decoy-assets.ndjson
@@ -102,10 +122,12 @@ Run `export` again after every `plant` or `remove`.
 | Key Vault, storage and SQL audit logs, Azure activity log | `mscs:azure:eventhub` with categories `AuditEvent`, `StorageRead`/`StorageWrite`/`StorageDelete`, `SQLSecurityAuditEvents` and `Administrative` |
 | Microsoft 365 | `o365:management:activity` (Splunk Add-on for Microsoft Office 365) |
 | CloudTrail | `aws:cloudtrail` (Splunk Add-on for AWS) |
+| Windows Security events, for decoy files | `XmlWinEventLog` or `WinEventLog` from the `Security` log (Splunk Add-on for Microsoft Windows) |
+| Linux audit records, for decoy files | `linux:audit` (Splunk Add-on for Unix and Linux) |
 
 If yours differ, change the data source macros in `macros.conf`. Each search runs every 15 minutes over the events indexed in the 15 minutes before, whenever they happened, so a late event is read once. They ship enabled; an empty lookup keeps them silent. Results go to Triggered Alerts and the summary index, and in Enterprise Security each is a correlation search.
 
-**Elastic.** The rules read the data streams of the Azure Logs, AWS and Microsoft 365 integrations (`logs-azure.signinlogs-*`, `logs-azure.auditlogs-*`, `logs-azure.activitylogs-*`, `logs-azure.platformlogs-*`, `logs-aws.cloudtrail-*`, `logs-o365.audit-*`) and are tested on Elastic 9.5 (they use ES|QL `LOOKUP JOIN` and `SET unmapped_fields`, so older versions refuse them). Create the lookup index, load the decoys, then import the rules:
+**Elastic.** The rules read the data streams of the Azure Logs, AWS and Microsoft 365 integrations (`logs-azure.signinlogs-*`, `logs-azure.auditlogs-*`, `logs-azure.activitylogs-*`, `logs-azure.platformlogs-*`, `logs-aws.cloudtrail-*`, `logs-o365.audit-*`, and for decoy files `logs-system.security-*`, `logs-auditd.log-*` and `logs-auditd_manager.auditd-*`) and are tested on Elastic 9.5 (they use ES|QL `LOOKUP JOIN` and `SET unmapped_fields`, so older versions refuse them). Create the lookup index, load the decoys, then import the rules:
 
 ```bash
 curl -u elastic -H 'Content-Type: application/json' -X PUT "$ES/decoy-assets" --data-binary @elastic/decoy-assets-index.json
@@ -123,7 +145,7 @@ Then import [`deploy/elastic-rules.ndjson`](deploy/elastic-rules.ndjson) in Secu
 
 ## OpenSearch with ElastAlert
 
-The same ten rules come as [ElastAlert 2](https://github.com/jertel/elastalert2) rules for OpenSearch. ElastAlert cannot join a lookup, so `export` writes the decoys into the rules: one rule file for each decoy and rule, named `decoys-<rule>-<decoy id>.yaml`, whose query names that decoy and whose alerts carry its id and chain (as `rule_param_decoy_id` and `rule_param_chain_id`, through `include_rule_params_in_matches`).
+The same eleven rules come as [ElastAlert 2](https://github.com/jertel/elastalert2) rules for OpenSearch. ElastAlert cannot join a lookup, so `export` writes the decoys into the rules: one rule file for each decoy and rule, named `decoys-<rule>-<decoy id>.yaml`, whose query names that decoy and whose alerts carry its id and chain (as `rule_param_decoy_id` and `rule_param_chain_id`, through `include_rule_params_in_matches`).
 
 ```bash
 python3 decoy.py export --elastalert rules/
@@ -187,7 +209,7 @@ This deletes the honey users and applications, the honey AWS users and keys, the
 | Path | Contents |
 |---|---|
 | [`decoy.py`](decoy.py) | Roll, plant and remove |
-| [`sentinel/analytics/`](sentinel/analytics) | The analytics rules: honey user, honey application, honey object changed, honey document, decoy key vault, decoy storage, decoy SQL server, canary secret read, honey AWS key used, honey AWS user changed |
+| [`sentinel/analytics/`](sentinel/analytics) | The analytics rules: honey user, honey application, honey object changed, honey document, decoy key vault, decoy storage, decoy SQL server, canary secret read, honey AWS key used, honey AWS user changed, decoy file read |
 | [`sentinel/hunting/`](sentinel/hunting) | Microsoft Graph reads of the honey objects |
 | [`splunk/searches/`](splunk/searches), [`splunk/TA-decoys/`](splunk/TA-decoys) | The Splunk searches, one per Sentinel rule, and the app built from them (macros, lookup definition, saved searches) |
 | [`elastic/esql/`](elastic/esql), [`elastic/decoy-assets-index.json`](elastic/decoy-assets-index.json) | The ES\|QL queries, one per Sentinel rule, and the mapping of the lookup index |

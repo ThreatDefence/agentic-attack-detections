@@ -1,0 +1,25 @@
+`decoys_window` ((`decoys_windows_security` 4663) OR (`decoys_auditd` "type=SYSCALL" "key="))
+| rex field=_raw "<EventID[^>]*>(?<decoys_event>\d+)<"
+| rex field=_raw "<Data Name=['\"]ObjectName['\"]>(?<decoys_object>[^<]+)<"
+| rex field=_raw "<Data Name=['\"]ProcessName['\"]>(?<decoys_process>[^<]+)<"
+| rex field=_raw "<Data Name=['\"]SubjectUserName['\"]>(?<decoys_user>[^<]+)<"
+| rex field=_raw "<Data Name=['\"]SubjectDomainName['\"]>(?<decoys_domain>[^<]+)<"
+| rex field=_raw "<Computer>(?<decoys_computer>[^<]+)<"
+| rex field=_raw "type=SYSCALL .*\bkey=\"(?<decoys_audit_key>[^\"]+)\""
+| rex field=_raw "type=SYSCALL .*\bexe=\"(?<decoys_exe>[^\"]+)\""
+| rex field=_raw "type=SYSCALL .*\bauid=(?<decoys_auid>\d+)"
+| rex field=_raw "type=SYSCALL .*\buid=(?<decoys_uid>\d+)"
+| eval windows=if(isnull(decoys_audit_key), 1, 0),
+    event_code=coalesce(decoys_event, EventCode),
+    key=lower(if(windows=1, coalesce(decoys_object, Object_Name, ObjectName), decoys_audit_key)),
+    decoy_kind=if(windows=1, "decoy_file_path", "decoy_file_audit_key"),
+    process=if(windows=1, coalesce(decoys_process, Process_Name, ProcessName), decoys_exe),
+    account=if(windows=1, coalesce(decoys_domain, Account_Domain, "")."\\".coalesce(decoys_user, Account_Name, SubjectUserName, ""),
+        "auid=".coalesce(decoys_auid, "")." uid=".coalesce(decoys_uid, "")),
+    dest=coalesce(decoys_computer, ComputerName, host)
+| where isnotnull(key) AND (windows=0 OR event_code="4663")
+| where isnull(process) OR NOT match(lower(process), "(^|[\\\\/])(msmpeng\.exe|searchprotocolhost\.exe|searchfilterhost\.exe|wdavdaemon)$")
+| lookup decoy_assets decoy_key AS key decoy_kind OUTPUT decoy_id chain_id decoy_name
+| where isnotnull(decoy_id)
+| stats count as reads min(_time) as first_seen max(_time) as last_seen values(process) as processes values(key) as paths
+    by dest account decoy_id chain_id

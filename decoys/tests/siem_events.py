@@ -36,6 +36,7 @@ def decoys(now):
         "sql": f"/subscriptions/{SUB}/resourceGroups/rg-crm-data/providers/Microsoft.Sql/servers/sql-crm-reporting",
         "login": "svc_reporting",
         "storage": f"/subscriptions/{SUB}/resourceGroups/rg-tfstate/providers/Microsoft.Storage/storageAccounts/sttfstateops01",
+        "file_key": "cred-0badf11e", "file2_key": "cred-5eed1e55", "file2_path": r"C:\inetpub\billing\.env",
     }
     def row(key, kind, lid, name, on=old):
         return [key.lower(), kind, lid, "chain-test", name, on, PLANTER]
@@ -55,6 +56,9 @@ def decoys(now):
         row(v["sql"], "azure_sql", "DC-sql", "sql-crm-reporting"),
         row(v["login"], "sql_login", "DC-sql", "sql-crm-reporting"),
         row(v["storage"], "azure_storage", "DC-storage", "sttfstateops01", new),
+        row(v["file_key"], "decoy_file_audit_key", "DC-file", ".env.production"),
+        row(v["file2_key"], "decoy_file_audit_key", "DC-file2", ".env"),
+        row(v["file2_path"], "decoy_file_path", "DC-file2", ".env"),
     ]
     return rows, v
 
@@ -192,11 +196,56 @@ def o365_directory(t, op, user, targets=(), ip=ATTACKER_IP, failed=None):
     return r
 
 
+def win_4663(t, path, process, user="svc-billing", domain="CONTOSO", host="web01.contoso.com"):
+    """Windows Security event 4663 (an attempt was made to access an object) for a read, as Winlogbeat and the Elastic
+    Agent write it. win_xml() renders it as the event's XML, which is what the Splunk add-on indexes."""
+    return {"@timestamp": t.strftime("%Y-%m-%dT%H:%M:%S.%fZ"), "host": {"name": host.split(".")[0]},
+            "event": {"code": "4663", "provider": "Microsoft-Windows-Security-Auditing"},
+            "winlog": {"channel": "Security", "provider_name": "Microsoft-Windows-Security-Auditing", "event_id": "4663",
+                       "computer_name": host, "record_id": str(uuid.uuid4().int % 10**9), "event_data": {
+                           "SubjectUserSid": "S-1-5-21-1004336348-1177238915-682003330-1105", "SubjectUserName": user,
+                           "SubjectDomainName": domain, "SubjectLogonId": "0x5e2b1f", "ObjectServer": "Security",
+                           "ObjectType": "File", "ObjectName": path, "HandleId": "0x1a4", "AccessList": "%%4416",
+                           "AccessMask": "0x1", "ProcessId": "0x1f40", "ProcessName": process, "ResourceAttributes": "S:AI"}}}
+
+
+def win_xml(r):
+    w = r["winlog"]
+    data = "".join(f"<Data Name='{k}'>{v}</Data>" for k, v in w["event_data"].items())
+    return ("<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System>"
+            "<Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/>"
+            f"<EventID>{w['event_id']}</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode>"
+            f"<Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='{r['@timestamp']}'/>"
+            f"<EventRecordID>{w['record_id']}</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='5104'/>"
+            f"<Channel>Security</Channel><Computer>{w['computer_name']}</Computer><Security/></System>"
+            f"<EventData>{data}</EventData></Event>")
+
+
+def audit_read(t, key, exe, uid="1001", auid="1001", host="app01"):
+    """One auditd SYSCALL record of a file opened for reading under a watch rule with this key. auditd_line() is the
+    record as audit.log holds it, auditbeat() the document Auditbeat writes for the same event."""
+    return {"time": t, "key": key, "exe": exe, "comm": exe.rsplit("/", 1)[1][:15], "uid": uid, "auid": auid, "host": host}
+
+
+def auditd_line(r):
+    return (f"type=SYSCALL msg=audit({r['time'].timestamp():.3f}:{uuid.uuid4().int % 100000}): arch=c000003e syscall=257 "
+            f"success=yes exit=3 a0=ffffff9c a1=55d0c3a1f2a0 a2=0 a3=0 items=1 ppid=2210 pid=2245 auid={r['auid']} uid={r['uid']} "
+            f"gid={r['uid']} euid={r['uid']} suid={r['uid']} fsuid={r['uid']} egid={r['uid']} sgid={r['uid']} fsgid={r['uid']} "
+            f"tty=pts0 ses=4 comm=\"{r['comm']}\" exe=\"{r['exe']}\" subj=unconfined key=\"{r['key']}\"")
+
+
+def auditbeat(r):
+    return {"@timestamp": r["time"].strftime("%Y-%m-%dT%H:%M:%S.%fZ"), "host": {"name": r["host"]}, "tags": [r["key"]],
+            "event": {"module": "auditd", "category": ["file"], "action": "opened-file", "outcome": "success"},
+            "process": {"executable": r["exe"], "name": r["comm"], "pid": 2245},
+            "user": {"id": r["uid"], "audit": {"id": r["auid"]}}, "auditd": {"result": "success", "data": {"syscall": "openat"}}}
+
+
 # ----- the cases -------------------------------------------------------------------------------------------------
 
 def cases(now):
     """(rows, records, expected). records: [(source, raw record)] where source is signin, audit, activity, resource,
-    cloudtrail or o365. expected: rule stem -> sorted decoy ids of the result rows it must return."""
+    cloudtrail, o365, windows (win_4663) or linux (audit_read). expected: rule stem -> sorted decoy ids of the result rows it must return."""
     rows, v = decoys(now)
     t = now - dt.timedelta(minutes=5)
     rec = []
@@ -245,6 +294,15 @@ def cases(now):
     add("resource", sql_audit(t, v["sql"].replace("sql-crm-reporting", "sql-erp-prod"), v["login"].upper(), ip=OTHER_IP))
     add("resource", sql_audit(t, v["sql"].replace("sql-crm-reporting", "sql-erp-prod"), "app_erp", "DBAS"))
     add("resource", sql_audit(t, v["sql"], "sa", "SCH"))
+    # Decoy files: a read on Linux, by the audit rule's key, and on Windows, by the recorded path in another case, are
+    # hits; the same files read by an antivirus scanner, and other audited files, are not.
+    add("linux", audit_read(t, v["file_key"], "/usr/bin/cat"))
+    add("linux", audit_read(t, v["file_key"], "/opt/microsoft/mdatp/sbin/wdavdaemon", "0", "4294967295"))
+    add("linux", audit_read(t, "sshd_config", "/usr/bin/cat"))
+    add("windows", win_4663(t, v["file2_path"].upper(), r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"))
+    add("windows", win_4663(t, v["file2_path"], r"C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.25010.11-0\MsMpEng.exe",
+                            "WEB01$", "CONTOSO"))
+    add("windows", win_4663(t, r"C:\inetpub\billing\web.config", r"C:\Windows\System32\inetsrv\w3wp.exe"))
     expected = {
         "honey-user-sign-in-attempt": ["DC-user"],
         "honey-application-sign-in": ["DC-app"],
@@ -256,6 +314,7 @@ def cases(now):
         "honey-canary-secret-read": ["DC-canary"],
         "honey-storage-accessed": ["DC-storage", "DC-storage"],  # the blob read and the key listing, from one address
         "honey-sql-server-login": ["DC-sql", "DC-sql"],
+        "honey-file-read": ["DC-file", "DC-file2"],
     }
     return rows, rec, expected
 

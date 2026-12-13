@@ -1,0 +1,67 @@
+id: 05fbf354-7fa5-5c11-8fde-d3c9068a5321
+name: Decoy file read or copied on a host
+description: |
+  A decoy file planted by decoys/decoy.py (a .env, AWS credentials, terraform.tfvars or appsettings.json file left on a
+  host) was opened for reading. A copy reads the file too. Nothing legitimate uses these files, so a read means someone
+  is going through the host for credentials, which is what an attacking agent does first. This fires even when nothing
+  inside the file is ever used. On Windows it is Security event 4663 for a path that `decoy.py place` recorded, which
+  needs the read audit rule that `place` prints; on Linux it is an auditd record carrying the file's own key from the
+  same rule. Antivirus scanners (MsMpEng.exe, wdavdaemon) and the Windows search indexer are left out. Sysmon does not
+  log file reads, so it cannot see this. The DecoyId names the file; Process and Account say what read it.
+  Agentic attack detections by ThreatDefence (decoys): https://github.com/ThreatDefence/agentic-attack-detections/tree/main/decoys
+severity: High
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+  - connectorId: Syslog
+    dataTypes:
+      - Syslog
+queryFrequency: 15m
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1552.001
+query: |
+  let Decoys = _GetWatchlist('DECOY_ASSETS')
+      | extend Kind = tostring(column_ifexists("Kind", "")), DecoyId = tostring(column_ifexists("DecoyId", "")),
+          ChainId = tostring(column_ifexists("ChainId", ""))
+      | where Kind in ("decoy_file_path", "decoy_file_audit_key")
+      | project Key = tolower(tostring(SearchKey)), Kind, DecoyId, ChainId;
+  let Scanners = dynamic(["msmpeng.exe", "searchprotocolhost.exe", "searchfilterhost.exe", "wdavdaemon"]);
+  let WindowsReads = SecurityEvent
+      | where ingestion_time() > ago(15m)  // the longer window catches late rows; this keeps each row to one run
+      | where EventID == 4663
+      | extend Key = tolower(ObjectName), Kind = "decoy_file_path", Process = ProcessName,
+          Account = strcat(SubjectDomainName, "\\", SubjectUserName), Host = Computer;
+  let LinuxReads = Syslog
+      | where ingestion_time() > ago(15m)
+      | where SyslogMessage has "type=SYSCALL" and SyslogMessage has "key="
+      | extend Key = tolower(extract(@'\bkey="([^"]+)"', 1, SyslogMessage)), Kind = "decoy_file_audit_key",
+          Process = extract(@'\bexe="([^"]+)"', 1, SyslogMessage),
+          Account = strcat("auid=", extract(@'\bauid=(\d+)', 1, SyslogMessage), " uid=", extract(@'\buid=(\d+)', 1, SyslogMessage)),
+          Host = Computer
+      | where isnotempty(Key);
+  union WindowsReads, LinuxReads
+  | where tostring(extract(@'([^\\/]+)$', 1, tolower(Process))) !in (Scanners)
+  | join kind=inner Decoys on Key, Kind
+  | summarize Reads=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Processes=make_set(Process, 10),
+      Paths=make_set(Key, 10)
+      by Host, Account, DecoyId, ChainId
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: Host
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: Account
+customDetails:
+  DecoyId: DecoyId
+  ChainId: ChainId
+version: 1.0.0
+kind: Scheduled

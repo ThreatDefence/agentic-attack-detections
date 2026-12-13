@@ -1,0 +1,19 @@
+SET unmapped_fields = "nullify";
+FROM logs-system.security-*, logs-windows.forwarded-*, logs-auditd.log-*, logs-auditd_manager.auditd-*
+| WHERE event.ingested >= NOW() - 15 minutes
+| WHERE (event.code == "4663" AND winlog.event_data.ObjectName IS NOT NULL) OR auditd.log.key IS NOT NULL
+    OR data_stream.dataset == "auditd_manager.auditd"
+| EVAL process = COALESCE(process.executable, process.name),
+    windows = event.code == "4663" AND winlog.event_data.ObjectName IS NOT NULL
+| WHERE process IS NULL OR NOT (ENDS_WITH(TO_LOWER(process), "msmpeng.exe") OR ENDS_WITH(TO_LOWER(process), "searchprotocolhost.exe")
+    OR ENDS_WITH(TO_LOWER(process), "searchfilterhost.exe") OR ENDS_WITH(TO_LOWER(process), "/wdavdaemon"))
+| MV_EXPAND tags
+| EVAL decoy_key = TO_LOWER(CASE(windows, winlog.event_data.ObjectName, auditd.log.key IS NOT NULL, auditd.log.key, tags)),
+    want_kind = CASE(windows, "decoy_file_path", "decoy_file_audit_key"),
+    account = CASE(windows, CONCAT(COALESCE(winlog.event_data.SubjectDomainName, user.domain, ""), "\\", COALESCE(user.name, "")),
+        CONCAT("auid=", COALESCE(user.audit.id, ""), " uid=", COALESCE(user.id, "")))
+| LOOKUP JOIN decoy-assets ON decoy_key
+| WHERE decoy_kind == want_kind
+| STATS reads = COUNT(*), first_seen = MIN(@timestamp), last_seen = MAX(@timestamp), processes = VALUES(process),
+    paths = VALUES(decoy_key)
+    BY host.name, account, decoy.id = decoy_id, decoy.chain_id = chain_id
