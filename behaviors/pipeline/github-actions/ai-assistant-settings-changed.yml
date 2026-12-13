@@ -1,0 +1,63 @@
+# Flags a pull request that changes the files that make an AI coding assistant or an editor run code: Claude Code's
+# .claude/settings.json and .claude/settings.local.json (hooks and permission rules), the MCP server lists (.mcp.json,
+# .cursor/mcp.json, .vscode/mcp.json) and the VS Code settings.json and tasks.json. A hook, an MCP server or a task added
+# in a pull request runs on the machine of everyone who opens the repository with that tool, so the change deserves a
+# review of its own. GTIG advises reviewing changes to these files.
+#
+# Copy this file to .github/workflows/ in your repository. The check fails when a pull request touches one of the files,
+# and lists them with their changes in the job summary. Make it a required check, or a CODEOWNERS entry for the same
+# files, so someone looks before the merge.
+#
+# It runs on pull_request_target, so the workflow comes from the base branch and a pull request cannot edit the check
+# that reviews it. It never checks out or runs the pull request's code: it reads the list of changed files through the
+# API with a read-only token.
+#
+# Agentic attack detections by ThreatDefence: https://github.com/ThreatDefence/agentic-attack-detections
+# Rule: behaviors/pipeline/github-actions/ai-assistant-settings-changed.yml. ATT&CK: T1546.
+name: AI assistant settings changed
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  ai-assistant-settings:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Look for changes to AI assistant and editor settings
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          PATTERN: '(^|/)(\.claude/settings(\.local)?\.json|\.mcp\.json|\.cursor/mcp\.json|\.vscode/(mcp|settings|tasks)\.json)$'
+        run: |
+          set -euo pipefail
+          : > changed.txt
+          page=1
+          while :; do
+            names=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100&page=$page" --jq '.[] | .filename, (.previous_filename // empty)')
+            [ -z "$names" ] && break
+            printf '%s\n' "$names" >> changed.txt
+            page=$((page + 1))
+          done
+          grep -E "$PATTERN" changed.txt | sort -u > hits.txt || true
+          if [ ! -s hits.txt ]; then
+            echo "No AI assistant or editor settings changed."
+            exit 0
+          fi
+          {
+            echo "### AI assistant or editor settings changed"
+            echo
+            echo "These files decide what an AI coding assistant or an editor runs. Check every hook, MCP server, permission and task in them before merging."
+            echo
+            sed 's/^/- `/; s/$/`/' hits.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+          while IFS= read -r f; do
+            safe=$(printf '%s' "$f" | sed 's/%/%25/g; s/:/%3A/g; s/,/%2C/g')
+            echo "::error file=$safe::AI assistant or editor settings changed: review its hooks, MCP servers, permissions and tasks"
+          done < hits.txt
+          exit 1

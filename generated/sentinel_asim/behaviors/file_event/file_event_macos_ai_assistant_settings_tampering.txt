@@ -1,0 +1,4 @@
+# AI Assistant or Editor Settings Written by Another Process on macOS
+# Sigma id 06756519-f4cc-5af0-8873-2970d5263645, pipeline sentinel_asim
+imFileEvent
+| where (TargetFileName endswith "/.claude/settings.json" or TargetFileName endswith "/.claude/settings.local.json" or TargetFileName endswith "/.mcp.json" or TargetFileName endswith "/.cursor/mcp.json" or TargetFileName endswith "/.vscode/mcp.json" or TargetFileName endswith "/.vscode/settings.json" or TargetFileName endswith "/.vscode/tasks.json") and (not((TargetFilePath endswith "/claude" or (TargetFilePath contains "/.local/share/claude/" or TargetFilePath contains "/Visual Studio Code.app/" or TargetFilePath contains "/Visual Studio Code - Insiders.app/" or TargetFilePath contains "/Cursor.app/" or TargetFilePath contains "/Windsurf.app/"))))

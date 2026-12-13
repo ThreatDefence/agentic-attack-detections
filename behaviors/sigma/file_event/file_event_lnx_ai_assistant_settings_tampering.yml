@@ -1,0 +1,56 @@
+title: AI Assistant or Editor Settings Written by Another Process on Linux
+id: 995e362a-9126-54ac-be9d-02cdbdd26efb
+status: experimental
+description: |
+    Detects a write to the configuration files that make an AI coding assistant or an editor run code, on Linux: Claude
+    Code's `.claude/settings.json` and `.claude/settings.local.json` (hooks and permission rules), the MCP server lists
+    (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`), and the VS Code `settings.json` and `tasks.json`. These are
+    the files GTIG says to review: a process that is not the assistant can add a hook, register an MCP server or add a
+    task that runs on the next session or the next build, and the person sees a trusted tool doing what the repository
+    asked. The filter keeps the writes the assistant and the editors make themselves: Claude Code's native build, VS
+    Code, Cursor and Windsurf, and their remote servers (`~/.vscode-server` and the like), which edit these files on a
+    remote host. The Windows rule is file_event_win_ai_assistant_settings_tampering; this one reads the same write from
+    auditd, Sysmon for Linux or an EDR.
+references:
+    - https://github.com/modelcontextprotocol/specification/blob/main/docs/specification/2025-06-18/server/configuration.md
+    - https://code.visualstudio.com/docs/configure/settings
+    - https://github.com/ThreatDefence/agentic-attack-detections/issues/98
+author: ThreatDefence
+date: 2026-12-13
+tags:
+    - attack.persistence
+    - attack.t1546
+logsource:
+    category: file_event
+    product: linux
+detection:
+    selection_settings:
+        TargetFilename|endswith:
+            - '/.claude/settings.json'
+            - '/.claude/settings.local.json'
+            - '/.mcp.json'
+            - '/.cursor/mcp.json'
+            - '/.vscode/mcp.json'
+            - '/.vscode/settings.json'
+            - '/.vscode/tasks.json'
+    filter_assistant_or_editor_name:
+        Image|endswith:
+            - '/claude'
+            - '/code'
+            - '/code-insiders'
+            - '/cursor'
+            - '/windsurf'
+    filter_assistant_or_editor_folder:
+        Image|contains:
+            - '/.local/share/claude/'
+            - '/.vscode-server/'
+            - '/.vscode-server-insiders/'
+            - '/.cursor-server/'
+            - '/.windsurf-server/'
+    condition: selection_settings and not 1 of filter_assistant_or_editor_*
+falsepositives:
+    - A dotfiles manager, a setup script or a package post-install that writes these files
+    - Claude Code installed with npm, which runs as node and so is not in the filter
+    - A person editing the file with vim, nano or another editor that is not listed
+    - An extension in a remote editor server, which the folder filter lets through
+level: medium
