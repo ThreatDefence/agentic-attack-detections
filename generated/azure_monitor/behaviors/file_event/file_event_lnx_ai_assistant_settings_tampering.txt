@@ -1,0 +1,4 @@
+# AI Assistant or Editor Settings Written by Another Process on Linux
+# Sigma id 995e362a-9126-54ac-be9d-02cdbdd26efb, pipeline azure_monitor
+SecurityEvent
+| where (ObjectName endswith "/.claude/settings.json" or ObjectName endswith "/.claude/settings.local.json" or ObjectName endswith "/.mcp.json" or ObjectName endswith "/.cursor/mcp.json" or ObjectName endswith "/.vscode/mcp.json" or ObjectName endswith "/.vscode/settings.json" or ObjectName endswith "/.vscode/tasks.json") and (not(((NewProcessName endswith "/claude" or NewProcessName endswith "/code" or NewProcessName endswith "/code-insiders" or NewProcessName endswith "/cursor" or NewProcessName endswith "/windsurf") or (NewProcessName contains "/.local/share/claude/" or NewProcessName contains "/.vscode-server/" or NewProcessName contains "/.vscode-server-insiders/" or NewProcessName contains "/.cursor-server/" or NewProcessName contains "/.windsurf-server/"))))

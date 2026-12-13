@@ -1,5 +1,5 @@
 {
- "description": "1975 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "1977 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -617,9 +617,9 @@
    "techniqueID": "T1543.002"
   },
   {
-   "comment": "Sigma: AI Assistant or Editor Settings Written by Another Process",
+   "comment": "Sigma: AI Assistant or Editor Settings Written by Another Process; Sigma: AI Assistant or Editor Settings Written by Another Process on Linux; Sigma: AI Assistant or Editor Settings Written by Another Process on macOS",
    "enabled": true,
-   "score": 1,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1546"
   },

@@ -1,0 +1,3 @@
+# AI Assistant or Editor Settings Written by Another Process on Linux
+# Sigma id 995e362a-9126-54ac-be9d-02cdbdd26efb, pipeline ecs
+(file.path:(*\/.claude\/settings.json OR *\/.claude\/settings.local.json OR *\/.mcp.json OR *\/.cursor\/mcp.json OR *\/.vscode\/mcp.json OR *\/.vscode\/settings.json OR *\/.vscode\/tasks.json)) AND (NOT ((process.executable:(*\/claude OR *\/code OR *\/code\-insiders OR *\/cursor OR *\/windsurf)) OR (process.executable:(*\/.local\/share\/claude\/* OR *\/.vscode\-server\/* OR *\/.vscode\-server\-insiders\/* OR *\/.cursor\-server\/* OR *\/.windsurf\-server\/*))))

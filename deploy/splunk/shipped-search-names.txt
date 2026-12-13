@@ -10,6 +10,8 @@ AI agent behaviors - AI Agent Client Calling a Chinese Model API or Model Gatewa
 AI agent behaviors - AI Agent Page Reader User Agent in Web Server Logs
 AI agent behaviors - AI Assistant Credential or MCP Configuration File Requested From a Web Server
 AI agent behaviors - AI Assistant or Editor Settings Written by Another Process
+AI agent behaviors - AI Assistant or Editor Settings Written by Another Process on Linux
+AI agent behaviors - AI Assistant or Editor Settings Written by Another Process on macOS
 AI agent behaviors - AWS Access Denied Sweep Across Many APIs
 AI agent behaviors - Attack Agent Write Test on a Container Registry
 AI agent behaviors - Azure Resource Manager Validate Sweep

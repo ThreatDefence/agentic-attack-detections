@@ -35,6 +35,7 @@ python3 tools/build_zeek_package.py    # copy the framework Zeek scripts into th
 python3 tools/validate.py              # Sigma, KQL, Elastic, Splunk, Suricata, YARA, Zeek, feeds
 python3 tests/suricata/run_tests.py    # one flow per Suricata rule
 python3 tests/sigma/run_tests.py       # Sigma rules against test events in tests/sigma/fixtures
+python3 -m unittest discover -s tests/pipeline -p 'test_*.py'   # the pull request checks in behaviors/pipeline
 python3 tests/cloudwatch/run_tests.py  # CloudWatch Logs Insights queries and metric filters against the same events
 python3 tests/kql/run_tests.py         # hunts and analytics against sample rows; needs the Kusto emulator, see tests/kql/README.md
 python3 tools/build_waf.py             # rebuild waf/ from waf/signatures.yaml and iocs/indicators.csv

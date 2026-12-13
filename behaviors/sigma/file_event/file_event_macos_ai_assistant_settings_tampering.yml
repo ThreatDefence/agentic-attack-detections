@@ -1,0 +1,50 @@
+title: AI Assistant or Editor Settings Written by Another Process on macOS
+id: 06756519-f4cc-5af0-8873-2970d5263645
+status: experimental
+description: |
+    Detects a write to the configuration files that make an AI coding assistant or an editor run code, on macOS: Claude
+    Code's `.claude/settings.json` and `.claude/settings.local.json` (hooks and permission rules), the MCP server lists
+    (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`), and the VS Code `settings.json` and `tasks.json`. These are
+    the files GTIG says to review: a process that is not the assistant can add a hook, register an MCP server or add a
+    task that runs on the next session or the next build, and the person sees a trusted tool doing what the repository
+    asked. The filter keeps the writes the assistant and the editors make themselves: Claude Code's native build, and
+    any process inside the VS Code, Cursor or Windsurf app bundles, whose helpers do the writing. The Windows rule is
+    file_event_win_ai_assistant_settings_tampering; this one reads the same write from an EDR or the Endpoint Security
+    framework.
+references:
+    - https://github.com/modelcontextprotocol/specification/blob/main/docs/specification/2025-06-18/server/configuration.md
+    - https://code.visualstudio.com/docs/configure/settings
+    - https://github.com/ThreatDefence/agentic-attack-detections/issues/98
+author: ThreatDefence
+date: 2026-12-13
+tags:
+    - attack.persistence
+    - attack.t1546
+logsource:
+    category: file_event
+    product: macos
+detection:
+    selection_settings:
+        TargetFilename|endswith:
+            - '/.claude/settings.json'
+            - '/.claude/settings.local.json'
+            - '/.mcp.json'
+            - '/.cursor/mcp.json'
+            - '/.vscode/mcp.json'
+            - '/.vscode/settings.json'
+            - '/.vscode/tasks.json'
+    filter_assistant_name:
+        Image|endswith: '/claude'
+    filter_assistant_or_editor_folder:
+        Image|contains:
+            - '/.local/share/claude/'
+            - '/Visual Studio Code.app/'
+            - '/Visual Studio Code - Insiders.app/'
+            - '/Cursor.app/'
+            - '/Windsurf.app/'
+    condition: selection_settings and not 1 of filter_assistant_*
+falsepositives:
+    - A dotfiles manager, a setup script or a package post-install that writes these files
+    - Claude Code installed with npm or Homebrew's node, which runs as node and so is not in the filter
+    - A person editing the file with vim, nano or another editor that is not listed
+level: medium
