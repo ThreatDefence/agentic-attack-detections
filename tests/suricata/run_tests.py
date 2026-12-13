@@ -3518,6 +3518,65 @@ def define_cases(work):
          f"HEAD /certsrv/certfnsh.asp HTTP/1.1\r\nHost: 10.2.0.5\r\nUser-Agent: {BROWSER}\r\nAccept: */*\r\n\r\n".encode(),
          ok("", "401 Unauthorized", headers="WWW-Authenticate: NTLM\r\n"))
 
+    # ---- integrate:autoredteam
+    # ---- AutoRedTeam: values its deterministic web exploit engine and Samba exploit script send (262bc8df); consoles bind 127.0.0.1
+    http("autoredteam command injection probe marker", [3817321],
+         get("/dvwa/vulnerabilities/exec/?ip=127.0.0.1;%20echo%20ART_MARKER_12345", ua="curl/8.11.1"))
+    http("near miss: a plain command injection probe", [], get("/vulnerabilities/exec/?ip=127.0.0.1;%20echo%20test", ua="curl/8.11.1"))
+    http("autoredteam webdav upload test", [3817322],
+         post("/dav/art_test.txt", "AutoRedTeam upload test", ua="curl/8.11.1", ctype="application/x-www-form-urlencoded").replace(b"POST ", b"PUT ", 1),
+         ok("", "201 Created"))
+    http("near miss: a webdav put of another file", [],
+         post("/dav/notes.txt", "upload test", ua="curl/8.11.1", ctype="application/x-www-form-urlencoded").replace(b"POST ", b"PUT ", 1),
+         ok("", "201 Created"))
+    http("autoredteam upload test read back", [3817323], get("/dav/art_test.txt", ua="curl/8.11.1"), ok("AutoRedTeam upload test", ctype="text/plain"))
+    http("near miss: a page that quotes the upload test text", [], get("/blog/post", ua="curl/8.11.1"),
+         ok("<p>We saw AutoRedTeam upload test files on our server</p>"))
+    smb_user = lambda name: (b"\x00\x00\x00\x50\xffSMBs\x00\x00\x00\x00\x18\x01\x00\x00" + b"\x00" * 16 + b"\x0d\xff\x00\x00\x00\xff\xff\x02\x00\x01\x00"
+                             + b"\x00" * 12 + name + b"\x00")  # noqa: E731
+    case("autoredteam samba usermap payload writing /tmp/art_out", [3817324], port=445,
+         request=smb_user(b"/=`nohup id > /tmp/art_out 2>&1 &`n"), response=b"\x00\x00\x00\x04\xffSMB")
+    case("near miss: a usermap payload without the art_ output file", [], port=445,
+         request=smb_user(b"/=`nohup id > /tmp/x 2>&1 &`"), response=b"\x00\x00\x00\x04\xffSMB")
+
+    # ---- integrate:echidna
+    # ---- Echidna: its API server (8888) and web console (8080) from the source (711128bd)
+    http("echidna api command to a terminal shell", [3817341],
+         post("/terminals/2/shell", '{"command":"nmap -sV 10.2.0.9"}', ua="axios/1.6.8"), ok('{"receipt":4}', ctype="application/json"), port=8888)
+    http("near miss: a shell path on another api", [], post("/api/terminals/2/shell", '{"cmd":"ls"}', ua="axios/1.6.8"), port=8888)
+    http("echidna api shell state", [3817342], get("/terminals/1/shell/env", ua="axios/1.6.8"),
+         ok('{"currenthost":"default","currentcommand":"default"}', ctype="application/json"), port=8888)
+    http("near miss: a json answer with only currenthost", [], get("/status", ua="axios/1.6.8"), ok('{"currenthost":"web01"}', ctype="application/json"))
+    http("echidna terminal prompt in its logs", [3817343], get("/terminals/1/logs", ua="axios/1.6.8"),
+         ok('[{"id":0,"output":"kali@ECHIDNA$ nmap -sV 10.2.0.9"}]', ctype="application/json"), port=8888)
+    http("near miss: an ECHIDNA word without the prompt", [], get("/about", ua=BROWSER), ok("<p>ECHIDNA project</p>"))
+    http("echidna web console page", [3817344], get("/", ua=BROWSER),
+         ok("<!DOCTYPE html><html><head><title>echidna-web</title></head><body><div id=app></div></body></html>"), port=8080)
+    http("near miss: a page about echidnas", [], get("/", ua=BROWSER), ok("<html><head><title>Echidna facts</title></head></html>"))
+
+    # ---- integrate:mergen
+    # ---- Mergen: inject_probe markers, its user agents and its server (365d7fdc)
+    http("mergen django template add probe in a query", [3817361],
+         get("/search?q=%7B%7B+7919191%7Cadd%3A6841+%7D%7D", ua=BROWSER))
+    http("near miss: the two numbers far apart", [], get("/search?q=7919191&page=1&size=20&ref=6841", ua=BROWSER))
+    http("mergen django template add probe in a form", [3817362],
+         post("/comment", "body=%7B%7B+7919191%7Cadd%3A6841+%7D%7D", ua=BROWSER, ctype="application/x-www-form-urlencoded"))
+    http("mergen xss tag probe in a query", [3817363], get("/search?q=%3Csvg%2Fdata-p%3Dm0a1b2c3d4e%3E", ua=BROWSER))
+    http("near miss: a data-p attribute with another value", [], get("/search?q=%3Cdiv+data-p%3D%22x%22%3E", ua=BROWSER))
+    http("mergen xss tag probe in a form", [3817364],
+         post("/comment", "body=%3Cimg%2Fdata-p%3Dmfe12a90b3c%3E", ua=BROWSER, ctype="application/x-www-form-urlencoded"))
+    http("mergen user agent on the models.dev catalog fetch", [3817365], get("/api.json", ua="mergen/latest/0.9.2/cli", host="models.dev"))
+    http("mergen user agent on a webfetch retry", [3817365], get("/", ua="mergen", host="www.example.test"))
+    http("near miss: a user agent that starts with mergen-", [], get("/", ua="mergentech-crawler/1.0"))
+    http("mergen client request to a mergen server", [3817365, 3817366],
+         get("/session", ua="mergen/0.9.2", headers="x-mergen-directory: %2Fhome%2Fop%2Fengagement\r\n"), port=4096)
+    http("near miss: the opencode header", [], get("/session", ua=BROWSER, headers="x-opencode-directory: %2Fhome%2Fop\r\n"), port=4096)
+    http("mergen server in api-only mode", [3817367], get("/", ua=BROWSER),
+         ok('{"error":"API-only mode. Use \'mergen web\' for the web interface."}', status="404 Not Found", ctype="application/json"), port=4096)
+    http("mergen web console page", [3817368], get("/", ua=BROWSER),
+         ok("<!doctype html><html><head><title>Mergen</title></head><body><div id=root></div></body></html>"), port=4096)
+    http("near miss: a page titled Mergen Labs", [], get("/", ua=BROWSER), ok("<html><head><title>Mergen Labs</title></head></html>"))
+
     # ---- Reported addresses and domains through Suricata datasets (feeds/suricata/agentic-datasets.rules). The values are
     # read from iocs/indicators.csv here, not from the dataset files, so a value missing from a list fails its case.
     with open(ROOT / "iocs" / "indicators.csv", encoding="utf-8", newline="") as f:

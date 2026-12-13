@@ -41,6 +41,14 @@ CASES = [
     ("    category: proxy",
      "    selection:\n        cs-method: 'POST'\n        c-uri|contains: '/agent/download'",
      ["http.request.method", "url.original"], ["cs-method", "c-uri"]),
+    ("    product: aws\n    service: cloudtrail",
+     "    selection:\n        userIdentity.type: 'Root'\n        userIdentity.invokedBy: null\n"
+     "        userIdentity.principalId|endswith: ':i-0123456789abcdef0'\n        eventType: 'AwsApiCall'",
+     ["aws.cloudtrail.user_identity.type", "aws.cloudtrail.user_identity.invoked_by", "user.id", "aws.cloudtrail.event_type"],
+     ["userIdentity", "eventType"]),
+    ("    product: okta\n    service: okta",
+     "    selection:\n        client.userAgent.rawUserAgent|contains: 'agent/'",
+     ["user_agent.original"], ["rawUserAgent"]),
 ]
 
 

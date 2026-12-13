@@ -117,6 +117,9 @@ FRAMEWORKS = {
     "deadend-cli": ("Deadend CLI", "#2A38BF", "", "Black-box web pentest agent: a Bun terminal UI driving a Python agent with sandboxed tools."),
     "ares": ("Ares", "#1769D0", "", "Dreadnode's Rust multi-agent platform that chains impacket, NetExec and certipy to attack Active Directory."),
     "clpz": ("CLPZ", "#C0392B", "", "Private automated intrusion and fraud kit, known only from the telemetry of the intrusion where it was seen."),
+    "autoredteam": ("AutoRedTeam", "#6B8E23", "", "Red team platform with a deterministic exploit engine and an autonomous agent in a Kali container."),
+    "echidna": ("Echidna", "#8E6C8A", "8888", "Pentest collaboration server that holds testers' shells, with an unauthenticated API and LLM suggestions."),
+    "mergen": ("Mergen", "#C9742E", "4096", "CyberStrike rebrand on OpenCode with injection probe markers and an autonomous campaign mode."),
     "prompt-packs": ("Offensive prompt packs", "#B0A8B9", "", "Skill files, subagents and jailbreak prompts that turn a coding agent into an attack tool."),
     "behaviors": ("AI agent behaviors", "#D9DEE5", "", "What points at an AI agent whatever the framework: agent CLIs running attack tools, model APIs, machine-speed bursts."),
     "general": ("General intrusion", "#AEB6C2", "", "Intrusion steps seen in agent attacks that any attacker takes: sprays, web shells, Kerberoasting, callbacks."),
@@ -140,6 +143,7 @@ SOURCE_MACRO = {"process_creation": "aad_process", "file_event": "aad_file", "re
                 "dns_query": "aad_dns", "proxy": "aad_proxy", "webserver": "aad_web",
                 ("aws", "cloudtrail"): "aad_aws_cloudtrail", ("azure", "signinlogs"): "aad_azure_signin",
                 ("azure", "auditlogs"): "aad_azure_audit", ("azure", "activitylogs"): "aad_azure_activity",
+                ("azure", "keyvault"): "aad_azure_keyvault", ("azure", "storage"): "aad_azure_storage",
                 ("okta", "okta"): "aad_okta"}
 SEVERITY = {"informational": 2, "low": 3, "medium": 4, "high": 5, "critical": 6}
 
@@ -160,6 +164,10 @@ MACROS = [
      "Entra ID audit log."),
     ("aad_azure_activity", "`aad_indexes` (sourcetype=azure:monitor:activity OR (sourcetype=mscs:azure:eventhub category=Administrative))",
      "Azure activity log."),
+    ("aad_azure_keyvault", "`aad_indexes` (sourcetype=azure:keyvault OR (sourcetype=mscs:azure:eventhub category=AuditEvent))",
+     "Azure Key Vault audit log (AuditEvent)."),
+    ("aad_azure_storage", "`aad_indexes` (sourcetype=azure:storage OR (sourcetype=mscs:azure:eventhub (category=StorageRead OR category=StorageWrite OR category=StorageDelete)))",
+     "Azure Storage resource logs (StorageRead, StorageWrite, StorageDelete)."),
     ("aad_okta", "`aad_indexes` (sourcetype=OktaIM2:log OR sourcetype=okta:im2)", "Okta system log."),
     ("aad_network", "`aad_indexes` (tag=network OR tag=web OR tag=authentication OR sourcetype=aws:cloudtrail)",
      "Events searched for reported addresses: network traffic, web, sign-ins and CloudTrail."),
@@ -583,7 +591,8 @@ ES_RISK_SCORE = {"informational": 10, "low": 25, "medium": 50, "high": 75, "crit
 ES_DOMAIN = {"aad_process": "endpoint", "aad_file": "endpoint", "aad_registry": "endpoint", "aad_hashes": "endpoint",
              "aad_dns": "network", "aad_proxy": "network", "aad_web": "network", "aad_domains": "network",
              "aad_network": "network", "aad_azure_signin": "access", "aad_okta": "access", "aad_aws_cloudtrail": "access",
-             "aad_azure_audit": "identity", "aad_azure_activity": "access", "aad_user_agents": "threat"}
+             "aad_azure_audit": "identity", "aad_azure_activity": "access", "aad_azure_keyvault": "access",
+             "aad_azure_storage": "access", "aad_user_agents": "threat"}
 
 
 def es_domain(search):

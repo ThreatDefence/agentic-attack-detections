@@ -1,0 +1,5 @@
+# DNS Query for an Out-of-Band Testing Domain
+# Sigma id 6990b259-a615-5702-bb24-e8a9867addf1, pipeline route53_resolver
+# Log: Route 53 Resolver query logs
+# Case sensitive, as every metric filter is.
+{ ($.query_name = "*.oast.fun." || $.query_name = "*.oast.pro." || $.query_name = "*.oast.live." || $.query_name = "*.oast.site." || $.query_name = "*.oast.online." || $.query_name = "*.oast.me." || $.query_name = "*.interact.sh." || $.query_name = "*.oastify.com." || $.query_name = "*.burpcollaborator.net." || $.query_name = "*.dnslog.cn." || $.query_name = "*.ceye.io." || $.query_name = "*.requestrepo.com.") && ($.query_name != "polling.oastify.com." && $.query_name != "polling.burpcollaborator.net.") }

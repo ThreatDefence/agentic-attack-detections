@@ -384,6 +384,18 @@ FRAMEWORKS = {
         "aliases": [],
         "description": "Private automated intrusion and fraud kit that names itself CLPZ in its user agents, gateway routes and file markers, seen in a seven-week intrusion against a Brazilian government agency in late 2026; no public code, console or report, and every signal comes from the intrusion telemetry of the responding team.",
         "own_actor": "CLPZ operators"},
+    "autoredteam": {"name": "AutoRedTeam", "sid": 3817336, "created": "2026_12_12",
+        "aliases": ["Mustafa-Caliskan/AutoRedTeam", "autoredteam-assessment-tools"],
+        "description": "Open-source Python red team platform (Mustafa-Caliskan/AutoRedTeam, August 2026, MIT) that pairs a deterministic exploit engine for Metasploitable2-class services and web apps with an LLM advisor and an autonomous agent that picks and runs tools in a Kali container; its consoles bind 127.0.0.1 only; no public report of use in an intrusion.",
+        "own_actor": "AutoRedTeam operators"},
+    "echidna": {"name": "Echidna", "sid": 3817356, "created": "2026_12_12",
+        "aliases": ["Echidna-Pentest/Echidna", "echidnaapi", "echidna-web"],
+        "description": "Open-source Node.js penetration test collaboration tool (Echidna-Pentest/Echidna, July 2023, Apache-2.0) that holds testers' bash shells on its host, parses tool output into a shared target tree and has an LLM agent suggest or run the next command; its API on 8888 has no authentication; no public report of use in an intrusion.",
+        "own_actor": "Echidna operators"},
+    "mergen": {"name": "Mergen", "sid": 3817376, "created": "2026_12_12",
+        "aliases": ["TiaMEOWS/mergen"],
+        "description": "Open-source AGPL-3.0 rebrand of the CyberStrike offensive harness (TiaMEOWS/mergen, September 2026), built on OpenCode, with a terminal UI, a web console on 127.0.0.1:4096 and an autonomous campaign mode that tests a target with no person in the loop; no public report of use in an intrusion.",
+        "own_actor": "Mergen operators"},
 }
 ZEEK_TYPES = {"ipv4": "Intel::ADDR", "ipv6": "Intel::ADDR", "md5": "Intel::FILE_HASH", "domain": "Intel::DOMAIN", "user_agent": "Intel::SOFTWARE", "sha256": "Intel::FILE_HASH", "url": "Intel::URL"}
 

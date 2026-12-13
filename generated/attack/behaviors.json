@@ -1,5 +1,5 @@
 {
- "description": "98 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "99 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -153,6 +153,13 @@
    "score": 2,
    "showSubtechniques": true,
    "techniqueID": "T1526"
+  },
+  {
+   "comment": "Sigma: AI Assistant or Editor Settings Written by Another Process",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1546"
   },
   {
    "comment": "KQL hunt: Probes for AI assistant files, MCP servers and model endpoints on your web servers; Sigma: AI Assistant Credential or MCP Configuration File Requested From a Web Server; Suricata: 3801061 TD AI assistant credential file served by a web server (Claude Code OAuth tokens); Suricata: 3801062 TD MCP client configuration file served by a web server; Zeek notice: AgenticBehaviors::AI_Assistant_File_Served; Zeek notice: AgenticBehaviors::Backup_File_Served",

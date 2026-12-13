@@ -77,8 +77,9 @@ def render(target, event, case_id):
         return json.dumps(record), event
     if target == "route53_resolver":
         name = str(event.get("QueryName", "example.com"))
+        # Route 53 Resolver writes every name with one dot at the end; a fixture may already have it
         record = {"version": "1.100000", "account_id": "111122223333", "region": "us-east-1", "vpc_id": "vpc-0abc",
-                  "query_timestamp": "2026-12-07T20:00:00Z", "query_name": name + ".", "query_type": "A",
+                  "query_timestamp": "2026-12-07T20:00:00Z", "query_name": name if name.endswith(".") else name + ".", "query_type": "A",
                   "query_class": "IN", "rcode": "NOERROR", "answers": [], "srcaddr": "10.0.0.5", "srcport": "53112",
                   "transport": "UDP", "srcids": {"instance": "i-0abc"}, "x_case": case_id}
         return json.dumps(record), {"QueryName": name}

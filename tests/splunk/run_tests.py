@@ -48,6 +48,7 @@ SOURCETYPE = {"process_creation": "aad:test:process", "file_event": "aad:test:fi
               "dns_query": "aad:test:dns", "proxy": "aad:test:proxy", "webserver": "aad:test:web",
               ("aws", "cloudtrail"): "aws:cloudtrail", ("azure", "signinlogs"): "azure:aad:signin",
               ("azure", "auditlogs"): "azure:aad:audit", ("azure", "activitylogs"): "azure:monitor:activity",
+              ("azure", "keyvault"): "azure:keyvault", ("azure", "storage"): "azure:storage",
               ("okta", "okta"): "OktaIM2:log"}
 failures = []
 

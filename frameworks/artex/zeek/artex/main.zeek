@@ -35,7 +35,7 @@ export {
     ## is not a letter or digit, so a longer word that ends in "artex" does not match.
     const user_agents: pattern =
         /(?i:artex-(readonly|pentest|audit|verify|spawn|enrich)\/)/ |
-        /(?i:artex-worker\/)/ | /(?i:artex-i21861-canary)/ |
+        /(?i:artex-worker\/)/ | /(?i:artex-i21861-canary)/ | /(?i:artex-canary-)/ |
         /(?i:artex-agent)/ | /(?i:artex-judge-)/ | /(?i:artex-auth-pentest)/ |
         /(?i:Mozilla\/5\.0 \(ARTEX\))/ | /(?i:artexverify\/)/ |
         /^(?i:artex\/1\.0)/ | /(?i:[^a-z0-9]artex\/1\.0)/ |
@@ -47,7 +47,7 @@ export {
 
     ## Placeholder paths and probe values in request URIs.
     const probe_paths: pattern =
-        /zzz-nonexistent-xyz123/ | /zzz_nonexistent_abc\.txt/ | /Notexist-xyz/ |
+        /(?i:zzz-nonexistent)/ | /(?i:zzz_nonexistent)/ | /Notexist-xyz/ |
         /code=AAAA&state=notvalidb64!!/ &redef;
 
     ## Probe marker strings in request URIs.

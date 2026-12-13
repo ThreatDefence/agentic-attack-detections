@@ -43,6 +43,13 @@ def _fold_class(body):
         if body[i].isalpha():
             extra += body[i].swapcase()
         i += 1
+    if not extra:
+        return body
+    # Keep an unescaped trailing literal '-' at the end so appending extra does not turn it into a range.
+    if body.endswith("-"):
+        backslashes = len(body) - 1 - len(body[:-1].rstrip("\\"))
+        if backslashes % 2 == 0:
+            return body[:-1] + extra + "-"
     return body + extra
 
 
@@ -175,6 +182,8 @@ def _anchor(alt, at_start):
             if depth == 0:
                 begin = k
                 break
+        if begin is None:
+            raise ValueError("unbalanced parentheses")
         inner = _split(alt[begin + 1:-1])
         if [(kind, "")] in inner:
             others = [o for o in inner if o != [(kind, "")]]

@@ -336,7 +336,7 @@ resource "aws_wafv2_rule_group" "td_agentic_attack" {
       or_statement {
         statement {
           regex_match_statement {
-            regex_string = "artex-readonly/|artex-pentest/|artex-audit/|artex-verify/|artex-spawn/|artex-enrich/|artex-worker/|artex-i21861-canary|artex-authorized-pentest|mozilla/5\\.0 artex|mozilla/5\\.0 \\(artex\\)|scopeweaver"
+            regex_string = "artex-readonly/|artex-pentest/|artex-audit/|artex-verify/|artex-spawn/|artex-enrich/|artex-worker/|artex-i21861-canary|artex-canary-|artex-authorized-pentest|mozilla/5\\.0 artex|mozilla/5\\.0 \\(artex\\)"
             field_to_match {
               single_header {
                 name = "user-agent"
@@ -350,7 +350,7 @@ resource "aws_wafv2_rule_group" "td_agentic_attack" {
         }
         statement {
           regex_match_statement {
-            regex_string = "spa-api-recon|antifox-enrich/|hexstrike-http-framework/|hexstrike-browseragent/|cyberstrikeai-webshell/"
+            regex_string = "scopeweaver|spa-api-recon|antifox-enrich/|hexstrike-http-framework/|hexstrike-browseragent/|cyberstrikeai-webshell/"
             field_to_match {
               single_header {
                 name = "user-agent"
@@ -423,7 +423,7 @@ resource "aws_wafv2_rule_group" "td_agentic_attack" {
       or_statement {
         statement {
           regex_match_statement {
-            regex_string = "zzz-nonexistent-xyz123|zzz_nonexistent_abc\\.txt|notexist-xyz|artex_write_probe|artx_persist_ok|artex_control_marker_zz9q|artex-probe-|code=aaaa&state=notvalidb64!!|hexstrikexsstest123|osprobe_"
+            regex_string = "zzz-nonexistent|zzz_nonexistent|notexist-xyz|artex_write_probe|artx_persist_ok|artex_control_marker_zz9q|artex-probe-|code=aaaa&state=notvalidb64!!|hexstrikexsstest123|osprobe_"
             field_to_match {
               uri_path {}
             }
@@ -439,7 +439,7 @@ resource "aws_wafv2_rule_group" "td_agentic_attack" {
         }
         statement {
           regex_match_statement {
-            regex_string = "zzz-nonexistent-xyz123|zzz_nonexistent_abc\\.txt|notexist-xyz|artex_write_probe|artx_persist_ok|artex_control_marker_zz9q|artex-probe-|code=aaaa&state=notvalidb64!!|hexstrikexsstest123|osprobe_"
+            regex_string = "zzz-nonexistent|zzz_nonexistent|notexist-xyz|artex_write_probe|artx_persist_ok|artex_control_marker_zz9q|artex-probe-|code=aaaa&state=notvalidb64!!|hexstrikexsstest123|osprobe_"
             field_to_match {
               query_string {}
             }
