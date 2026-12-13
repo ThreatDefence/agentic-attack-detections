@@ -6,7 +6,7 @@
 Needs Elasticsearch and Kibana 9.x (lab/lab.sh up elastic starts both) and the elastic user's password in
 ELASTIC_PASSWORD. The test:
 
-1. Installs the Azure, AWS and Microsoft 365 integrations' assets through Fleet (index templates and ingest pipelines;
+1. Installs the Azure, AWS, Microsoft 365, System and Auditd integrations' assets through Fleet (index templates and ingest pipelines;
    no agent), so the test records are parsed by the same pipelines as real data.
 2. Fills the decoy-assets lookup index with the test decoys, in the form `decoy.py export --elastic` writes.
 3. Sends the raw records of decoys/tests/siem_events.py into the integrations' data streams (namespace decoystest).
@@ -36,7 +36,8 @@ import siem_events as S  # noqa: E402
 import decoy  # noqa: E402
 
 DATASET = {"signin": "azure.signinlogs", "audit": "azure.auditlogs", "activity": "azure.activitylogs",
-           "resource": "azure.platformlogs", "cloudtrail": "aws.cloudtrail", "o365": "o365.audit"}
+           "resource": "azure.platformlogs", "cloudtrail": "aws.cloudtrail", "o365": "o365.audit",
+           "windows": "system.security", "linux": "auditd.log"}
 NAMESPACE = "decoystest"
 failures = []
 
@@ -76,7 +77,7 @@ def esql(es, query):
 
 
 def install_integrations(kb):
-    for pkg in ("azure", "aws", "o365"):
+    for pkg in ("azure", "aws", "o365", "system", "auditd"):
         res = kb.call("POST", f"/api/fleet/epm/packages/{pkg}", {"force": True})
         if "_error" in res:
             fail(f"installing the {pkg} integration: {res['_body'][:300]}")
@@ -105,7 +106,10 @@ def send(es, records):
         es.call("DELETE", f"/_data_stream/logs-{ds}-{NAMESPACE}")
     lines = []
     for src, r in records:
-        body = {"o365audit": r} if src == "o365" else {"message": json.dumps(r)}  # what each input hands its pipeline
+        # What each input hands its pipeline: the Windows event as the agent's winlog input parses it, the audit.log
+        # line, or the JSON record as a message.
+        body = {"o365audit": r} if src == "o365" else r if src == "windows" else \
+            {"message": S.auditd_line(r)} if src == "linux" else {"message": json.dumps(r)}
         lines.append(json.dumps({"create": {"_index": f"logs-{DATASET[src]}-{NAMESPACE}"}}))
         lines.append(json.dumps(body))
     res = es.call("POST", "/_bulk?refresh=true", raw=("\n".join(lines) + "\n").encode(), ctype="application/x-ndjson")

@@ -1,5 +1,5 @@
 {
-  "_about": "Where the ElastAlert decoy rules look in OpenSearch: index patterns, field names and rule options. These defaults read the records as the sources write them, one record per document with the field names unchanged: Entra ID, Azure resource and activity logs as diagnostic settings write them to an event hub, CloudTrail as in its S3 files and Microsoft 365 audit records as the Management Activity API returns them. If your pipeline renames fields or uses other indexes, copy this file, change it and pass it to `decoy.py export --elastalert DIR --elastalert-settings FILE`. Keys you leave out keep these values. It changes when you add or move a log source, never when a decoy is added.",
+  "_about": "Where the ElastAlert decoy rules look in OpenSearch: index patterns, field names and rule options. These defaults read the records as the sources write them, one record per document with the field names unchanged: Entra ID, Azure resource and activity logs as diagnostic settings write them to an event hub, CloudTrail as in its S3 files, Microsoft 365 audit records as the Management Activity API returns them, Windows Security events as Winlogbeat writes them, and Linux audit records as Auditbeat or the Filebeat auditd module writes them. If your pipeline renames fields or uses other indexes, copy this file, change it and pass it to `decoy.py export --elastalert DIR --elastalert-settings FILE`. Keys you leave out keep these values. It changes when you add or move a log source, never when a decoy is added.",
   "timestamp_field": "@timestamp",
   "keyword_suffix": ".keyword",
   "indexes": {
@@ -8,7 +8,9 @@
     "resource": "azure-*",
     "activity": "azure-*",
     "cloudtrail": "cloudtrail-*",
-    "o365": "o365-*"
+    "o365": "o365-*",
+    "windows": "winlogbeat-*",
+    "linux": "auditbeat-*,filebeat-*"
   },
   "fields": {
     "category": ["category"],
@@ -35,7 +37,12 @@
     "o365_user": ["UserId"],
     "o365_file": ["SourceFileName"],
     "o365_target_id": ["Target.ID"],
-    "o365_ip": ["ClientIP"]
+    "o365_ip": ["ClientIP"],
+    "win_event_id": ["winlog.event_id", "event.code"],
+    "win_object": ["winlog.event_data.ObjectName"],
+    "audit_key": ["tags", "auditd.log.key"],
+    "file_process": ["process.executable", "winlog.event_data.ProcessName"],
+    "file_host": ["host.name"]
   },
   "rule": {
     "realert": {"minutes": 15},

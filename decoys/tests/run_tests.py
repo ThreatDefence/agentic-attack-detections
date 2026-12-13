@@ -345,6 +345,52 @@ with tempfile.TemporaryDirectory() as tmp:
           len(lines) == 2 * len(wl) and all(a["index"]["_index"] == "decoy-assets" for a in lines[::2])
           and [list(d.values()) for d in lines[1::2]] == wl and len({a["index"]["_id"] for a in lines[::2]}) == len(wl))
 
+# Decoy files on hosts: every file has an auditd key, `place` records where each copy went and prints the audit rule
+# for it, a second place of the same path adds nothing, and the watchlist gets only rows it does not have yet.
+keys = [r for r in wl if r[1] == "decoy_file_audit_key"]
+check("every decoy file has its own short auditd key in the watchlist",
+      sorted(r[2] for r in keys) == sorted(f["decoy_id"] for f in pa["files"]) and len({r[0] for r in keys}) == len(keys)
+      and all(len(r[0]) <= 31 and r[0] == decoy.audit_key(f) for r in keys for f in pa["files"] if f["decoy_id"] == r[2]))
+with tempfile.TemporaryDirectory() as tmp:
+    state_file = Path(tmp) / "decoy-state.json"
+    state_file.write_text(json.dumps({"plan": pa, **sa, "subscription": "sub-1", "lists": True}), encoding="utf-8")
+    f0 = pa["files"][0]
+    run = lambda *a: subprocess.run([sys.executable, str(ROOT / "decoys" / "decoy.py"), "place", *a, "--state", str(state_file)],  # noqa: E731
+                                    cwd=tmp, env={"PATH": "/nonexistent"}, capture_output=True, text=True)
+    win, lin = r"C:\Users\dev\billing\.env", "/home/deploy/billing/.env"
+    r1 = run(f0["decoy_id"], win, lin)
+    st = json.loads(state_file.read_text(encoding="utf-8"))
+    rows = decoy.watchlist_rows(st["plan"], st)
+    check("place records each path and adds it to the decoy list as a path of that file",
+          r1.returncode == 0 and st["placed"][f0["decoy_id"]] == [win, lin]
+          and sorted(r[0] for r in rows if r[1] == "decoy_file_path" and r[2] == f0["decoy_id"]) == sorted([win.lower(), lin.lower()]), r1.stderr)
+    check("place prints the Windows read audit rule and the auditd watch with the file's key",
+          "FileSystemAuditRule" in r1.stdout and "'ReadData', 'Success'" in r1.stdout and "S-1-1-0" in r1.stdout
+          and f"auditctl -w {lin} -p r -k {decoy.audit_key(f0)}" in r1.stdout and decoy.AUDIT_RULES_FILE in r1.stdout, r1.stdout)
+    lookup = list(__import__("csv").reader((Path(tmp) / "decoy_assets.csv").open(encoding="utf-8")))
+    check("place rewrites the Splunk and Elastic lists of a set planted without a workspace",
+          [win.lower(), "decoy_file_path"] in [r[:2] for r in lookup] and (Path(tmp) / "decoy-assets.ndjson").exists())
+    r2 = run(f0["file_name"].upper() if sum(f["file_name"] == f0["file_name"] for f in pa["files"]) == 1 else f0["decoy_id"], lin.upper().lower())
+    st2 = json.loads(state_file.read_text(encoding="utf-8"))
+    check("placing the same path again adds nothing", r2.returncode == 0 and st2["placed"][f0["decoy_id"]] == [win, lin], r2.stderr)
+    r3, r4, r5 = run(f0["decoy_id"], "billing/.env"), run(f0["decoy_id"], "/home/deploy/my app/.env"), run("nothing-like-this", lin)
+    check("place refuses a relative path, a Linux path with a space, and a file that is not in the set",
+          r3.returncode and r4.returncode and r5.returncode and "file-" in r5.stderr)
+
+class FakeAz:
+    def __init__(self, have):
+        self.have, self.puts = have, []
+    def rest(self, method, url, body=None, fake=None, ok_missing=False, tolerate=None):
+        if method == "GET" and "watchlistItems" in url:
+            return {"value": [{"properties": {"itemsKeyValue": {"Key": k, "Kind": kind}}} for k, kind in self.have]}
+        if method == "GET":
+            return {"name": "DECOY_ASSETS"}
+        self.puts.append(body["properties"]["itemsKeyValue"]["Key"])
+        return {}
+fake = FakeAz([(r[0].upper(), r[1]) for r in wl[:3]])
+decoy.fill_watchlist(fake, "https://x", wl)
+check("filling a watchlist that exists adds only the rows it lacks", sorted(fake.puts) == sorted(r[0] for r in wl[3:]), str(fake.puts))
+
 # export --elastalert writes one ElastAlert rule per decoy and rule, with the decoy in its query and in every alert, and
 # a settings file changes the indexes and fields without touching the rules.
 import yaml  # noqa: E402
@@ -379,7 +425,7 @@ with tempfile.TemporaryDirectory() as tmp:
           json.dumps(next(iter(both.values()), {}))[:600])
     check("a rule that reads one log keeps one index and one query key",
           all(isinstance(rr["query_key"], str) and "," not in rr["index"].replace("azure-*,azure-*", "") for n, rr in rules.items()
-              if n not in both and "storage" not in n))
+              if n not in both and "storage" not in n and "file-read" not in n))
     (Path(tmp) / "rules" / "mine.yaml").write_text("name: someone else's rule\n")
     r2 = run("--elastalert-settings", str(mine))
     mine_rules = {p.name: yaml.safe_load(p.read_text(encoding="utf-8")) for p in (Path(tmp) / "rules").glob("decoys-*.yaml")}

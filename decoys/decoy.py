@@ -5,6 +5,7 @@
     python3 decoy.py plant -w <workspace> -g <rg>       # create it, fill the watchlist, deploy the Sentinel rules
     python3 decoy.py plant --event-hub <ns>/<hub>      # for Splunk, Elastic or OpenSearch: decoy logs to the hub they read
     python3 decoy.py plant                              # honey users, applications, documents and AWS keys need neither
+    python3 decoy.py place <file> <path on the host>    # record where a decoy file went; prints its audit rule
     python3 decoy.py remove -w <workspace> -g <rg>      # delete everything the plant step created
     python3 decoy.py export --splunk decoy_assets.csv --elastic decoy-assets.ndjson   # the same list for Splunk and Elastic
     python3 decoy.py export --elastalert rules/         # ElastAlert rules for OpenSearch, with the decoys filled in
@@ -20,6 +21,8 @@ What a set holds:
     decoy files       with --files 2: .env, AWS credentials, terraform.tfvars or appsettings.json files that hold the
                       honey application secret, the vault address and the AWS key, for you to leave on hosts and in
                       repositories. Give each file its own AWS key and the bite tells you which file leaked.
+                      `place` records where each copy went and prints the Windows or Linux audit rule for it, so
+                      a read or a copy of the file is an alert even when nothing inside it is ever used.
     decoy key vault   with --vaults 1: a Key Vault in a resource group of its own, holding made-up secrets, logged to
                       the workspace. The honey application can read it, so a stolen secret leads there. Any request to
                       the vault is an alert.
@@ -779,6 +782,12 @@ def watchlist_rows(plan, state):
             rows.append([made["id"].lower(), "azure_storage", st["decoy_id"], chain, st["account"], stamp, by])
     for d in plan["documents"]:
         rows.append([d["file_name"].lower(), "m365_document", d["decoy_id"], chain, d["file_name"], stamp, by])
+    placed = state.get("placed", {})
+    for f in plan.get("files", []):
+        # Linux: the audit rule's key names the file. Windows: the path of each copy that `place` recorded.
+        rows.append([audit_key(f), "decoy_file_audit_key", f["decoy_id"], chain, f["file_name"], stamp, by])
+        for path in placed.get(f["decoy_id"], []):
+            rows.append([path.lower(), "decoy_file_path", f["decoy_id"], chain, f["file_name"], stamp, by])
     return rows
 
 
@@ -794,10 +803,104 @@ def fill_watchlist(az, base, rows):
             "itemsSearchKey": "Key", "contentType": "text/csv", "numberOfLinesToSkip": 0, "rawContent": out.getvalue()}},
             fake={})
         return "created"
+    have, url = set(), f"{base}/watchlists/{WATCHLIST}/watchlistItems?api-version={API_SI}"
+    while url:  # the rows already there, so a second run adds only what is new
+        page = az.rest("GET", url, ok_missing=True, fake={"value": []}) or {}
+        for item in page.get("value", []):
+            kv = item.get("properties", {}).get("itemsKeyValue", {})
+            have.add((str(kv.get("Key", "")).lower(), kv.get("Kind")))
+        url = page.get("nextLink")
+    added = 0
     for row in rows:
+        if (row[0], row[1]) in have:
+            continue
         az.rest("PUT", f"{base}/watchlists/{WATCHLIST}/watchlistItems/{uuid.uuid4()}?api-version={API_SI}",
                 {"properties": {"itemsKeyValue": dict(zip(COLUMNS, row))}}, fake={})
-    return "updated"
+        added += 1
+    return f"updated ({added} new rows)"
+
+
+# ---------- decoy files on hosts ----------
+
+# The File System audit subcategory, by GUID so the command works in any Windows language.
+FILE_SYSTEM_AUDIT = "{0CCE921D-69AE-11D9-BED3-505054503030}"
+AUDIT_RULES_FILE = "/etc/audit/rules.d/50-credentials.rules"
+
+
+def audit_key(f):
+    """The auditd key for a decoy file: short (auditd allows 31 characters) and dull, as a credentials watch would be."""
+    return "cred-" + f["decoy_id"].split("-", 1)[1]
+
+
+def windows_path(path):
+    return bool(re.match(r"^[A-Za-z]:[\\/]|^\\\\", path))
+
+
+def audit_commands(f, path):
+    """(where, commands): what turns on read auditing for one placed copy of a decoy file."""
+    if windows_path(path):
+        quoted = path.replace("'", "''")
+        return "Windows, in PowerShell as an administrator", [
+            f'auditpol /set /subcategory:"{FILE_SYSTEM_AUDIT}" /success:enable',
+            f"$p = '{quoted}'; $a = Get-Acl -LiteralPath $p -Audit; "
+            "$a.AddAuditRule([System.Security.AccessControl.FileSystemAuditRule]::new("
+            "[System.Security.Principal.SecurityIdentifier]::new('S-1-1-0'), 'ReadData', 'Success')); "
+            "Set-Acl -LiteralPath $p -AclObject $a"]
+    rule = f"-w {path} -p r -k {audit_key(f)}"
+    return "Linux, as root", [f"auditctl {rule}", f"echo '{rule}' >> {AUDIT_RULES_FILE}"]
+
+
+def place(args):
+    """Record where a copy of a decoy file was left, add it to the decoy list, and print its audit rule."""
+    state_path = Path(args.state)
+    if not state_path.exists():
+        sys.exit(f"{state_path} not found: run `python3 decoy.py plant` first.")
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    plan = state["plan"]
+    files = plan.get("files", [])
+    if not files:
+        sys.exit("This set has no decoy files. Roll one with --files 1.")
+    want = args.file.lower()
+    found = [f for f in files if want in (f["decoy_id"].lower(), f["file_name"].lower())]
+    if len(found) != 1:
+        listed = ", ".join(f"{f['decoy_id']} ({f['file_name']})" for f in files)
+        sys.exit(f"{'More than one decoy file is' if found else 'No decoy file is'} called {args.file}. "
+                 f"Name one by its id: {listed}.")
+    f = found[0]
+    for path in args.paths:
+        if windows_path(path):
+            continue
+        if not path.startswith("/"):
+            sys.exit(f"{path}: give the full path on the host, such as /home/deploy/app/.env or C:\\inetpub\\app\\.env.")
+        if re.search(r"\s", path):
+            sys.exit(f"{path}: an auditd rules file cannot hold a path with a space in it. Pick another folder.")
+    placed = state.setdefault("placed", {}).setdefault(f["decoy_id"], [])
+    new = [p for p in dict.fromkeys(args.paths) if p.lower() not in {x.lower() for x in placed}]
+    placed.extend(new)
+    if not args.dry_run:
+        state_path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+        os.chmod(state_path, 0o600)
+    print(f"Decoy file {f['decoy_id']} ({f['file_name']}): {len(placed)} places recorded, {len(new)} new.")
+    rows = [r for r in watchlist_rows(plan, state) if r[2] == f["decoy_id"]]
+    if args.workspace:
+        az = Az(args.dry_run)
+        base = si_base(args.subscription or state.get("subscription"), args.resource_group, args.workspace)
+        print(f"  watchlist {WATCHLIST} {fill_watchlist(az, base, rows)}")
+    if state.get("lists") and not args.dry_run:
+        export(argparse.Namespace(state=str(state_path), splunk=str(state_path.parent / "decoy_assets.csv"),
+                                  elastic=str(state_path.parent / "decoy-assets.ndjson"), elastic_index=ELASTIC_INDEX,
+                                  _state=state))
+        print("  Load the new decoy_assets.csv into Splunk and decoy-assets.ndjson into Elastic, and run export --elastalert"
+              " again for OpenSearch.")
+    print("\nCopy the file there first, then turn on read auditing for it. Nothing legitimate opens it, so any read or")
+    print("copy is an alert: Windows Security event 4663 for a path recorded here, or an auditd record with the file's key.")
+    for path in placed:
+        where, commands = audit_commands(f, path)
+        print(f"\n  {path}  ({where})")
+        for c in commands:
+            print(f"    {c}")
+    print("\nLeave it where your own tools do not read it: an application that loads .env or appsettings files from that folder,")
+    print("a backup agent or a file scanner reads it too. Exclude such a process in the rule once you see it.")
 
 
 class Logs:
@@ -1106,6 +1209,65 @@ ELASTALERT = json.loads(r"""
     }
    ]
   },
+  "honey-file-read": {
+   "also": [
+    {
+     "decoys": [
+      {
+       "field": "win_object",
+       "kind": "decoy_file_path"
+      }
+     ],
+     "sources": [
+      "windows"
+     ],
+     "where": [
+      {
+       "is": [
+        "win_event_id",
+        "4663"
+       ]
+      },
+      {
+       "not": {
+        "contains": [
+         "file_process",
+         "\\msmpeng.exe",
+         "\\searchprotocolhost.exe",
+         "\\searchfilterhost.exe"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "decoys": [
+    {
+     "field": "audit_key",
+     "kind": "decoy_file_audit_key"
+    }
+   ],
+   "description": "A decoy file planted by decoys/decoy.py (a .env, AWS credentials, terraform.tfvars or appsettings.json file left on a host) was opened for reading. A copy reads the file too. Nothing legitimate uses these files, so a read means someone is going through the host for credentials, which is what an attacking agent does first. This fires even when nothing inside the file is ever used. On Windows it is Security event 4663 for a path that `decoy.py place` recorded, which needs the read audit rule that `place` prints; on Linux it is an auditd record carrying the file's own key from the same rule. Antivirus scanners (MsMpEng.exe, wdavdaemon) and the Windows search indexer are left out. Sysmon does not log file reads, so it cannot see this. The DecoyId names the file; Process and Account say what read it. Agentic attack detections by ThreatDefence (decoys): https://github.com/ThreatDefence/agentic-attack-detections/tree/main/decoys",
+   "name": "Decoy file read or copied on a host",
+   "query_key": "file_host",
+   "severity": "High",
+   "sources": [
+    "linux"
+   ],
+   "techniques": [
+    "T1552.001"
+   ],
+   "where": [
+    {
+     "not": {
+      "contains": [
+       "file_process",
+       "/wdavdaemon"
+      ]
+     }
+    }
+   ]
+  },
   "honey-key-vault-accessed": {
    "decoys": [
     {
@@ -1295,6 +1457,10 @@ ELASTALERT = json.loads(r"""
    "audit_actor_ip": [
     "properties.initiatedBy.user.ipAddress"
    ],
+   "audit_key": [
+    "tags",
+    "auditd.log.key"
+   ],
    "audit_target_id": [
     "properties.targetResources.id"
    ],
@@ -1326,6 +1492,13 @@ ELASTALERT = json.loads(r"""
    ],
    "category": [
     "category"
+   ],
+   "file_host": [
+    "host.name"
+   ],
+   "file_process": [
+    "process.executable",
+    "winlog.event_data.ProcessName"
    ],
    "keyvault_item": [
     "properties.id"
@@ -1368,15 +1541,24 @@ ELASTALERT = json.loads(r"""
    ],
    "sql_login": [
     "properties.server_principal_name"
+   ],
+   "win_event_id": [
+    "winlog.event_id",
+    "event.code"
+   ],
+   "win_object": [
+    "winlog.event_data.ObjectName"
    ]
   },
   "indexes": {
    "activity": "azure-*",
    "audit": "azure-*",
    "cloudtrail": "cloudtrail-*",
+   "linux": "auditbeat-*,filebeat-*",
    "o365": "o365-*",
    "resource": "azure-*",
-   "signin": "azure-*"
+   "signin": "azure-*",
+   "windows": "winlogbeat-*"
   },
   "keyword_suffix": ".keyword",
   "rule": {
@@ -1933,7 +2115,8 @@ Done. What is left for you:
   1. Upload any documents in {bait}/ to the SharePoint library or OneDrive folder where an intruder would look.
      Keep the file names: the rule matches them. Open each file once after uploading; that alert is your test.
      Leave each decoy file in {bait}/files/ where an agent would look: a project folder, a home directory, a
-     repository. The use of what is inside raises the alert; note where each one went.
+     repository. The use of what is inside raises the alert. Then run `python3 decoy.py place <file> <path>` for each
+     copy: it records where the file went and prints the audit rule that makes a read of it an alert too.
   2. Give the watchlist or lookup about 15 minutes before testing a sign-in.
   3. Keep {state_path} safe. It holds the bait credentials, and `remove` needs it.
 """ + ("""  4. Splunk: copy decoy_assets.csv into the TA-decoys app's lookups folder. Elastic: load decoy-assets.ndjson into the
@@ -2004,6 +2187,11 @@ def remove(args):
           f"{len(state.get('storage', {}))} decoy storage accounts, {len(state.get('sql', {}))} decoy SQL servers, "
           f"{len(state.get('canaries', {}))} canary secrets, "
           f"{len(state.get('aws_keys', {}))} honey AWS keys and {gone} watchlist rows.")
+    for decoy_id, paths in state.get("placed", {}).items():
+        f = next((x for x in plan.get("files", []) if x["decoy_id"] == decoy_id), None)
+        for path in paths:
+            print(f"Delete {path}" + ("" if windows_path(path) or not f else
+                                      f" and its audit rule (auditctl -W {path} -p r -k {audit_key(f)}, and its line in {AUDIT_RULES_FILE})"))
     print("Delete the uploaded documents and the decoy files you placed yourself. The decoy rules stay; they are silent with an empty watchlist.")
 
 
@@ -2062,6 +2250,14 @@ def main():
     e.add_argument("--elastalert", metavar="DIR", help="folder for ElastAlert rule files for OpenSearch, one per decoy and rule")
     e.add_argument("--elastalert-settings", metavar="JSON",
                    help="your index patterns and field names for the ElastAlert rules (see decoys/elastalert/settings.json)")
+    pl = sub.add_parser("place", help="record where a copy of a decoy file was left, and print its audit rule")
+    pl.add_argument("file", help="the decoy file's id or file name, as plant printed it")
+    pl.add_argument("paths", nargs="+", metavar="path", help="full path of the copy on the host (Windows or Linux)")
+    pl.add_argument("-w", "--workspace", help="Log Analytics workspace whose DECOY_ASSETS watchlist gets the path")
+    pl.add_argument("-g", "--resource-group", help="resource group of that workspace")
+    pl.add_argument("--subscription", help="subscription of the workspace (default: the one plant used)")
+    pl.add_argument("--state", default="decoy-state.json")
+    pl.add_argument("--dry-run", action="store_true", help="print what would run; change nothing")
     sub.add_parser("pools", help="print the built-in word pools as JSON")
     args = ap.parse_args()
 
@@ -2101,6 +2297,10 @@ def main():
         plant(args)
     elif args.cmd == "export":
         export(args)
+    elif args.cmd == "place":
+        if bool(args.workspace) != bool(args.resource_group):
+            sys.exit("Give -w and -g together.")
+        place(args)
     else:
         if bool(args.workspace) != bool(args.resource_group):
             sys.exit("Give -w and -g together.")
