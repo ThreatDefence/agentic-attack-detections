@@ -3,7 +3,7 @@
   "contentVersion": "1.0.0.0",
   "metadata": {
     "title": "Agentic attack detections for Microsoft Sentinel: everything",
-    "description": "82 analytics rules, 209 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
+    "description": "82 analytics rules, 210 hunting queries and the AGENTIC_IOCs watchlist. Built by tools/build_sentinel.py from https://github.com/ThreatDefence/agentic-attack-detections"
   },
   "parameters": {
     "workspace": {
@@ -3905,6 +3905,35 @@
           {
             "name": "source",
             "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/behaviors/sentinel/hunting/10-probes-for-ai-assistant-files-mcp-servers-and-model-endpoints.kql"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspace'), '/563426dd-2fc4-5a9a-a28b-736657518cd6')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "A web client that reads the answers like an AI agent (behaviors)",
+        "query": "// A web client that reads the answers like an AI agent\n// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections\n// ATT&CK: T1595.003 (Active Scanning: Wordlist Scanning), T1594 (Search Victim-Owned Websites), T1592 (Gather Victim Host Information)\n// Example hunt for Microsoft Sentinel. Test and baseline before alerting.\n// The web rules here match strings, and an agent can change every string. What it cannot change is that it reads each\n// answer, thinks, and then asks again. Three ways that shows in a web server log, none of which needs a user agent:\n//  1. API description burst. robots.txt, sitemap.xml, an OpenAPI or Swagger file and GraphQL from one client within\n//     five minutes, and not one page asset (script, style sheet, image, font). A browser that opens the site loads assets;\n//     a search engine reads robots.txt and the sitemap but not the API description. Three or more of these paths, at\n//     least one of them an API description or GraphQL.\n//  2. A link followed without a Referer. The client fetches a page and 2 to 60 seconds later asks for a path that page\n//     links to, with no Referer header. Browsers send the Referer on a followed link; agent HTTP tools, curl and the\n//     crawlers agents drive do not. Which paths a page links to is learned from your own visitors: a Referer of that page\n//     on requests for that path from other clients. Three or more such follows by one client.\n//  3. Bursts with thinking pauses. Within 15 minutes, five or more pauses of 2 to 60 seconds between bursts of requests,\n//     ten or more different paths, and fewer than one request in ten with a Referer. A person reading pages pauses too,\n//     but their browser sends a Referer with every asset and click; a script or wordlist tool does not pause.\n// The numbers come from the lab recordings of real framework runs (lab-owned targets, see lab/recordings): the ARTEX\n// recon run made 247 requests to 21 paths in 146 seconds in 32 bursts with 9 pauses of 2 to 60 seconds, the HexStrike run\n// 8 such pauses in 130 seconds, and neither sent a Referer on any request. The lab drove the frameworks with a scripted\n// stand-in for the model, so the pauses there are the frameworks' own tool time; a real model adds its own seconds per\n// step, which lengthens the pauses but keeps them inside 60 seconds.\n// Application Gateway logs have no Referer, so they count for the first signal only. Behind a CDN or a reverse proxy the\n// client address is the proxy's: use the forwarded address column of your logs.\nlet Window = 14d;\nlet AssetPattern = @\"(?i)\\.(js|mjs|css|png|jpe?g|gif|svg|ico|webp|woff2?|ttf|eot|map)$\";\nlet DiscoveryFiles = dynamic([\"/robots.txt\", \"/sitemap.xml\", \"/openapi.json\", \"/openapi.yaml\", \"/openapi.yml\", \"/swagger.json\", \"/swagger.yaml\",\n    \"/swagger/v1/swagger.json\", \"/v2/api-docs\", \"/v3/api-docs\", \"/api-docs\", \"/api/openapi.json\", \"/api/swagger.json\", \"/api/v1/openapi.json\",\n    \"/.well-known/openapi.json\", \"/graphql\", \"/graphiql\", \"/api/graphql\", \"/v1/graphql\"]);\nlet Requests = union isfuzzy=true\n    (W3CIISLog | where TimeGenerated > ago(Window)\n        | project TimeGenerated, Source = \"IIS\", Client = cIP, Site = coalesce(csHost, sSiteName), Path = csUriStem, Query = csUriQuery,\n            Status = tostring(scStatus), Referer = csReferer, UserAgent = csUserAgent, HasReferer = true),\n    (AppServiceHTTPLogs | where TimeGenerated > ago(Window)\n        | project TimeGenerated, Source = \"App Service\", Client = CIp, Site = CsHost, Path = CsUriStem, Query = CsUriQuery,\n            Status = tostring(ScStatus), Referer, UserAgent, HasReferer = true),\n    (AGWAccessLogs | where TimeGenerated > ago(Window)\n        | project TimeGenerated, Source = \"Application Gateway\", Client = ClientIp, Site = Host, Path = tostring(split(RequestUri, \"?\")[0]),\n            Query = RequestQuery, Status = tostring(HttpStatus), Referer = \"\", UserAgent, HasReferer = false)\n    | where isnotempty(Client)\n    // IIS writes \"-\" for an empty field\n    | extend Referer = iff(Referer == \"-\", \"\", Referer), Path = tolower(Path), IsAsset = Path matches regex AssetPattern;\nlet ApiDescriptionBurst = Requests\n    | summarize Discovery = make_set_if(Path, Path in (DiscoveryFiles) or (Path has \"graphql\" and Query has_any (\"__schema\", \"IntrospectionQuery\"))),\n        Assets = countif(IsAsset), Requests = count(), UserAgents = make_set(UserAgent, 5)\n        by Source, Client, Site, Window5m = bin(TimeGenerated, 5m)\n    | where array_length(Discovery) >= 3 and Assets == 0\n    | where Discovery has_any (\"openapi\", \"swagger\", \"api-docs\", \"graphql\", \"graphiql\")\n    | project Timestamp = Window5m, Source, Client, Site, Signal = \"API description burst with no page assets\",\n        Detail = strcat(strcat_array(Discovery, \", \"), \" in \", Requests, \" requests\"), UserAgents;\n// Which page links to which path, learned from the Referer your visitors send\nlet Links = Requests\n    | where HasReferer and isnotempty(Referer) and not(IsAsset)\n    // parse_url gives an empty path for a Referer of the site root\n    | extend FromPath = tolower(tostring(parse_url(Referer).Path)), RefererHost = tostring(parse_url(Referer).Host)\n    | where isnotempty(RefererHost)\n    | extend FromPath = iff(isempty(FromPath), \"/\", FromPath)\n    | where FromPath != Path\n    | distinct Site, FromPath, ToPath = Path;\nlet PagesRead = Requests\n    | where HasReferer and Status == \"200\" and not(IsAsset)\n    | project PageTime = TimeGenerated, Source, Client, Site, FromPath = Path;\nlet FollowsWithoutReferer = Requests\n    | where HasReferer and isempty(Referer) and not(IsAsset)\n    | project FollowTime = TimeGenerated, Client, Site, ToPath = Path, UserAgent;\nlet LinkFollowedWithoutReferer = PagesRead\n    | join kind=inner Links on Site, FromPath\n    | join kind=inner FollowsWithoutReferer on Client, Site, ToPath\n    | where FollowTime between ((PageTime + 2s) .. (PageTime + 60s))\n    | summarize Timestamp = min(PageTime), Follows = dcount(ToPath), Sample = make_set(strcat(FromPath, \" -> \", ToPath), 5),\n        UserAgents = make_set(UserAgent, 5) by Source, Client, Site\n    | where Follows >= 3\n    | project Timestamp, Source, Client, Site, Signal = \"Links followed 2 to 60 seconds after the page, with no Referer\",\n        Detail = strcat(Follows, \" paths: \", strcat_array(Sample, \", \")), UserAgents;\nlet ThinkingPauses = Requests\n    | where HasReferer\n    | sort by Client asc, Site asc, TimeGenerated asc\n    | extend GapSeconds = iff(prev(Client) == Client and prev(Site) == Site, datetime_diff(\"millisecond\", TimeGenerated, prev(TimeGenerated)) / 1000.0, real(null))\n    | summarize Requests = count(), Paths = dcount(Path), Pauses = countif(GapSeconds >= 2 and GapSeconds <= 60),\n        WithReferer = countif(isnotempty(Referer)), Assets = countif(IsAsset), UserAgents = make_set(UserAgent, 5)\n        by Source, Client, Site, Window15m = bin(TimeGenerated, 15m)\n    | where Pauses >= 5 and Paths >= 10 and WithReferer * 10 < Requests\n    | project Timestamp = Window15m, Source, Client, Site, Signal = \"Bursts of requests with thinking pauses and no Referer\",\n        Detail = strcat(Requests, \" requests to \", Paths, \" paths with \", Pauses, \" pauses of 2 to 60 s, \", WithReferer, \" with a Referer, \", Assets, \" assets\"),\n        UserAgents;\nunion ApiDescriptionBurst, LinkFollowedWithoutReferer, ThinkingPauses\n| summarize FirstSeen = min(Timestamp), Signals = make_set(Signal), Details = make_list(Detail, 10), UserAgents = make_set(UserAgents, 10)\n    by Source, Client, Site\n| extend SignalCount = array_length(Signals)\n| order by SignalCount desc, FirstSeen desc",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Example hunt for Microsoft Sentinel. Test and baseline before alerting. The web rules here match strings, and an agent can change every string. What it cannot change is that it reads each answer, thinks, and then asks again. Three ways that shows…"
+          },
+          {
+            "name": "tactics",
+            "value": "Reconnaissance"
+          },
+          {
+            "name": "techniques",
+            "value": "T1592,T1594,T1595"
+          },
+          {
+            "name": "source",
+            "value": "https://github.com/ThreatDefence/agentic-attack-detections/blob/main/behaviors/sentinel/hunting/13-a-web-client-that-reads-the-answers-like-an-ai-agent.kql"
           }
         ]
       }
@@ -9617,7 +9646,7 @@
     },
     "huntingQueries": {
       "type": "int",
-      "value": 209
+      "value": 210
     },
     "watchlistAlias": {
       "type": "string",

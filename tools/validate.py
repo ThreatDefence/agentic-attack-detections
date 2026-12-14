@@ -101,7 +101,7 @@ def check_elastic():
         ids.append(d["rule"]["rule_id"])
     if len(ids) != len(set(ids)):
         err("duplicate Elastic rule_id")
-    for p in sorted(ROOT.glob("frameworks/*/elastic/esql/*.esql")):
+    for p in sorted([*ROOT.glob("frameworks/*/elastic/esql/*.esql"), *ROOT.glob("behaviors/elastic/esql/*.esql")]):
         body = [l for l in p.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("//")]
         if not body or not body[0].upper().startswith("FROM"):
             err(f"{p.name}: ES|QL must start with FROM")

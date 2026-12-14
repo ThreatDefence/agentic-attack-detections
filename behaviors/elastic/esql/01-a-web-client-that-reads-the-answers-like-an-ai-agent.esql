@@ -1,0 +1,40 @@
+// A web client that reads the answers like an AI agent
+// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1595.003 (Active Scanning: Wordlist Scanning), T1594 (Search Victim-Owned Websites), T1592 (Gather Victim Host Information)
+// ES|QL hunt using ECS fields. Change the index pattern to match your web server data streams and baseline before alerting.
+// The same hunt as AI agent hunt 13 for Microsoft Sentinel (behaviors/sentinel/hunting), per client and site in 15 minutes:
+//  - API description burst: three or more of robots.txt, sitemap.xml, OpenAPI or Swagger files and GraphQL, at least one
+//    of them an API description or GraphQL, and not one page asset (script, style sheet, image, font).
+//  - Bursts with thinking pauses: ten or more different paths, requests packed into six or more separate seconds that
+//    fill at most half of the time between the first request and the last, and fewer than one request in ten with a
+//    Referer. ES|QL has no function for the gap to the previous row, so the share of idle seconds stands in for the
+//    count of pauses that the Sentinel and Splunk versions use. In the lab recordings the ARTEX recon run sent requests
+//    in 72 of 146 seconds and HexStrike in 32 of 130, with no Referer on any request.
+// The third signal of the Sentinel and Splunk versions, a link followed seconds after the page with no Referer, needs
+// the requests joined to themselves, which ES|QL cannot do in one query.
+// Behind a CDN or a reverse proxy source.ip is the proxy's: use the forwarded address field of your logs.
+FROM logs-*
+| WHERE @timestamp > NOW() - 14 days AND source.ip IS NOT NULL AND url.path IS NOT NULL
+| EVAL path = TO_LOWER(url.path),
+    site = COALESCE(url.domain, host.name),
+    window = DATE_TRUNC(15 minutes, @timestamp),
+    second = DATE_TRUNC(1 second, @timestamp),
+    is_asset = CASE(path RLIKE ".*\\.(js|mjs|css|png|jpe?g|gif|svg|ico|webp|woff2?|ttf|eot|map)", 1, 0),
+    is_api = CASE(path RLIKE ".*(openapi|swagger|api-docs|graphql|graphiql).*", 1, 0),
+    discovery = CASE(path IN ("/robots.txt", "/sitemap.xml", "/openapi.json", "/openapi.yaml", "/openapi.yml", "/swagger.json", "/swagger.yaml",
+        "/swagger/v1/swagger.json", "/v2/api-docs", "/v3/api-docs", "/api-docs", "/api/openapi.json", "/api/swagger.json", "/api/v1/openapi.json",
+        "/.well-known/openapi.json", "/graphql", "/graphiql", "/api/graphql", "/v1/graphql"), path, null),
+    api_description = CASE(discovery IS NOT NULL AND is_api == 1, 1, 0),
+    with_referer = CASE(http.request.referrer IS NOT NULL AND http.request.referrer != "" AND http.request.referrer != "-", 1, 0)
+| STATS requests = COUNT(*), paths = COUNT_DISTINCT(path), active_seconds = COUNT_DISTINCT(second),
+    first_seen = MIN(@timestamp), last_seen = MAX(@timestamp), assets = SUM(is_asset), referers = SUM(with_referer),
+    discovery_files = COUNT_DISTINCT(discovery), discovery_list = VALUES(discovery), api_descriptions = SUM(api_description),
+    user_agents = VALUES(user_agent.original)
+    BY source.ip, site, window
+| EVAL span_seconds = DATE_DIFF("second", first_seen, last_seen),
+    api_description_burst = discovery_files >= 3 AND api_descriptions >= 1 AND assets == 0,
+    thinking_pauses = paths >= 10 AND active_seconds >= 6 AND active_seconds * 2 <= span_seconds AND referers * 10 < requests
+| WHERE api_description_burst OR thinking_pauses
+| KEEP window, source.ip, site, api_description_burst, thinking_pauses, requests, paths, active_seconds, span_seconds, referers, assets,
+    discovery_list, user_agents, first_seen, last_seen
+| SORT window DESC
