@@ -1,0 +1,3 @@
+# Azure OpenAI or AI Services Keys Listed by an Application Identity
+# Sigma id 249942bb-5d7e-54d5-954d-b037e70fecc4, pipeline splunk_windows
+operationName="MICROSOFT.COGNITIVESERVICES/ACCOUNTS/LISTKEYS/ACTION" identity.claims.idtyp="app" NOT resultType="Start"

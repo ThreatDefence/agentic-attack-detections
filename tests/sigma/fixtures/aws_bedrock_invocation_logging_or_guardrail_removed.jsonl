@@ -1,0 +1,3 @@
+{"name": "invocation logging deleted", "expected": true, "event": {"eventSource": "bedrock.amazonaws.com", "eventName": "DeleteModelInvocationLoggingConfiguration", "userIdentity.type": "IAMUser"}}
+{"name": "guardrail deleted", "expected": true, "event": {"eventSource": "bedrock.amazonaws.com", "eventName": "DeleteGuardrail", "userIdentity.type": "AssumedRole"}}
+{"name": "invocation logging configured", "expected": false, "event": {"eventSource": "bedrock.amazonaws.com", "eventName": "PutModelInvocationLoggingConfiguration", "userIdentity.type": "AssumedRole"}}

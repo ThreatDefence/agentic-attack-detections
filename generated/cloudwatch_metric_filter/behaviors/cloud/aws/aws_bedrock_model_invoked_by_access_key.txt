@@ -1,0 +1,5 @@
+# Bedrock Model Invoked With an IAM User Key
+# Sigma id b9806961-b787-5aca-a2cb-40de0afb2c94, pipeline cloudtrail
+# Log: CloudTrail (the log group the trail delivers to)
+# Case sensitive, as every metric filter is.
+{ $.eventSource = "bedrock.amazonaws.com" && ($.eventName = "InvokeModel" || $.eventName = "InvokeModelWithResponseStream" || $.eventName = "Converse" || $.eventName = "ConverseStream") && $.userIdentity.type = "IAMUser" }

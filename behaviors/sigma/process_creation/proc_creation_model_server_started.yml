@@ -1,0 +1,43 @@
+title: Local Model Server Started
+id: fa6ac383-443b-5da4-8c00-a64e8d831338
+status: experimental
+description: |
+    Detects a local large language model server starting: Ollama, the llama.cpp server, vLLM or text-generation-inference.
+    An attacker who wants a model nobody logs runs one on a server they control inside the network, and exploit_agent
+    ran with local as well as hosted models. On a web, database or domain server this has no business reason. Scope
+    the rule to servers, or allow the hosts where your teams run models on purpose.
+references:
+    - https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold
+    - https://github.com/ollama/ollama
+    - https://github.com/ggml-org/llama.cpp
+author: ThreatDefence
+date: 2026-12-14
+tags:
+    - attack.impact
+    - attack.t1496
+    - attack.resource-development
+    - attack.t1588.007
+logsource:
+    category: process_creation
+detection:
+    selection_ollama:
+        Image|endswith:
+            - '/ollama'
+            - '\ollama.exe'
+        CommandLine|contains: ' serve'
+    selection_llamacpp:
+        Image|endswith:
+            - '/llama-server'
+            - '\llama-server.exe'
+            - '/llamafile'
+    selection_python_servers:
+        CommandLine|contains:
+            - 'vllm.entrypoints'
+            - 'vllm serve '
+            - 'llama_cpp.server'
+            - 'text-generation-launcher'
+    condition: 1 of selection_*
+falsepositives:
+    - Workstations and GPU hosts where teams run models on purpose
+    - The Ollama desktop app on a developer machine
+level: medium

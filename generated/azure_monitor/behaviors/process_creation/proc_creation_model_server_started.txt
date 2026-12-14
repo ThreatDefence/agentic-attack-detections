@@ -1,0 +1,4 @@
+# Local Model Server Started
+# Sigma id fa6ac383-443b-5da4-8c00-a64e8d831338, pipeline azure_monitor
+SecurityEvent
+| where ((NewProcessName endswith "/ollama" or NewProcessName endswith "\\ollama.exe") and CommandLine contains " serve") or (NewProcessName endswith "/llama-server" or NewProcessName endswith "\\llama-server.exe" or NewProcessName endswith "/llamafile") or (CommandLine contains "vllm.entrypoints" or CommandLine contains "vllm serve " or CommandLine contains "llama_cpp.server" or CommandLine contains "text-generation-launcher")

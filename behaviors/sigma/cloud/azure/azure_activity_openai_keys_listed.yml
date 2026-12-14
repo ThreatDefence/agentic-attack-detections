@@ -1,0 +1,27 @@
+title: Azure OpenAI or AI Services Keys Listed by an Application Identity
+id: 249942bb-5d7e-54d5-954d-b037e70fecc4
+status: experimental
+description: |
+    Detects listKeys on an Azure OpenAI, AI Services or Cognitive Services account by an app-only token. The key lets
+    anyone call the account's model deployments from anywhere, with no sign-in that Entra ID records. A stolen service
+    principal that lists these keys gets model access that outlives the rotation of its own secret.
+references:
+    - https://www.zscaler.com/blogs/cybersecurity-best-practices/azure-openai-abuse
+author: ThreatDefence
+date: 2026-12-14
+tags:
+    - attack.credential-access
+    - attack.t1552
+logsource:
+    product: azure
+    service: activitylogs
+detection:
+    selection:
+        operationName: 'MICROSOFT.COGNITIVESERVICES/ACCOUNTS/LISTKEYS/ACTION'
+        identity.claims.idtyp: 'app'
+    filter_start:
+        resultType: 'Start'
+    condition: selection and not filter_start
+falsepositives:
+    - Deployment pipelines that read the key to configure an application. Allow them by application id and address together
+level: medium

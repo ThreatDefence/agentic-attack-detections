@@ -1,0 +1,4 @@
+{"name": "models listed with an IAM user key", "expected": true, "event": {"eventSource": "bedrock.amazonaws.com", "eventName": "ListFoundationModels", "userIdentity.type": "IAMUser"}}
+{"name": "invocation logging settings read with an IAM user key", "expected": true, "event": {"eventSource": "bedrock.amazonaws.com", "eventName": "GetModelInvocationLoggingConfiguration", "userIdentity.type": "IAMUser"}}
+{"name": "models listed by an SSO user's role session", "expected": false, "event": {"eventSource": "bedrock.amazonaws.com", "eventName": "ListFoundationModels", "userIdentity.type": "AssumedRole"}}
+{"name": "model invoked with an IAM user key", "expected": false, "event": {"eventSource": "bedrock.amazonaws.com", "eventName": "InvokeModel", "userIdentity.type": "IAMUser"}}

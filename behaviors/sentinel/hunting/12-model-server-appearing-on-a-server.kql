@@ -1,0 +1,49 @@
+// A model server appearing on a server
+// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1588.007 (Obtain Capabilities: Artificial Intelligence), T1496 (Resource Hijacking), T1105 (Ingress Tool Transfer)
+// Example hunt for Microsoft Defender XDR or Microsoft Sentinel. Test and baseline before alerting.
+// Reported by: Google Threat Intelligence (https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold).
+// An attacker who does not want their prompts logged by a cloud provider runs a model themselves, and a server they
+// already control inside your network is a free place to do it. Three things show it on a host:
+//  - a model server process: Ollama (ollama serve), the llama.cpp server or llamafile, vLLM, llama-cpp-python's
+//    server or text-generation-inference;
+//  - model weights written: a .gguf file or a blob in Ollama's model store, or any file of 1 GB or more with a model
+//    weight extension (.gguf, .safetensors, .bin, .pt, .onnx);
+//  - something listening on Ollama's port, 11434.
+// GPU hosts and developer machines run these on purpose. List them in ModelHosts. On a web, database or domain server
+// any row is worth a look, and a model server started by a web or database service account is worth more.
+
+let Window = 14d;
+let ModelHosts = dynamic([]);
+let MinWeightBytes = 1073741824;
+let WeightExtensions = dynamic([".gguf", ".safetensors", ".bin", ".pt", ".onnx"]);
+union isfuzzy=true
+    (DeviceProcessEvents
+        | where Timestamp > ago(Window)
+        | where (FileName in~ ("ollama", "ollama.exe") and ProcessCommandLine has " serve")
+            or FileName in~ ("llama-server", "llama-server.exe", "llamafile")
+            or ProcessCommandLine has_any ("vllm.entrypoints", "vllm serve ", "llama_cpp.server", "text-generation-launcher")
+        | summarize Timestamp = min(Timestamp), Commands = make_set(ProcessCommandLine, 5), Accounts = make_set(AccountName, 5),
+            Parents = make_set(InitiatingProcessFileName, 5) by DeviceName
+        | project Timestamp, DeviceName, Signal = "Model server process",
+            Detail = strcat(strcat_array(Commands, " | "), " (by ", strcat_array(Accounts, ", "), ", parent ", strcat_array(Parents, ", "), ")")),
+    (DeviceFileEvents
+        | where Timestamp > ago(Window)
+        | where ActionType in ("FileCreated", "FileModified", "FileRenamed")
+        | extend Lower = tolower(FolderPath)
+        | where Lower endswith ".gguf" or Lower has @"/.ollama/models/blobs/" or Lower has @"\.ollama\models\blobs\"
+            or (FileSize >= MinWeightBytes and (Lower has_any (WeightExtensions) or FileName has_any (WeightExtensions)))
+        | summarize Timestamp = min(Timestamp), Files = dcount(FolderPath), Bytes = sum(FileSize), Sample = make_set(FolderPath, 5),
+            Writers = make_set(InitiatingProcessFileName, 5) by DeviceName
+        | project Timestamp, DeviceName, Signal = "Model weights written",
+            Detail = strcat(Files, " files, ", format_bytes(Bytes, 1), " by ", strcat_array(Writers, ", "), ": ", strcat_array(Sample, ", "))),
+    (DeviceNetworkEvents
+        | where Timestamp > ago(Window)
+        | where ActionType == "ListeningConnectionCreated" and LocalPort == 11434
+        | summarize Timestamp = min(Timestamp), Processes = make_set(InitiatingProcessFileName, 5), Addresses = make_set(LocalIP, 5) by DeviceName
+        | project Timestamp, DeviceName, Signal = "Listening on the Ollama port 11434",
+            Detail = strcat(strcat_array(Processes, ", "), " on ", strcat_array(Addresses, ", ")))
+| where not(DeviceName in~ (ModelHosts))
+| summarize FirstSeen = min(Timestamp), Signals = make_set(Signal), Details = make_list(Detail, 10) by DeviceName
+| extend SignalCount = array_length(Signals)
+| order by SignalCount desc, FirstSeen desc

@@ -1,0 +1,3 @@
+# Model Weights Written to Disk
+# Sigma id 2f0f2012-2f60-58e0-a41a-3ab0b13ef416, pipeline splunk_windows
+TargetFilename="*.gguf" OR TargetFilename IN ("*/.ollama/models/blobs/sha256-*", "*/usr/share/ollama/.ollama/models/blobs/*", "*\\.ollama\\models\\blobs\\sha256-*")

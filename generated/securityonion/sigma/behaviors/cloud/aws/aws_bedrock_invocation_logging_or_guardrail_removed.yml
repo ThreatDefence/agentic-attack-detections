@@ -1,0 +1,27 @@
+title: Bedrock Invocation Logging or a Guardrail Removed
+id: 5bb40737-df01-5d9a-a0e5-93661af8260a
+status: experimental
+description: |
+    Detects the model invocation logging configuration or a guardrail being deleted. Invocation logging is the only
+    record of the prompts and answers. Sysdig saw LLMjacking operators delete it with stolen keys so the account owner
+    could not see what the models were used for.
+references:
+    - https://www.sysdig.com/blog/growing-dangers-of-llmjacking
+author: ThreatDefence
+date: 2026-12-14
+tags:
+    - attack.defense-evasion
+    - attack.t1685.002
+logsource:
+    product: aws
+    service: cloudtrail
+detection:
+    selection:
+        eventSource: 'bedrock.amazonaws.com'
+        eventName:
+            - 'DeleteModelInvocationLoggingConfiguration'
+            - 'DeleteGuardrail'
+    condition: selection
+falsepositives:
+    - Platform teams tearing down a test account or moving logging to another destination
+level: high

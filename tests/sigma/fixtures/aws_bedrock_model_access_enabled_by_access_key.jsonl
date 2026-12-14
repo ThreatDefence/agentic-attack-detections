@@ -1,0 +1,3 @@
+{"name": "model entitlement granted with an IAM user key", "expected": true, "event": {"eventSource": "bedrock.amazonaws.com", "eventName": "PutFoundationModelEntitlement", "userIdentity.type": "IAMUser"}}
+{"name": "use case submitted from instance role credentials", "expected": true, "event": {"eventSource": "bedrock.amazonaws.com", "eventName": "PutUseCaseForModelAccess", "userIdentity.type": "AssumedRole", "userIdentity.principalId": "AROAEXAMPLEROLEID:i-0abc1234def567890"}}
+{"name": "model access enabled by an administrator's SSO session", "expected": false, "event": {"eventSource": "bedrock.amazonaws.com", "eventName": "PutFoundationModelEntitlement", "userIdentity.type": "AssumedRole", "userIdentity.principalId": "AROAEXAMPLEROLEID:admin@example.com"}}

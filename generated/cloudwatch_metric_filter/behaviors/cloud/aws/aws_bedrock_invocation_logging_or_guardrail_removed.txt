@@ -1,0 +1,5 @@
+# Bedrock Invocation Logging or a Guardrail Removed
+# Sigma id 5bb40737-df01-5d9a-a0e5-93661af8260a, pipeline cloudtrail
+# Log: CloudTrail (the log group the trail delivers to)
+# Case sensitive, as every metric filter is.
+{ $.eventSource = "bedrock.amazonaws.com" && ($.eventName = "DeleteModelInvocationLoggingConfiguration" || $.eventName = "DeleteGuardrail") }

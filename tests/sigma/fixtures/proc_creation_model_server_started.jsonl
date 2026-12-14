@@ -1,0 +1,5 @@
+{"name": "ollama serve on Linux", "expected": true, "event": {"Image": "/usr/local/bin/ollama", "CommandLine": "/usr/local/bin/ollama serve", "ParentImage": "/bin/bash"}}
+{"name": "llama.cpp server on Windows", "expected": true, "event": {"Image": "C:\\Users\\Public\\llama\\llama-server.exe", "CommandLine": "llama-server.exe -m model.gguf --port 8081"}}
+{"name": "vLLM OpenAI-compatible server", "expected": true, "event": {"Image": "/usr/bin/python3", "CommandLine": "python3 -m vllm.entrypoints.openai.api_server --model /models/qwen"}}
+{"name": "ollama client listing models", "expected": false, "event": {"Image": "/usr/local/bin/ollama", "CommandLine": "ollama list"}}
+{"name": "pip installing vllm", "expected": false, "event": {"Image": "/usr/bin/python3", "CommandLine": "python3 -m pip install vllm"}}

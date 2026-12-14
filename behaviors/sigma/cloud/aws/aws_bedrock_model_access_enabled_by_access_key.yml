@@ -1,0 +1,34 @@
+title: Bedrock Model Access Enabled With an IAM User Key
+id: f4544892-20c7-533b-94a6-82b607c05b9b
+status: experimental
+description: |
+    Detects PutUseCaseForModelAccess and PutFoundationModelEntitlement made with an IAM user key or an instance role
+    session. They turn on models the account had not enabled. Sysdig saw LLMjacking operators enable models this way
+    in accounts whose owners never used Bedrock. Model access is normally enabled once, by an administrator in the
+    console.
+references:
+    - https://www.sysdig.com/blog/growing-dangers-of-llmjacking
+author: ThreatDefence
+date: 2026-12-14
+tags:
+    - attack.persistence
+    - attack.t1098
+    - attack.impact
+    - attack.t1496.004
+logsource:
+    product: aws
+    service: cloudtrail
+detection:
+    selection:
+        eventSource: 'bedrock.amazonaws.com'
+        eventName:
+            - 'PutUseCaseForModelAccess'
+            - 'PutFoundationModelEntitlement'
+    caller_access_key:
+        userIdentity.type: 'IAMUser'
+    caller_instance_role:
+        userIdentity.principalId|re: ':i-[0-9a-f]{8,17}$'
+    condition: selection and 1 of caller_*
+falsepositives:
+    - Infrastructure-as-code that enables models with a deployment user key
+level: high

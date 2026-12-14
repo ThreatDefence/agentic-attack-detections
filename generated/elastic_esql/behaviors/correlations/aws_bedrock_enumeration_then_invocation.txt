@@ -1,0 +1,6 @@
+# Bedrock Models Listed Then Invoked by One IAM User Key
+# Sigma id 672f766f-401c-564b-a3ad-8b8cd94398bb, pipeline ecs
+from * metadata _id, _index, _version | where (event.provider=="bedrock.amazonaws.com" and (event.action in ("ListFoundationModels", "GetFoundationModelAvailability", "ListInferenceProfiles", "GetModelInvocationLoggingConfiguration")) and aws.cloudtrail.user_identity.type=="IAMUser") or (event.provider=="bedrock.amazonaws.com" and (event.action in ("InvokeModel", "InvokeModelWithResponseStream", "Converse", "ConverseStream")) and aws.cloudtrail.user_identity.type=="IAMUser")
+| eval event_type=case(event.provider=="bedrock.amazonaws.com" and (event.action in ("ListFoundationModels", "GetFoundationModelAvailability", "ListInferenceProfiles", "GetModelInvocationLoggingConfiguration")) and aws.cloudtrail.user_identity.type=="IAMUser", "99d6e1ce-2a70-5757-8242-732755975514", event.provider=="bedrock.amazonaws.com" and (event.action in ("InvokeModel", "InvokeModelWithResponseStream", "Converse", "ConverseStream")) and aws.cloudtrail.user_identity.type=="IAMUser", "b9806961-b787-5aca-a2cb-40de0afb2c94")
+| eval timebucket=date_trunc(15minutes, @timestamp) | stats event_type_count=count_distinct(event_type) by timebucket, aws.cloudtrail.user_identity.arn
+| where event_type_count >= 2

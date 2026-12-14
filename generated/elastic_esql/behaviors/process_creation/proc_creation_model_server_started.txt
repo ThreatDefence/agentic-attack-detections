@@ -1,0 +1,3 @@
+# Local Model Server Started
+# Sigma id fa6ac383-443b-5da4-8c00-a64e8d831338, pipeline ecs
+from * metadata _id, _index, _version | where (ends_with(process.executable, "/ollama") or ends_with(process.executable, "\\ollama.exe")) and process.command_line like "* serve*" or ends_with(process.executable, "/llama-server") or ends_with(process.executable, "\\llama-server.exe") or ends_with(process.executable, "/llamafile") or process.command_line like "*vllm.entrypoints*" or process.command_line like "*vllm serve *" or process.command_line like "*llama_cpp.server*" or process.command_line like "*text-generation-launcher*"
