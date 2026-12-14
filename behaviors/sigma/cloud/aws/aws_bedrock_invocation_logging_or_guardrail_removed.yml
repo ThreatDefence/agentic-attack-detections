@@ -10,7 +10,7 @@ references:
 author: ThreatDefence
 date: 2026-12-14
 tags:
-    - attack.defense-evasion
+    - attack.defense-impairment
     - attack.t1685.002
 logsource:
     product: aws
