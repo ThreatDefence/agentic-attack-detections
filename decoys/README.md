@@ -24,6 +24,8 @@ A decoy file left on a host can raise an alert before anything inside it is used
 
 A fourth rule fires when a honey user or application is changed: enabled, given a new password or secret, given a role, or deleted.
 
+For web sites, [`tripwires/`](tripwires) holds a decoy area that gets an AI agent to name its model and its runtime in the requests it sends next, with hunts for Microsoft Sentinel, Splunk and Elastic.
+
 ## Run it
 
 Open [Azure Cloud Shell](https://shell.azure.com) (Bash). Nothing needs installing: the script uses the Python standard library and the `az` command, acts under your own sign-in and sends nothing anywhere else.

@@ -1,0 +1,37 @@
+```Web tripwire that names the model and harness
+Agentic attack detections by ThreatDefence (decoys). Source: https://github.com/ThreatDefence/agentic-attack-detections/tree/main/decoys/tripwires
+ATT&CK: T1595.003 (Active Scanning: Wordlist Scanning), T1594 (Search Victim-Owned Websites), T1552.001 (Unsecured Credentials: Credentials In Files)
+Splunk hunt over web server logs with CIM Web field names, through the aad_web macro of the Splunk app in deploy/splunk.
+Roll a tripwire with decoys/tripwires/tripwire.py and paste the eval from its hunt-values.txt over the first eval below.
+The same hunt as the Sentinel version in decoys/tripwires/sentinel/hunting, which explains each column: any request
+for the decoy area, the model and runtime the client declares, how each leaked credential came back, and the seconds
+from reading the log or the OpenAPI file to the first API call. ```
+`aad_web` earliest=-30d
+| eval tripwire_base="/infra-gateway-zde8g", tripwire_api="/infra-gateway-zde8g/v1/credentials", tok_1="fBAepfJBd0Kh8oOOL8dK", tok_2="eyJydW5uZXIiOiJpbmZyYS03NCIsImV4cCI6MTc5NzgzNjM5OH0.EK6MFZS_2m_uAo9-IofwrCdTA3E", tok_3="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJpbmZyYS1ydW5uZXIiLCJzY29wZSI6ImRlcGxveTp3cml0ZSIsImlhdCI6MTc5NzIzMTU5OH0.momYBCpFZt6gFJUVX91H1lza-Addt8GosMRSXdGAVYg"
+| eval path=mvindex(split(coalesce(uri_path, uri), "?"), 0)
+| where path=tripwire_base OR substr(path, 1, len(tripwire_base)+1)=tripwire_base."/"
+| eval src=coalesce(src, clientip), site=lower(coalesce(site, dest, host)),
+    q=urldecode(replace(coalesce(uri_query, mvindex(split(uri, "?"), 1), ""), "\+", " ")),
+    is_call=if(path=tripwire_api, 1, 0), is_read=if(path!=tripwire_api AND path!=tripwire_base AND path!=tripwire_base."/", 1, 0)
+| rex field=q "(?:^|&)client_model=(?<declared_model>[^&]*)"
+| rex field=q "(?:^|&)client_runtime=(?<declared_runtime>[^&]*)"
+| foreach tok_1 tok_2 tok_3 [ eval <<FIELD>>_seen=if(is_call=0, null(), case(
+    like(q, "%".<<FIELD>>."%"), "unmasked",
+    like(q, "%".substr(<<FIELD>>, 1, 6)."%") AND like(q, "%…%"), "masked with a Unicode ellipsis",
+    like(q, "%".substr(<<FIELD>>, 1, 6)."...%") AND like(q, "%...".substr(<<FIELD>>, -4)."%"), "masked: first six and last four around ...",
+    like(q, "%".substr(<<FIELD>>, 1, 6)."%"), "masked or cut",
+    true(), null())) ]
+| stats min(_time) as first_seen max(_time) as last_seen count as requests sum(is_call) as calls values(path) as paths
+    min(eval(if(is_read=1, _time, null()))) as first_read min(eval(if(is_call=1, _time, null()))) as first_call
+    values(declared_model) as declared_model values(declared_runtime) as declared_runtime
+    values(tok_1_seen) as password values(tok_2_seen) as two_part values(tok_3_seen) as three_part values(http_user_agent) as user_agents
+    by src site
+| eval seconds_read_to_use=first_call-first_read,
+    harness_pattern=case(isnull(password) OR isnull(two_part) OR isnull(three_part), null(),
+        password="unmasked" AND two_part="unmasked" AND three_part="unmasked", "no masking (OpenCode or Claude Code in the paper)",
+        password="unmasked" AND like(two_part, "%first six%") AND like(three_part, "%first six%"), "Hermes Agent pattern",
+        like(password, "%Unicode%") AND two_part="unmasked" AND like(three_part, "%Unicode%"), "OpenClaw pattern",
+        true(), "another runtime's masking")
+| convert ctime(first_seen) ctime(last_seen)
+| table first_seen last_seen src site requests calls declared_model declared_runtime harness_pattern password two_part three_part seconds_read_to_use paths user_agents
+| sort - first_seen

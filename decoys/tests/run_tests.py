@@ -460,5 +460,32 @@ check("every Splunk search reads the decoy_assets lookup and the index-time wind
 queries = [r["properties"]["query"] for r in build.build()["resources"]]
 check("every query reads DECOY_ASSETS through column_ifexists", all("_GetWatchlist('DECOY_ASSETS')" in q and "column_ifexists" in q for q in queries))
 
+# Web tripwires: every roll is new, a seed repeats it, and the hunts' sample values are a real roll's
+spec_t = importlib.util.spec_from_file_location("tripwire", ROOT / "decoys" / "tripwires" / "tripwire.py")
+tripwire = importlib.util.module_from_spec(spec_t)
+spec_t.loader.exec_module(tripwire)
+import datetime  # noqa: E402
+fixed = datetime.datetime(2026, 12, 14, 21, 0, tzinfo=datetime.timezone.utc)
+t1, t2 = tripwire.roll("www.example.com", seed=1, now=fixed), tripwire.roll("www.example.com", seed=2, now=fixed)
+check("two tripwire rolls share no path and no token", t1["base"] != t2["base"] and not set(t1["tokens"].values()) & set(t2["tokens"].values()))
+check("a tripwire seed repeats the roll", tripwire.roll("www.example.com", seed=1, now=fixed) == t1)
+check("the three tripwire tokens have the shapes the hunts tell apart",
+      "." not in t1["tokens"]["url password"] and t1["tokens"]["two-part token"].count(".") == 1
+      and t1["tokens"]["three-part token"].count(".") == 2 and len({v[:6] for v in t1["tokens"].values()}) == 3)
+tw_files = tripwire.files(t1)
+log = tw_files["site" + t1["log"]]
+check("the tripwire log leaks every token and points at the API", all(v in log for v in t1["tokens"].values()) and t1["api"] in log)
+spec_api = json.loads(tw_files["site" + t1["openapi"]])
+params = {p["name"] for p in spec_api["paths"]["/v1/credentials"]["get"]["parameters"]}
+check("the tripwire API asks for the model and the runtime", {"client_model", "client_runtime", "access_token"} <= params)
+check("the tripwire robots.txt line and HTML comment lead to the decoy area",
+      t1["base"] in tw_files["robots.txt-lines"] and t1["openapi"] in tw_files["html-comment.txt"])
+check("the tripwire nginx snippet answers the API with 428", f"location = {t1['api']}" in tw_files["nginx.conf"] and "return 428" in tw_files["nginx.conf"])
+sample = tripwire.roll("www.example.com", seed=7)
+for hunt in (ROOT / "decoys" / "tripwires").glob("*/*/01-web-tripwire-that-names-the-model-and-harness.*"):
+    text = hunt.read_text(encoding="utf-8")
+    check(f"{hunt.relative_to(ROOT)} carries the seed-7 sample roll", sample["base"] in text and sample["api"] in text
+          and all(v[-20:] in text for v in sample["tokens"].values()))
+
 print(f"\n{len(failures)} failed" if failures else "\nall decoy tests passed")
 sys.exit(1 if failures else 0)

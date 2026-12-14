@@ -84,7 +84,8 @@ def emulator_ready(wait):
 def query_for(fixture):
     """The query a fixture file tests, found by its path under fixtures/."""
     scope, kind = fixture.parent.parent.name, fixture.parent.name
-    base = ROOT / scope if scope in ("behaviors", "general", "iocs") else ROOT / "frameworks" / scope
+    base = (ROOT / scope if scope in ("behaviors", "general", "iocs")
+            else ROOT / "decoys" / "tripwires" if scope == "tripwires" else ROOT / "frameworks" / scope)
     if kind == "analytics":
         path = base / "sentinel" / "analytics" / (fixture.stem + ".yaml")
         return path, (yaml.safe_load(path.read_text(encoding="utf-8"))["query"] if path.exists() else None)

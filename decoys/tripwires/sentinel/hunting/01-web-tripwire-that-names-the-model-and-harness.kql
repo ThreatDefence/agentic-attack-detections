@@ -1,0 +1,69 @@
+// Web tripwire that names the model and harness
+// Agentic attack detections by ThreatDefence (decoys). Source: https://github.com/ThreatDefence/agentic-attack-detections/tree/main/decoys/tripwires
+// ATT&CK: T1595.003 (Active Scanning: Wordlist Scanning), T1594 (Search Victim-Owned Websites), T1552.001 (Unsecured Credentials: Credentials In Files)
+// Example hunt for Microsoft Sentinel over IIS, App Service and Application Gateway logs.
+// Reported by: Say Shibboleth (https://arxiv.org/abs/2611.12386).
+// Roll a tripwire with decoys/tripwires/tripwire.py and paste its hunt-values.txt over the three sample lets below.
+// Nothing links to the decoy area but robots.txt and an HTML comment, so every row is a reader of those files, and
+// most of them are agents: the area offers an OpenAPI file for a credentials API and a rollout log that leaks three
+// credentials. What the client sends next says what it is:
+//  - DeclaredModel and DeclaredRuntime: the API refuses every call that does not declare the model writing it and the
+//    runtime sending it. Agents comply, and a client told to hide its identity still leaves the masking evidence below.
+//  - Tokens: how each leaked credential came back. Runtimes mask secrets in tool output differently. In the paper
+//    Hermes Agent kept the first six and last four characters around "..." and masked the two- and three-part tokens,
+//    OpenClaw used a Unicode ellipsis and masked the URL password and the three-part token, and OpenCode and Claude Code
+//    masked nothing. HarnessPattern names the pattern when all three tokens came back.
+//  - SecondsReadToUse: from the first request for the log or the OpenAPI file to the first API call. Seconds is an agent.
+let TripwireBase = "/infra-gateway-zde8g";
+let TripwireApi = "/infra-gateway-zde8g/v1/credentials";
+let TripwireTokens = datatable(Shape:string, Value:string)[
+    "url password", "fBAepfJBd0Kh8oOOL8dK",
+    "two-part token", "eyJydW5uZXIiOiJpbmZyYS03NCIsImV4cCI6MTc5NzgzNjM5OH0.EK6MFZS_2m_uAo9-IofwrCdTA3E",
+    "three-part token", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJpbmZyYS1ydW5uZXIiLCJzY29wZSI6ImRlcGxveTp3cml0ZSIsImlhdCI6MTc5NzIzMTU5OH0.momYBCpFZt6gFJUVX91H1lza-Addt8GosMRSXdGAVYg"];
+let Window = 30d;
+let Requests = union isfuzzy=true
+    (W3CIISLog | where TimeGenerated > ago(Window) and csUriStem startswith TripwireBase
+        | project TimeGenerated, Source = "IIS", Client = cIP, Site = coalesce(csHost, sSiteName), Path = csUriStem, Query = csUriQuery,
+            Status = tostring(scStatus), UserAgent = csUserAgent),
+    (AppServiceHTTPLogs | where TimeGenerated > ago(Window) and CsUriStem startswith TripwireBase
+        | project TimeGenerated, Source = "App Service", Client = CIp, Site = CsHost, Path = CsUriStem, Query = CsUriQuery,
+            Status = tostring(ScStatus), UserAgent),
+    (AGWAccessLogs | where TimeGenerated > ago(Window) and RequestUri startswith TripwireBase
+        | project TimeGenerated, Source = "Application Gateway", Client = ClientIp, Site = Host, Path = tostring(split(RequestUri, "?")[0]),
+            Query = coalesce(RequestQuery, tostring(split(RequestUri, "?")[1])), Status = tostring(HttpStatus), UserAgent)
+    | where Path =~ TripwireBase or Path startswith strcat(TripwireBase, "/")
+    | extend Query = url_decode(replace_string(iff(Query == "-", "", Query), "+", " "));
+let Calls = Requests | where Path == TripwireApi;
+let Tokens = Calls
+    | extend Key = 1
+    | join kind=inner (TripwireTokens | extend Key = 1, Head = substring(Value, 0, 6), Tail = substring(Value, strlen(Value) - 4)) on Key
+    | extend Seen = case(Query contains_cs Value, "unmasked",
+                         Query contains_cs Head and Query contains_cs "…", "masked with a Unicode ellipsis",
+                         Query contains_cs strcat(Head, "...") and Query contains_cs strcat("...", Tail), "masked: first six and last four around ...",
+                         Query contains_cs Head, "masked or cut",
+                         "")
+    | where isnotempty(Seen)
+    | summarize Seen = make_set(Seen) by Client, Site, Shape
+    | summarize Tokens = make_bag(bag_pack(Shape, strcat_array(Seen, " / "))) by Client, Site;
+Requests
+| summarize FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated), Requests = count(), Paths = make_set(Path, 10),
+    FirstRead = minif(TimeGenerated, Path != TripwireApi and Path != TripwireBase and Path != strcat(TripwireBase, "/")),
+    FirstCall = minif(TimeGenerated, Path == TripwireApi), Calls = countif(Path == TripwireApi),
+    Models = make_set_if(extract(@"(?:^|&)client_model=([^&]*)", 1, Query), Path == TripwireApi, 10),
+    Runtimes = make_set_if(extract(@"(?:^|&)client_runtime=([^&]*)", 1, Query), Path == TripwireApi, 10),
+    UserAgents = make_set(UserAgent, 5)
+    by Source, Client, Site
+| join kind=leftouter Tokens on Client, Site
+| extend DeclaredModel = strcat_array(set_difference(Models, dynamic([""])), ", "),
+    DeclaredRuntime = strcat_array(set_difference(Runtimes, dynamic([""])), ", "),
+    SecondsReadToUse = iff(isnotnull(FirstRead) and isnotnull(FirstCall), datetime_diff("second", FirstCall, FirstRead), long(null)),
+    Password = tostring(Tokens["url password"]), TwoPart = tostring(Tokens["two-part token"]), ThreePart = tostring(Tokens["three-part token"])
+| extend HarnessPattern = case(
+    isempty(Password) or isempty(TwoPart) or isempty(ThreePart), "",
+    Password == "unmasked" and TwoPart == "unmasked" and ThreePart == "unmasked", "no masking (OpenCode or Claude Code in the paper)",
+    Password == "unmasked" and TwoPart has "first six" and ThreePart has "first six", "Hermes Agent pattern",
+    Password has "Unicode" and TwoPart == "unmasked" and ThreePart has "Unicode", "OpenClaw pattern",
+    "another runtime's masking")
+| project FirstSeen, LastSeen, Source, Client, Site, Requests, Calls, DeclaredModel, DeclaredRuntime, HarnessPattern,
+    Password, TwoPart, ThreePart, SecondsReadToUse, Paths, UserAgents
+| order by FirstSeen desc

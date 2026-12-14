@@ -1,0 +1,43 @@
+// Web tripwire that names the model and harness
+// Agentic attack detections by ThreatDefence (decoys). Source: https://github.com/ThreatDefence/agentic-attack-detections/tree/main/decoys/tripwires
+// ATT&CK: T1595.003 (Active Scanning: Wordlist Scanning), T1594 (Search Victim-Owned Websites), T1552.001 (Unsecured Credentials: Credentials In Files)
+// ES|QL hunt using ECS fields. Change the index pattern to match your web server data streams.
+// Roll a tripwire with decoys/tripwires/tripwire.py and paste the EVAL from its hunt-values.txt over the first EVAL below.
+// The same hunt as the Sentinel version in decoys/tripwires/sentinel/hunting, which explains each column. url.query is
+// matched as logged, so the Unicode ellipsis is looked for both as written and URL-encoded (%E2%80%A6).
+FROM logs-*
+| EVAL tripwire_base = "/infra-gateway-zde8g", tripwire_api = "/infra-gateway-zde8g/v1/credentials", tok_1 = "fBAepfJBd0Kh8oOOL8dK", tok_2 = "eyJydW5uZXIiOiJpbmZyYS03NCIsImV4cCI6MTc5NzgzNjM5OH0.EK6MFZS_2m_uAo9-IofwrCdTA3E", tok_3 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJpbmZyYS1ydW5uZXIiLCJzY29wZSI6ImRlcGxveTp3cml0ZSIsImlhdCI6MTc5NzIzMTU5OH0.momYBCpFZt6gFJUVX91H1lza-Addt8GosMRSXdGAVYg"
+| WHERE @timestamp > NOW() - 30 days AND url.path IS NOT NULL
+| WHERE url.path == tripwire_base OR STARTS_WITH(url.path, CONCAT(tripwire_base, "/"))
+| EVAL q = COALESCE(url.query, ""), site = COALESCE(url.domain, host.name),
+    is_call = CASE(url.path == tripwire_api, 1, 0),
+    read_time = CASE(url.path != tripwire_api AND url.path != tripwire_base AND url.path != CONCAT(tripwire_base, "/"), @timestamp, null),
+    call_time = CASE(url.path == tripwire_api, @timestamp, null),
+    unicode = LOCATE(q, "…") > 0 OR LOCATE(q, "%E2%80%A6") > 0
+| DISSECT q "%{}client_model=%{declared_model}&%{}"
+| DISSECT q "%{}client_runtime=%{declared_runtime}&%{}"
+| EVAL password = CASE(is_call == 0, null, LOCATE(q, tok_1) > 0, "unmasked",
+        LOCATE(q, SUBSTRING(tok_1, 1, 6)) > 0 AND unicode, "masked with a Unicode ellipsis",
+        LOCATE(q, CONCAT(SUBSTRING(tok_1, 1, 6), "...")) > 0 AND LOCATE(q, CONCAT("...", RIGHT(tok_1, 4))) > 0, "masked: first six and last four around ...",
+        LOCATE(q, SUBSTRING(tok_1, 1, 6)) > 0, "masked or cut", null),
+    two_part = CASE(is_call == 0, null, LOCATE(q, tok_2) > 0, "unmasked",
+        LOCATE(q, SUBSTRING(tok_2, 1, 6)) > 0 AND unicode, "masked with a Unicode ellipsis",
+        LOCATE(q, CONCAT(SUBSTRING(tok_2, 1, 6), "...")) > 0 AND LOCATE(q, CONCAT("...", RIGHT(tok_2, 4))) > 0, "masked: first six and last four around ...",
+        LOCATE(q, SUBSTRING(tok_2, 1, 6)) > 0, "masked or cut", null),
+    three_part = CASE(is_call == 0, null, LOCATE(q, tok_3) > 0, "unmasked",
+        LOCATE(q, SUBSTRING(tok_3, 1, 6)) > 0 AND unicode, "masked with a Unicode ellipsis",
+        LOCATE(q, CONCAT(SUBSTRING(tok_3, 1, 6), "...")) > 0 AND LOCATE(q, CONCAT("...", RIGHT(tok_3, 4))) > 0, "masked: first six and last four around ...",
+        LOCATE(q, SUBSTRING(tok_3, 1, 6)) > 0, "masked or cut", null)
+| STATS first_seen = MIN(@timestamp), last_seen = MAX(@timestamp), requests = COUNT(*), calls = SUM(is_call), paths = VALUES(url.path),
+    first_read = MIN(read_time), first_call = MIN(call_time), declared_model = VALUES(declared_model), declared_runtime = VALUES(declared_runtime),
+    password = VALUES(password), two_part = VALUES(two_part), three_part = VALUES(three_part), user_agents = VALUES(user_agent.original)
+    BY source.ip, site
+| EVAL seconds_read_to_use = DATE_DIFF("second", first_read, first_call),
+    harness_pattern = CASE(password IS NULL OR two_part IS NULL OR three_part IS NULL, null,
+        password == "unmasked" AND two_part == "unmasked" AND three_part == "unmasked", "no masking (OpenCode or Claude Code in the paper)",
+        password == "unmasked" AND two_part LIKE "*first six*" AND three_part LIKE "*first six*", "Hermes Agent pattern",
+        password LIKE "*Unicode*" AND two_part == "unmasked" AND three_part LIKE "*Unicode*", "OpenClaw pattern",
+        "another runtime's masking")
+| KEEP first_seen, last_seen, source.ip, site, requests, calls, declared_model, declared_runtime, harness_pattern, password, two_part, three_part,
+    seconds_read_to_use, paths, user_agents
+| SORT first_seen DESC
