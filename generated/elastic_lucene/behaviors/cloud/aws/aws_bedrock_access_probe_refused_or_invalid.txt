@@ -1,0 +1,3 @@
+# Bedrock Model Access Probe With an Invalid Request
+# Sigma id e4e75ce9-85fd-5e93-a58e-a2da1f8278f4, pipeline ecs
+(event.provider:bedrock.amazonaws.com AND (event.action:(InvokeModel OR InvokeModelWithResponseStream OR Converse OR ConverseStream)) AND aws.cloudtrail.error_code:ValidationException) AND (aws.cloudtrail.user_identity.type:IAMUser OR user.id:/.*:i-[0-9a-f]{8,17}/)

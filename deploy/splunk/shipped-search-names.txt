@@ -14,8 +14,15 @@ AI agent behaviors - AI Assistant or Editor Settings Written by Another Process 
 AI agent behaviors - AI Assistant or Editor Settings Written by Another Process on macOS
 AI agent behaviors - AWS Access Denied Sweep Across Many APIs
 AI agent behaviors - Attack Agent Write Test on a Container Registry
+AI agent behaviors - Azure OpenAI or AI Services Keys Listed by an Application Identity
 AI agent behaviors - Azure Resource Manager Validate Sweep
+AI agent behaviors - Bedrock Invocation Logging or a Guardrail Removed
+AI agent behaviors - Bedrock Model Access Enabled With an IAM User Key
+AI agent behaviors - Bedrock Model Access Probe With an Invalid Request
+AI agent behaviors - Bedrock Models Listed Then Invoked by One IAM User Key
 AI agent behaviors - Burst of EC2 DryRun Calls From One Identity
+AI agent behaviors - Local Model Server Started
+AI agent behaviors - Model Weights Written to Disk
 AI agent behaviors - Three ATT&CK tactics on one entity in 15 minutes
 ARIA-X - Agent User Agent in Web Logs
 ARIA-X - Agent User Agent or Console API Use in Proxy Logs

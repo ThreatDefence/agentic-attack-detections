@@ -1,0 +1,35 @@
+title: Bedrock Model Access Probe With an Invalid Request
+id: e4e75ce9-85fd-5e93-a58e-a2da1f8278f4
+status: experimental
+description: |
+    Detects InvokeModel or Converse made with an IAM user key or an instance role session that fails with a
+    ValidationException. Sysdig saw stolen keys tested with a deliberately invalid request (max_tokens_to_sample set
+    to -1): the error says the key may call the model without paying for a single token, where AccessDenied would
+    say it may not. A working application sends valid requests.
+references:
+    - https://www.sysdig.com/blog/llmjacking-stolen-cloud-credentials-used-in-new-ai-attack
+author: ThreatDefence
+date: 2026-12-14
+tags:
+    - attack.discovery
+    - attack.t1526
+logsource:
+    product: aws
+    service: cloudtrail
+detection:
+    selection:
+        eventSource: 'bedrock.amazonaws.com'
+        eventName:
+            - 'InvokeModel'
+            - 'InvokeModelWithResponseStream'
+            - 'Converse'
+            - 'ConverseStream'
+        errorCode: 'ValidationException'
+    caller_access_key:
+        userIdentity.type: 'IAMUser'
+    caller_instance_role:
+        userIdentity.principalId|re: ':i-[0-9a-f]{8,17}$'
+    condition: selection and 1 of caller_*
+falsepositives:
+    - A developer debugging request parameters with a personal key
+level: medium

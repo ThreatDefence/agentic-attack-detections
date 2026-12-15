@@ -1,0 +1,7 @@
+# Bedrock Model Access Probe With an Invalid Request
+# Sigma id e4e75ce9-85fd-5e93-a58e-a2da1f8278f4, pipeline cloudtrail
+# Log: CloudTrail (the log group the trail delivers to)
+filter ((eventSource like /(?i)^bedrock\.amazonaws\.com$/ and eventName like /(?i)(?:^InvokeModel$|^InvokeModelWithResponseStream$|^Converse$|^ConverseStream$)/ and errorCode like /(?i)^ValidationException$/) and (userIdentity.type like /(?i)^IAMUser$/ or userIdentity.principalId like /:i-[0-9a-f]{8,17}$/))
+| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message
+| sort @timestamp desc
+| limit 1000

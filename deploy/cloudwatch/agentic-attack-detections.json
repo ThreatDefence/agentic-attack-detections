@@ -442,6 +442,106 @@
     }
    }
   },
+  "QueryBehaviorsCloudAwsAwsBedrockAccessProbeRefusedOrInvalid": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/behaviors/Bedrock Model Access Probe With an Invalid Request",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter ((eventSource like /(?i)^bedrock\\.amazonaws\\.com$/ and eventName like /(?i)(?:^InvokeModel$|^InvokeModelWithResponseStream$|^Converse$|^ConverseStream$)/ and errorCode like /(?i)^ValidationException$/) and (userIdentity.type like /(?i)^IAMUser$/ or userIdentity.principalId like /:i-[0-9a-f]{8,17}$/))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryBehaviorsCloudAwsAwsBedrockInvocationLoggingOrGuardrailRemoved": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/behaviors/Bedrock Invocation Logging or a Guardrail Removed",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter (eventSource like /(?i)^bedrock\\.amazonaws\\.com$/ and eventName like /(?i)(?:^DeleteModelInvocationLoggingConfiguration$|^DeleteGuardrail$)/)\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryBehaviorsCloudAwsAwsBedrockModelAccessCheckedByAccessKey": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/behaviors/Bedrock Models Listed With an IAM User Key",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter (eventSource like /(?i)^bedrock\\.amazonaws\\.com$/ and eventName like /(?i)(?:^ListFoundationModels$|^GetFoundationModelAvailability$|^ListInferenceProfiles$|^GetModelInvocationLoggingConfiguration$)/ and userIdentity.type like /(?i)^IAMUser$/)\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryBehaviorsCloudAwsAwsBedrockModelAccessEnabledByAccessKey": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/behaviors/Bedrock Model Access Enabled With an IAM User Key",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter ((eventSource like /(?i)^bedrock\\.amazonaws\\.com$/ and eventName like /(?i)(?:^PutUseCaseForModelAccess$|^PutFoundationModelEntitlement$)/) and (userIdentity.type like /(?i)^IAMUser$/ or userIdentity.principalId like /:i-[0-9a-f]{8,17}$/))\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "QueryBehaviorsCloudAwsAwsBedrockModelInvokedByAccessKey": {
+   "Type": "AWS::Logs::QueryDefinition",
+   "Properties": {
+    "Name": "agentic-attack-detections/behaviors/Bedrock Model Invoked With an IAM User Key",
+    "QueryString": "# Log: CloudTrail (the log group the trail delivers to)\nfilter (eventSource like /(?i)^bedrock\\.amazonaws\\.com$/ and eventName like /(?i)(?:^InvokeModel$|^InvokeModelWithResponseStream$|^Converse$|^ConverseStream$)/ and userIdentity.type like /(?i)^IAMUser$/)\n| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message\n| sort @timestamp desc\n| limit 1000",
+    "LogGroupNames": {
+     "Fn::If": [
+      "HasCloudTrailLogGroup",
+      [
+       {
+        "Ref": "CloudTrailLogGroup"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
   "QueryBehaviorsCloudAwsAwsCloudtrailAccessDenied": {
    "Type": "AWS::Logs::QueryDefinition",
    "Properties": {
@@ -3712,6 +3812,101 @@
       }
      ]
     }
+   }
+  },
+  "FilterBehaviorsCloudAwsAwsBedrockInvocationLoggingOrGuardrailRemoved": {
+   "Type": "AWS::Logs::MetricFilter",
+   "Condition": "HasCloudTrailLogGroup",
+   "Properties": {
+    "FilterName": "agentic-attack-detections-behaviors-cloud-aws-aws_bedrock_invocation_logging_or_guardrail_removed",
+    "LogGroupName": {
+     "Ref": "CloudTrailLogGroup"
+    },
+    "FilterPattern": "{ $.eventSource = \"bedrock.amazonaws.com\" && ($.eventName = \"DeleteModelInvocationLoggingConfiguration\" || $.eventName = \"DeleteGuardrail\") }",
+    "MetricTransformations": [
+     {
+      "MetricName": "behaviors-cloud-aws-aws_bedrock_invocation_logging_or_guardrail_removed",
+      "MetricNamespace": {
+       "Ref": "MetricNamespace"
+      },
+      "MetricValue": "1",
+      "Unit": "Count"
+     }
+    ]
+   }
+  },
+  "AlarmBehaviorsCloudAwsAwsBedrockInvocationLoggingOrGuardrailRemoved": {
+   "Type": "AWS::CloudWatch::Alarm",
+   "Condition": "HasCloudTrailLogGroup",
+   "DependsOn": "FilterBehaviorsCloudAwsAwsBedrockInvocationLoggingOrGuardrailRemoved",
+   "Properties": {
+    "AlarmName": "agentic-attack-detections behaviors: Bedrock Invocation Logging or a Guardrail Removed",
+    "AlarmDescription": "Bedrock Invocation Logging or a Guardrail Removed (Sigma 5bb40737-df01-5d9a-a0e5-93661af8260a, level high). Query: agentic-attack-detections/behaviors/Bedrock Invocation Logging or a Guardrail Removed in Logs Insights.",
+    "Namespace": {
+     "Ref": "MetricNamespace"
+    },
+    "MetricName": "behaviors-cloud-aws-aws_bedrock_invocation_logging_or_guardrail_removed",
+    "Statistic": "Sum",
+    "Period": 300,
+    "EvaluationPeriods": 1,
+    "Threshold": 1,
+    "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+    "TreatMissingData": "notBreaching",
+    "AlarmActions": {
+     "Fn::If": [
+      "HasAlarmTopic",
+      [
+       {
+        "Ref": "AlarmTopicArn"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
+  "FilterBehaviorsCloudAwsAwsBedrockModelAccessCheckedByAccessKey": {
+   "Type": "AWS::Logs::MetricFilter",
+   "Condition": "HasCloudTrailLogGroup",
+   "Properties": {
+    "FilterName": "agentic-attack-detections-behaviors-cloud-aws-aws_bedrock_model_access_checked_by_access_key",
+    "LogGroupName": {
+     "Ref": "CloudTrailLogGroup"
+    },
+    "FilterPattern": "{ $.eventSource = \"bedrock.amazonaws.com\" && ($.eventName = \"ListFoundationModels\" || $.eventName = \"GetFoundationModelAvailability\" || $.eventName = \"ListInferenceProfiles\" || $.eventName = \"GetModelInvocationLoggingConfiguration\") && $.userIdentity.type = \"IAMUser\" }",
+    "MetricTransformations": [
+     {
+      "MetricName": "behaviors-cloud-aws-aws_bedrock_model_access_checked_by_access_key",
+      "MetricNamespace": {
+       "Ref": "MetricNamespace"
+      },
+      "MetricValue": "1",
+      "Unit": "Count"
+     }
+    ]
+   }
+  },
+  "FilterBehaviorsCloudAwsAwsBedrockModelInvokedByAccessKey": {
+   "Type": "AWS::Logs::MetricFilter",
+   "Condition": "HasCloudTrailLogGroup",
+   "Properties": {
+    "FilterName": "agentic-attack-detections-behaviors-cloud-aws-aws_bedrock_model_invoked_by_access_key",
+    "LogGroupName": {
+     "Ref": "CloudTrailLogGroup"
+    },
+    "FilterPattern": "{ $.eventSource = \"bedrock.amazonaws.com\" && ($.eventName = \"InvokeModel\" || $.eventName = \"InvokeModelWithResponseStream\" || $.eventName = \"Converse\" || $.eventName = \"ConverseStream\") && $.userIdentity.type = \"IAMUser\" }",
+    "MetricTransformations": [
+     {
+      "MetricName": "behaviors-cloud-aws-aws_bedrock_model_invoked_by_access_key",
+      "MetricNamespace": {
+       "Ref": "MetricNamespace"
+      },
+      "MetricValue": "1",
+      "Unit": "Count"
+     }
+    ]
    }
   },
   "FilterBehaviorsCloudAwsAwsCloudtrailAccessDenied": {

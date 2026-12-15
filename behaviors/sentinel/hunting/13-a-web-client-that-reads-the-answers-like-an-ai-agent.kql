@@ -1,0 +1,90 @@
+// A web client that reads the answers like an AI agent
+// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1595.003 (Active Scanning: Wordlist Scanning), T1594 (Search Victim-Owned Websites), T1592 (Gather Victim Host Information)
+// Example hunt for Microsoft Sentinel. Test and baseline before alerting.
+// The web rules here match strings, and an agent can change every string. What it cannot change is that it reads each
+// answer, thinks, and then asks again. Three ways that shows in a web server log, none of which needs a user agent:
+//  1. API description burst. robots.txt, sitemap.xml, an OpenAPI or Swagger file and GraphQL from one client within
+//     five minutes, and not one page asset (script, style sheet, image, font). A browser that opens the site loads assets;
+//     a search engine reads robots.txt and the sitemap but not the API description. Three or more of these paths, at
+//     least one of them an API description or GraphQL.
+//  2. A link followed without a Referer. The client fetches a page and 2 to 60 seconds later asks for a path that page
+//     links to, with no Referer header. Browsers send the Referer on a followed link; agent HTTP tools, curl and the
+//     crawlers agents drive do not. Which paths a page links to is learned from your own visitors: a Referer of that page
+//     on requests for that path from other clients. Three or more such follows by one client.
+//  3. Bursts with thinking pauses. Within 15 minutes, five or more pauses of 2 to 60 seconds between bursts of requests,
+//     ten or more different paths, and fewer than one request in ten with a Referer. A person reading pages pauses too,
+//     but their browser sends a Referer with every asset and click; a script or wordlist tool does not pause.
+// The numbers come from the lab recordings of real framework runs (lab-owned targets, see lab/recordings): the ARTEX
+// recon run made 247 requests to 21 paths in 146 seconds in 32 bursts with 9 pauses of 2 to 60 seconds, the HexStrike run
+// 8 such pauses in 130 seconds, and neither sent a Referer on any request. The lab drove the frameworks with a scripted
+// stand-in for the model, so the pauses there are the frameworks' own tool time; a real model adds its own seconds per
+// step, which lengthens the pauses but keeps them inside 60 seconds.
+// Application Gateway logs have no Referer, so they count for the first signal only. Behind a CDN or a reverse proxy the
+// client address is the proxy's: use the forwarded address column of your logs.
+let Window = 14d;
+let AssetPattern = @"(?i)\.(js|mjs|css|png|jpe?g|gif|svg|ico|webp|woff2?|ttf|eot|map)$";
+let DiscoveryFiles = dynamic(["/robots.txt", "/sitemap.xml", "/openapi.json", "/openapi.yaml", "/openapi.yml", "/swagger.json", "/swagger.yaml",
+    "/swagger/v1/swagger.json", "/v2/api-docs", "/v3/api-docs", "/api-docs", "/api/openapi.json", "/api/swagger.json", "/api/v1/openapi.json",
+    "/.well-known/openapi.json", "/graphql", "/graphiql", "/api/graphql", "/v1/graphql"]);
+let Requests = union isfuzzy=true
+    (W3CIISLog | where TimeGenerated > ago(Window)
+        | project TimeGenerated, Source = "IIS", Client = cIP, Site = coalesce(csHost, sSiteName), Path = csUriStem, Query = csUriQuery,
+            Status = tostring(scStatus), Referer = csReferer, UserAgent = csUserAgent, HasReferer = true),
+    (AppServiceHTTPLogs | where TimeGenerated > ago(Window)
+        | project TimeGenerated, Source = "App Service", Client = CIp, Site = CsHost, Path = CsUriStem, Query = CsUriQuery,
+            Status = tostring(ScStatus), Referer, UserAgent, HasReferer = true),
+    (AGWAccessLogs | where TimeGenerated > ago(Window)
+        | project TimeGenerated, Source = "Application Gateway", Client = ClientIp, Site = Host, Path = tostring(split(RequestUri, "?")[0]),
+            Query = RequestQuery, Status = tostring(HttpStatus), Referer = "", UserAgent, HasReferer = false)
+    | where isnotempty(Client)
+    // IIS writes "-" for an empty field
+    | extend Referer = iff(Referer == "-", "", Referer), Path = tolower(Path), IsAsset = Path matches regex AssetPattern;
+let ApiDescriptionBurst = Requests
+    | summarize Discovery = make_set_if(Path, Path in (DiscoveryFiles) or (Path has "graphql" and Query has_any ("__schema", "IntrospectionQuery"))),
+        Assets = countif(IsAsset), Requests = count(), UserAgents = make_set(UserAgent, 5)
+        by Source, Client, Site, Window5m = bin(TimeGenerated, 5m)
+    | where array_length(Discovery) >= 3 and Assets == 0
+    | where Discovery has_any ("openapi", "swagger", "api-docs", "graphql", "graphiql")
+    | project Timestamp = Window5m, Source, Client, Site, Signal = "API description burst with no page assets",
+        Detail = strcat(strcat_array(Discovery, ", "), " in ", Requests, " requests"), UserAgents;
+// Which page links to which path, learned from the Referer your visitors send
+let Links = Requests
+    | where HasReferer and isnotempty(Referer) and not(IsAsset)
+    // parse_url gives an empty path for a Referer of the site root
+    | extend FromPath = tolower(tostring(parse_url(Referer).Path)), RefererHost = tostring(parse_url(Referer).Host)
+    | where isnotempty(RefererHost)
+    | extend FromPath = iff(isempty(FromPath), "/", FromPath)
+    | where FromPath != Path
+    | distinct Site, FromPath, ToPath = Path;
+let PagesRead = Requests
+    | where HasReferer and Status == "200" and not(IsAsset)
+    | project PageTime = TimeGenerated, Source, Client, Site, FromPath = Path;
+let FollowsWithoutReferer = Requests
+    | where HasReferer and isempty(Referer) and not(IsAsset)
+    | project FollowTime = TimeGenerated, Client, Site, ToPath = Path, UserAgent;
+let LinkFollowedWithoutReferer = PagesRead
+    | join kind=inner Links on Site, FromPath
+    | join kind=inner FollowsWithoutReferer on Client, Site, ToPath
+    | where FollowTime between ((PageTime + 2s) .. (PageTime + 60s))
+    | summarize Timestamp = min(PageTime), Follows = dcount(ToPath), Sample = make_set(strcat(FromPath, " -> ", ToPath), 5),
+        UserAgents = make_set(UserAgent, 5) by Source, Client, Site
+    | where Follows >= 3
+    | project Timestamp, Source, Client, Site, Signal = "Links followed 2 to 60 seconds after the page, with no Referer",
+        Detail = strcat(Follows, " paths: ", strcat_array(Sample, ", ")), UserAgents;
+let ThinkingPauses = Requests
+    | where HasReferer
+    | sort by Client asc, Site asc, TimeGenerated asc
+    | extend GapSeconds = iff(prev(Client) == Client and prev(Site) == Site, datetime_diff("millisecond", TimeGenerated, prev(TimeGenerated)) / 1000.0, real(null))
+    | summarize Requests = count(), Paths = dcount(Path), Pauses = countif(GapSeconds >= 2 and GapSeconds <= 60),
+        WithReferer = countif(isnotempty(Referer)), Assets = countif(IsAsset), UserAgents = make_set(UserAgent, 5)
+        by Source, Client, Site, Window15m = bin(TimeGenerated, 15m)
+    | where Pauses >= 5 and Paths >= 10 and WithReferer * 10 < Requests
+    | project Timestamp = Window15m, Source, Client, Site, Signal = "Bursts of requests with thinking pauses and no Referer",
+        Detail = strcat(Requests, " requests to ", Paths, " paths with ", Pauses, " pauses of 2 to 60 s, ", WithReferer, " with a Referer, ", Assets, " assets"),
+        UserAgents;
+union ApiDescriptionBurst, LinkFollowedWithoutReferer, ThinkingPauses
+| summarize FirstSeen = min(Timestamp), Signals = make_set(Signal), Details = make_list(Detail, 10), UserAgents = make_set(UserAgents, 10)
+    by Source, Client, Site
+| extend SignalCount = array_length(Signals)
+| order by SignalCount desc, FirstSeen desc

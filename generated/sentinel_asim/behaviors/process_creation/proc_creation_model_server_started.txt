@@ -1,0 +1,4 @@
+# Local Model Server Started
+# Sigma id fa6ac383-443b-5da4-8c00-a64e8d831338, pipeline sentinel_asim
+imProcessCreate
+| where ((TargetProcessName endswith "/ollama" or TargetProcessName endswith "\\ollama.exe") and TargetProcessCommandLine contains " serve") or (TargetProcessName endswith "/llama-server" or TargetProcessName endswith "\\llama-server.exe" or TargetProcessName endswith "/llamafile") or (TargetProcessCommandLine contains "vllm.entrypoints" or TargetProcessCommandLine contains "vllm serve " or TargetProcessCommandLine contains "llama_cpp.server" or TargetProcessCommandLine contains "text-generation-launcher")

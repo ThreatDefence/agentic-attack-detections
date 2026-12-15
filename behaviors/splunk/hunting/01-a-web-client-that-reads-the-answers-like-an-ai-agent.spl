@@ -1,0 +1,47 @@
+```A web client that reads the answers like an AI agent
+Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections
+ATT&CK: T1595.003 (Active Scanning: Wordlist Scanning), T1594 (Search Victim-Owned Websites), T1592 (Gather Victim Host Information)
+Splunk hunt over web server logs with CIM Web field names (src, site, uri_path, uri_query, http_referrer, status). It uses the
+aad_web macro of the Splunk app in deploy/splunk; without the app, replace it with the search for your web server logs.
+The same hunt as AI agent hunt 13 for Microsoft Sentinel (behaviors/sentinel/hunting), per client and site in 15 minutes:
+ - API description burst: three or more of robots.txt, sitemap.xml, OpenAPI or Swagger files and GraphQL, at least one an
+   API description or GraphQL, and not one page asset (script, style sheet, image, font).
+ - Links followed without a Referer: three or more paths requested with no Referer within a minute after the client
+   fetched a page that links to them. Which page links to which path is learned from the Referer your other visitors send.
+ - Bursts with thinking pauses: five or more pauses of 2 to 60 seconds between requests, ten or more different paths, and
+   fewer than one request in ten with a Referer.
+In the lab recordings (lab/recordings) the ARTEX recon run made 9 pauses of 2 to 60 seconds in 146 seconds and HexStrike 8
+in 130, and neither sent a Referer. Behind a CDN or a reverse proxy src is the proxy: use the forwarded address field. ```
+`aad_web` earliest=-14d
+| eval src=coalesce(src, clientip), site=lower(coalesce(site, dest, host)), path=lower(mvindex(split(coalesce(uri_path, uri), "?"), 0)),
+    referer=if(isnull(http_referrer) OR http_referrer="-" OR http_referrer="unknown", "", http_referrer),
+    is_asset=if(match(path, "\.(js|mjs|css|png|jpe?g|gif|svg|ico|webp|woff2?|ttf|eot|map)$"), 1, 0),
+    disc=if(match(path, "^/(robots\.txt|sitemap\.xml|openapi\.(json|ya?ml)|swagger\.(json|yaml)|swagger/v1/swagger\.json|v[23]/api-docs|api-docs|api/openapi\.json|api/swagger\.json|api/v1/openapi\.json|\.well-known/openapi\.json|graphql|graphiql|api/graphql|v1/graphql)$"), path, null()),
+    api=if(isnotnull(disc) AND match(path, "openapi|swagger|api-docs|graphql|graphiql"), 1, 0)
+| where isnotnull(src) AND isnotnull(path)
+```Links from your visitors: the path of the Referer, root when it has none ```
+| eval ref_path=if(referer="", null(), mvindex(split(replace(referer, "^[a-zA-Z][a-zA-Z0-9+.-]*://[^/?#]*", ""), "?"), 0)),
+    ref_path=if(isnotnull(ref_path) AND ref_path="", "/", lower(ref_path)),
+    link=if(isnotnull(ref_path) AND is_asset=0 AND ref_path!=path, site."|".ref_path."|".path, null())
+| eventstats values(link) as site_links by site
+| sort 0 _time
+| eval page=if(status=200 AND is_asset=0, path, null())
+| streamstats time_window=60s values(page) as recent_pages by src site
+| streamstats current=f last(_time) as prev_time by src site
+| eval gap=_time-prev_time, pause=if(gap>=2 AND gap<=60, 1, 0), with_referer=if(referer!="", 1, 0),
+    candidates=if(referer="" AND is_asset=0, mvmap(recent_pages, site."|".recent_pages."|".path), null()),
+    followed=mvmap(candidates, if(isnotnull(mvfind(site_links, "^\Q".candidates."\E$")), candidates, null())),
+    follow=if(isnotnull(followed), path, null())
+| bin _time span=15m as window
+| stats count as requests dc(path) as paths sum(pause) as pauses sum(with_referer) as referers sum(is_asset) as assets
+    dc(disc) as discovery_files values(disc) as discovery sum(api) as api_descriptions dc(follow) as follows values(followed) as follow_sample
+    values(http_user_agent) as user_agents min(_time) as first_seen max(_time) as last_seen by src site window
+| eval signal=mvappend(
+    if(discovery_files>=3 AND api_descriptions>=1 AND assets=0, "API description burst with no page assets", null()),
+    if(follows>=3, "Links followed within a minute of the page, with no Referer", null()),
+    if(pauses>=5 AND paths>=10 AND referers*10<requests, "Bursts of requests with thinking pauses and no Referer", null()))
+| where isnotnull(signal)
+| eval follow_sample=mvindex(follow_sample, 0, 4), user_agents=mvindex(user_agents, 0, 4)
+| convert ctime(window) ctime(first_seen) ctime(last_seen)
+| table window src site signal requests paths pauses referers assets discovery follows follow_sample user_agents first_seen last_seen
+| sort - window

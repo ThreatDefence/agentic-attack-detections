@@ -1,0 +1,5 @@
+# Bedrock Models Listed With an IAM User Key
+# Sigma id 99d6e1ce-2a70-5757-8242-732755975514, pipeline cloudtrail
+# Log: CloudTrail (the log group the trail delivers to)
+# Case sensitive, as every metric filter is.
+{ $.eventSource = "bedrock.amazonaws.com" && ($.eventName = "ListFoundationModels" || $.eventName = "GetFoundationModelAvailability" || $.eventName = "ListInferenceProfiles" || $.eventName = "GetModelInvocationLoggingConfiguration") && $.userIdentity.type = "IAMUser" }

@@ -1,0 +1,3 @@
+# Azure OpenAI or AI Services Keys Listed by an Application Identity
+# Sigma id 249942bb-5d7e-54d5-954d-b037e70fecc4, pipeline ecs
+(azure.activitylogs.operation_name:MICROSOFT.COGNITIVESERVICES\/ACCOUNTS\/LISTKEYS\/ACTION AND azure.activitylogs.identity.claims.idtyp:app) AND (NOT azure.activitylogs.result_type:Start)

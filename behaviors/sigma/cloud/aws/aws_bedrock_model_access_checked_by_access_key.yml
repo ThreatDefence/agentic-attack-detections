@@ -1,0 +1,33 @@
+title: Bedrock Models Listed With an IAM User Key
+id: 99d6e1ce-2a70-5757-8242-732755975514
+status: experimental
+description: |
+    Detects an IAM user key listing Bedrock foundation models, checking which ones the account may use, or reading the
+    model invocation logging settings. Someone who has just stolen a key runs these first to see which models it can
+    pay for and whether the prompts would be logged. Applications call models through roles and rarely list them.
+    Base rule for the enumeration then invocation correlation.
+references:
+    - https://www.sysdig.com/blog/llmjacking-stolen-cloud-credentials-used-in-new-ai-attack
+    - https://www.sysdig.com/blog/growing-dangers-of-llmjacking
+    - https://www.elastic.co/guide/en/security/8.19/prebuilt-rule-8-19-26-aws-bedrock-foundation-model-enumeration-followed-by-invocation-via-long-term-key.html
+author: ThreatDefence
+date: 2026-12-14
+tags:
+    - attack.discovery
+    - attack.t1526
+logsource:
+    product: aws
+    service: cloudtrail
+detection:
+    selection:
+        eventSource: 'bedrock.amazonaws.com'
+        eventName:
+            - 'ListFoundationModels'
+            - 'GetFoundationModelAvailability'
+            - 'ListInferenceProfiles'
+            - 'GetModelInvocationLoggingConfiguration'
+        userIdentity.type: 'IAMUser'
+    condition: selection
+falsepositives:
+    - Developers exploring Bedrock from a laptop with a personal access key
+level: low

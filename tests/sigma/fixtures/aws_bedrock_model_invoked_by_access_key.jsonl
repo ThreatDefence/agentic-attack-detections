@@ -1,0 +1,3 @@
+{"name": "InvokeModel with an IAM user key", "expected": true, "event": {"eventSource": "bedrock.amazonaws.com", "eventName": "InvokeModel", "userIdentity.type": "IAMUser"}}
+{"name": "ConverseStream with an IAM user key", "expected": true, "event": {"eventSource": "bedrock.amazonaws.com", "eventName": "ConverseStream", "userIdentity.type": "IAMUser"}}
+{"name": "InvokeModel by a Lambda execution role", "expected": false, "event": {"eventSource": "bedrock.amazonaws.com", "eventName": "InvokeModel", "userIdentity.type": "AssumedRole", "userIdentity.principalId": "AROAEXAMPLEROLEID:chat-function"}}

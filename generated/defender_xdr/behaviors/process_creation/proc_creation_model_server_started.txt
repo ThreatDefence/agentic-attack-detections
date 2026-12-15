@@ -1,0 +1,4 @@
+# Local Model Server Started
+# Sigma id fa6ac383-443b-5da4-8c00-a64e8d831338, pipeline microsoft_xdr
+DeviceProcessEvents
+| where ((FolderPath endswith "/ollama" or FolderPath endswith "\\ollama.exe") and ProcessCommandLine contains " serve") or (FolderPath endswith "/llama-server" or FolderPath endswith "\\llama-server.exe" or FolderPath endswith "/llamafile") or (ProcessCommandLine contains "vllm.entrypoints" or ProcessCommandLine contains "vllm serve " or ProcessCommandLine contains "llama_cpp.server" or ProcessCommandLine contains "text-generation-launcher")

@@ -1,0 +1,3 @@
+# Local Model Server Started
+# Sigma id fa6ac383-443b-5da4-8c00-a64e8d831338, pipeline ecs
+((process.executable:(*\/ollama OR *\\ollama.exe)) AND process.command_line:*\ serve*) OR (process.executable:(*\/llama\-server OR *\\llama\-server.exe OR *\/llamafile)) OR (process.command_line:(*vllm.entrypoints* OR *vllm\ serve\ * OR *llama_cpp.server* OR *text\-generation\-launcher*))

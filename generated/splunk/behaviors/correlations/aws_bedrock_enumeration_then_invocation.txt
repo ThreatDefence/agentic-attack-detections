@@ -1,0 +1,10 @@
+# Bedrock Models Listed Then Invoked by One IAM User Key
+# Sigma id 672f766f-401c-564b-a3ad-8b8cd94398bb, pipeline splunk_windows
+| multisearch
+[ search eventSource="bedrock.amazonaws.com" eventName IN ("ListFoundationModels", "GetFoundationModelAvailability", "ListInferenceProfiles", "GetModelInvocationLoggingConfiguration") userIdentity.type="IAMUser" | eval event_type="99d6e1ce-2a70-5757-8242-732755975514" ]
+[ search eventSource="bedrock.amazonaws.com" eventName IN ("InvokeModel", "InvokeModelWithResponseStream", "Converse", "ConverseStream") userIdentity.type="IAMUser" | eval event_type="b9806961-b787-5aca-a2cb-40de0afb2c94" ]
+
+| bin _time span=15m
+| stats dc(event_type) as event_type_count by _time userIdentity.arn
+
+| search event_type_count >= 2

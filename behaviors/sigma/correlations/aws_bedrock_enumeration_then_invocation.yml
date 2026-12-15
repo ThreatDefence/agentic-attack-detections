@@ -1,0 +1,31 @@
+title: Bedrock Models Listed Then Invoked by One IAM User Key
+id: 672f766f-401c-564b-a3ad-8b8cd94398bb
+status: experimental
+description: |
+    One IAM user key lists the Bedrock models or checks the logging settings, and invokes a model within the same 15 minutes.
+    An application that already knows its model just invokes it. Someone testing a stolen key, or a proxy that resells
+    it, checks what the key can reach first. This is the sequence Sysdig reported for LLMjacking and Elastic's
+    prebuilt rule looks for. Sigma's temporal correlation does not keep the order; hunt 11 in
+    behaviors/sentinel/hunting does.
+references:
+    - https://www.sysdig.com/blog/llmjacking-stolen-cloud-credentials-used-in-new-ai-attack
+    - https://www.sysdig.com/blog/growing-dangers-of-llmjacking
+    - https://www.elastic.co/guide/en/security/8.19/prebuilt-rule-8-19-26-aws-bedrock-foundation-model-enumeration-followed-by-invocation-via-long-term-key.html
+author: ThreatDefence
+date: 2026-12-14
+tags:
+    - attack.impact
+    - attack.t1496.004
+    - attack.discovery
+    - attack.t1526
+correlation:
+    type: temporal
+    rules:
+        - 99d6e1ce-2a70-5757-8242-732755975514
+        - b9806961-b787-5aca-a2cb-40de0afb2c94
+    group-by:
+        - userIdentity.arn
+    timespan: 15m
+falsepositives:
+    - A developer trying Bedrock for the first time with a personal key
+level: high

@@ -1,0 +1,111 @@
+// Your model access used by someone else (LLMjacking)
+// Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections
+// ATT&CK: T1496.004 (Resource Hijacking: Cloud Service Hijacking), T1526 (Cloud Service Discovery), T1552 (Unsecured Credentials), T1685.002 (Disable or Modify Tools: Disable or Modify Cloud Log)
+// Example hunt for Microsoft Sentinel with AWS CloudTrail, the Azure Activity log, Azure OpenAI diagnostic logs and Google Cloud audit logs. Test and baseline before alerting.
+// Reported by: Sysdig (https://www.sysdig.com/blog/llmjacking-stolen-cloud-credentials-used-in-new-ai-attack,
+// https://www.sysdig.com/blog/growing-dangers-of-llmjacking), Elastic
+// (https://www.elastic.co/guide/en/security/8.19/prebuilt-rule-8-19-26-aws-bedrock-foundation-model-enumeration-followed-by-invocation-via-long-term-key.html),
+// Google Threat Intelligence (https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold).
+// An attacker with your cloud keys can run an agent on your models and send you the bill, and keys are stolen to be
+// resold for exactly that. Google tells defenders to watch for sudden model use. The signals, per cloud:
+//  - AWS Bedrock: a long-term key (AKIA...) that lists the models or reads the logging settings and then invokes a
+//    model within 15 minutes; an invalid request (ValidationException) from a key, the cheap test of whether a key can
+//    call a model; invocation logging deleted; models enabled with a key; and any identity or address invoking models
+//    for the first time in the baseline.
+//  - Azure OpenAI and AI Services: account keys listed by an application identity, and model calls from an address
+//    that never called the account before. The diagnostic log has no caller identity, only the address.
+//  - Vertex AI: GenerateContent and Predict from a principal or address new to the project. Needs Data Access audit
+//    logs for Vertex AI, which are off by default.
+// Bedrock records InvokeModel and Converse as management events, so a trail with default settings sees them
+// (https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html). Azure
+// needs the account's diagnostic setting (RequestResponse and Audit) sent to the workspace.
+// Prompts are not in any of these logs. See behaviors/cloudwatch/ for a search of Bedrock invocation logs.
+
+let Recent = 1d;
+let Baseline = 30d;
+let EnumThenInvoke = 15m;
+let InvokeOps = dynamic(["InvokeModel", "InvokeModelWithResponseStream", "Converse", "ConverseStream"]);
+let EnumOps = dynamic(["ListFoundationModels", "GetFoundationModelAvailability", "ListInferenceProfiles", "GetModelInvocationLoggingConfiguration"]);
+let AzureInference = dynamic(["ChatCompletions_Create", "Completions_Create", "Embeddings_Create", "Responses_Create", "ImagesGenerations_Create"]);
+let Bedrock = AWSCloudTrail
+    | where TimeGenerated > ago(Baseline)
+    | where EventSource == "bedrock.amazonaws.com"
+    | extend ModelId = tostring(parse_json(RequestParameters).modelId);
+let Invokes = Bedrock | where EventName in (InvokeOps) and isempty(ErrorCode);
+let Azure = AzureDiagnostics
+    | where TimeGenerated > ago(Baseline)
+    | where ResourceProvider == "MICROSOFT.COGNITIVESERVICES" and OperationName in (AzureInference) and isnotempty(CallerIPAddress);
+let Vertex = GCPAuditLogs
+    | where TimeGenerated > ago(Baseline)
+    | where ServiceName == "aiplatform.googleapis.com"
+    | where MethodName has_any ("PredictionService.GenerateContent", "PredictionService.StreamGenerateContent", "PredictionService.Predict", "PredictionService.RawPredict")
+    | extend CallerIp = tostring(parse_json(RequestMetadata).callerIp);
+union isfuzzy=true
+    // Bedrock: models listed, then invoked by the same long-term key
+    (Bedrock
+        | where TimeGenerated > ago(Recent) and EventName in (EnumOps) and UserIdentityAccessKeyId startswith "AKIA"
+        | project EnumAt = TimeGenerated, UserIdentityAccessKeyId, UserIdentityArn, SourceIpAddress, EnumCall = EventName
+        | join kind=inner (Invokes | where TimeGenerated > ago(Recent)
+            | project InvokeAt = TimeGenerated, UserIdentityAccessKeyId, ModelId) on UserIdentityAccessKeyId
+        | where InvokeAt between (EnumAt .. EnumAt + EnumThenInvoke)
+        | summarize Timestamp = min(EnumAt), EnumCalls = make_set(EnumCall), Models = make_set(ModelId, 10), Invocations = dcount(InvokeAt)
+            by UserIdentityArn, SourceIpAddress
+        | project Timestamp, Cloud = "AWS", Identity = UserIdentityArn, SourceAddress = SourceIpAddress,
+            Signal = "Bedrock models listed then invoked by one IAM user key",
+            Detail = strcat(strcat_array(EnumCalls, ", "), ", then ", Invocations, " invocations of ", strcat_array(Models, ", "))),
+    // Bedrock: access tests, logging removed, models enabled with a key
+    (Bedrock
+        | where TimeGenerated > ago(Recent)
+        | where EventName in ("DeleteModelInvocationLoggingConfiguration", "DeleteGuardrail")
+            or (EventName in ("PutFoundationModelEntitlement", "PutUseCaseForModelAccess") and UserIdentityType == "IAMUser")
+            or (EventName in (InvokeOps) and ErrorCode == "ValidationException" and UserIdentityType == "IAMUser")
+        | summarize Timestamp = min(TimeGenerated), Calls = count(), Models = make_set(ModelId, 10) by UserIdentityArn, SourceIpAddress, EventName, ErrorCode
+        | project Timestamp, Cloud = "AWS", Identity = UserIdentityArn, SourceAddress = SourceIpAddress,
+            Signal = case(EventName startswith "Delete", "Bedrock invocation logging or guardrail removed",
+                          EventName startswith "Put", "Bedrock model access enabled with an IAM user key",
+                          "Bedrock access test: invalid request from an IAM user key"),
+            Detail = strcat(EventName, " ", ErrorCode, " x", Calls, " ", strcat_array(Models, ", "))),
+    // Bedrock: an identity or an address invoking models for the first time
+    (Invokes
+        | where TimeGenerated > ago(Recent)
+        | summarize Timestamp = min(TimeGenerated), Invocations = count(), Models = make_set(ModelId, 10) by UserIdentityArn, SourceIpAddress
+        | join kind=leftanti (Invokes | where TimeGenerated <= ago(Recent) | distinct UserIdentityArn) on UserIdentityArn
+        | project Timestamp, Cloud = "AWS", Identity = UserIdentityArn, SourceAddress = SourceIpAddress,
+            Signal = "Bedrock invoked by an identity new to Bedrock",
+            Detail = strcat(Invocations, " invocations of ", strcat_array(Models, ", "))),
+    (Invokes
+        | where TimeGenerated > ago(Recent)
+        // AWS services and VPC endpoints show a host name here, not an address
+        | where SourceIpAddress matches regex @"^\d+\.\d+\.\d+\.\d+$"
+        | summarize Timestamp = min(TimeGenerated), Invocations = count(), Models = make_set(ModelId, 10) by UserIdentityArn, SourceIpAddress
+        | join kind=leftanti (Invokes | where TimeGenerated <= ago(Recent) | distinct SourceIpAddress) on SourceIpAddress
+        | join kind=inner (Invokes | where TimeGenerated <= ago(Recent) | distinct UserIdentityArn) on UserIdentityArn
+        | project Timestamp, Cloud = "AWS", Identity = UserIdentityArn, SourceAddress = SourceIpAddress,
+            Signal = "Bedrock invoked by a known identity from a new address",
+            Detail = strcat(Invocations, " invocations of ", strcat_array(Models, ", "))),
+    // Azure: account keys listed by an application identity (Caller is the application id)
+    (AzureActivity
+        | where TimeGenerated > ago(Recent)
+        | where OperationNameValue =~ "MICROSOFT.COGNITIVESERVICES/ACCOUNTS/LISTKEYS/ACTION" and ActivityStatusValue != "Start"
+        | where Caller matches regex @"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        | summarize Timestamp = min(TimeGenerated), Accounts = make_set(Resource, 10) by Caller, CallerIpAddress
+        | project Timestamp, Cloud = "Azure", Identity = Caller, SourceAddress = CallerIpAddress,
+            Signal = "Azure OpenAI or AI Services keys listed by an application",
+            Detail = strcat_array(Accounts, ", ")),
+    // Azure: model calls from an address that never called the account before
+    (Azure
+        | where TimeGenerated > ago(Recent)
+        | summarize Timestamp = min(TimeGenerated), Calls = count(), Operations = make_set(OperationName) by Resource, CallerIPAddress
+        | join kind=leftanti (Azure | where TimeGenerated <= ago(Recent) | distinct Resource, CallerIPAddress) on Resource, CallerIPAddress
+        | project Timestamp, Cloud = "Azure", Identity = Resource, SourceAddress = CallerIPAddress,
+            Signal = "Azure OpenAI called from an address new to the account",
+            Detail = strcat(Calls, " calls: ", strcat_array(Operations, ", "))),
+    // Vertex AI: a principal or an address new to model calls in the project
+    (Vertex
+        | where TimeGenerated > ago(Recent)
+        | summarize Timestamp = min(TimeGenerated), Calls = count(), Models = make_set(GCPResourceName, 10) by ProjectId, PrincipalEmail, CallerIp
+        | join kind=leftanti (Vertex | where TimeGenerated <= ago(Recent) | distinct ProjectId, PrincipalEmail, CallerIp) on ProjectId, PrincipalEmail, CallerIp
+        | project Timestamp, Cloud = "Google Cloud", Identity = PrincipalEmail, SourceAddress = CallerIp,
+            Signal = "Vertex AI called by a principal or from an address new to the project",
+            Detail = strcat(ProjectId, ": ", Calls, " calls to ", strcat_array(Models, ", ")))
+| order by Timestamp desc
