@@ -1,0 +1,3 @@
+# Local Model Server Started
+# Sigma id fa6ac383-443b-5da4-8c00-a64e8d831338, pipeline splunk_windows
+(Image IN ("*/ollama", "*\\ollama.exe") CommandLine="* serve*") OR Image IN ("*/llama-server", "*\\llama-server.exe", "*/llamafile") OR CommandLine IN ("*vllm.entrypoints*", "*vllm serve *", "*llama_cpp.server*", "*text-generation-launcher*")

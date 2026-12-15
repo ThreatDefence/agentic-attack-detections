@@ -1,0 +1,4 @@
+# Model Weights Written to Disk
+# Sigma id 2f0f2012-2f60-58e0-a41a-3ab0b13ef416, pipeline azure_monitor
+SecurityEvent
+| where ObjectName endswith ".gguf" or (ObjectName contains "/.ollama/models/blobs/sha256-" or ObjectName contains "/usr/share/ollama/.ollama/models/blobs/" or ObjectName contains "\\.ollama\\models\\blobs\\sha256-")

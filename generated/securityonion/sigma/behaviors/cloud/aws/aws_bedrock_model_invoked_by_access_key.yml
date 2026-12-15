@@ -1,0 +1,31 @@
+title: Bedrock Model Invoked With an IAM User Key
+id: b9806961-b787-5aca-a2cb-40de0afb2c94
+status: experimental
+description: |
+    Detects InvokeModel, InvokeModelWithResponseStream, Converse and ConverseStream made with a long-lived IAM user key.
+    Base rule for the enumeration then invocation correlation. On its own it is weak: some applications still call
+    models with a user key. Stolen keys resold for model access (LLMjacking) are used this way.
+references:
+    - https://www.sysdig.com/blog/growing-dangers-of-llmjacking
+    - https://www.elastic.co/guide/en/security/8.19/prebuilt-rule-8-19-26-aws-bedrock-foundation-model-enumeration-followed-by-invocation-via-long-term-key.html
+author: ThreatDefence
+date: 2026-12-14
+tags:
+    - attack.impact
+    - attack.t1496.004
+logsource:
+    product: aws
+    service: cloudtrail
+detection:
+    selection:
+        eventSource: 'bedrock.amazonaws.com'
+        eventName:
+            - 'InvokeModel'
+            - 'InvokeModelWithResponseStream'
+            - 'Converse'
+            - 'ConverseStream'
+        userIdentity.type: 'IAMUser'
+    condition: selection
+falsepositives:
+    - Applications that call Bedrock with an IAM user key instead of a role
+level: informational

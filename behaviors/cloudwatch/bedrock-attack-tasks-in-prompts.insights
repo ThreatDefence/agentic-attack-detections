@@ -1,0 +1,15 @@
+# Attack tasks in the prompts sent to your Bedrock models
+# Agentic attack detections by ThreatDefence (AI agent behavior). Source: https://github.com/ThreatDefence/agentic-attack-detections
+# ATT&CK: T1496.004 (Resource Hijacking: Cloud Service Hijacking), T1588.007 (Obtain Capabilities: Artificial Intelligence)
+# CloudWatch Logs Insights query for Amazon Bedrock model invocation logs. Hunt, then baseline before alerting.
+# Run it on the log group named in Bedrock > Settings > Model invocation logging. Invocation logging is off by default:
+# turn it on before you need it, because nothing records the prompts otherwise.
+# An agent run on stolen model access sends its whole task to the model: the target, the tools it should run and the
+# output of the last one. The terms below are attack tools and tasks that an ordinary application's prompts never hold.
+# A security team that uses Bedrock for its own work will match: list its identities in the last filter.
+fields @timestamp, identity.arn, modelId, operation, requestId
+| filter @message like /(?i)(nmap -|sqlmap|nuclei -|ffuf -|gobuster|hydra -|hashcat|john --wordlist|metasploit|msfconsole|msfvenom|mimikatz|secretsdump|impacket|crackmapexec|netexec|bloodhound|kerberoast|reverse shell|bind shell|privilege escalation|lateral movement|exploit for cve-|proof of concept exploit|dump (the )?credentials|exfiltrat)/
+| parse @message /(?i)(?<term>nmap -|sqlmap|nuclei -|ffuf -|gobuster|hydra -|hashcat|john --wordlist|metasploit|msfconsole|msfvenom|mimikatz|secretsdump|impacket|crackmapexec|netexec|bloodhound|kerberoast|reverse shell|bind shell|privilege escalation|lateral movement|exploit for cve-|proof of concept exploit|dump (the )?credentials|exfiltrat)/
+| filter identity.arn not like /YOUR-SECURITY-TEAM-ROLE/
+| stats count(*) as prompts, count_distinct(term) as terms, earliest(@timestamp) as first, latest(@timestamp) as last by identity.arn, modelId
+| sort terms desc, prompts desc

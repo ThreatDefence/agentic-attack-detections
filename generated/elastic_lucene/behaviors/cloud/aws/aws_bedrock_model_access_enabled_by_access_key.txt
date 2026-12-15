@@ -1,0 +1,3 @@
+# Bedrock Model Access Enabled With an IAM User Key
+# Sigma id f4544892-20c7-533b-94a6-82b607c05b9b, pipeline ecs
+(event.provider:bedrock.amazonaws.com AND (event.action:(PutUseCaseForModelAccess OR PutFoundationModelEntitlement))) AND (aws.cloudtrail.user_identity.type:IAMUser OR user.id:/.*:i-[0-9a-f]{8,17}/)

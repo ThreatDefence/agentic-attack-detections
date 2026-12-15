@@ -1,0 +1,7 @@
+# Bedrock Invocation Logging or a Guardrail Removed
+# Sigma id 5bb40737-df01-5d9a-a0e5-93661af8260a, pipeline cloudtrail
+# Log: CloudTrail (the log group the trail delivers to)
+filter (eventSource like /(?i)^bedrock\.amazonaws\.com$/ and eventName like /(?i)(?:^DeleteModelInvocationLoggingConfiguration$|^DeleteGuardrail$)/)
+| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message
+| sort @timestamp desc
+| limit 1000

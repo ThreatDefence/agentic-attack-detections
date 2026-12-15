@@ -1,0 +1,7 @@
+# Bedrock Models Listed With an IAM User Key
+# Sigma id 99d6e1ce-2a70-5757-8242-732755975514, pipeline cloudtrail
+# Log: CloudTrail (the log group the trail delivers to)
+filter (eventSource like /(?i)^bedrock\.amazonaws\.com$/ and eventName like /(?i)(?:^ListFoundationModels$|^GetFoundationModelAvailability$|^ListInferenceProfiles$|^GetModelInvocationLoggingConfiguration$)/ and userIdentity.type like /(?i)^IAMUser$/)
+| display @timestamp, @logStream, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity.arn, errorCode, @message
+| sort @timestamp desc
+| limit 1000

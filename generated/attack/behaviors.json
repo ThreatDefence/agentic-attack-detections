@@ -1,5 +1,5 @@
 {
- "description": "102 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "113 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -106,6 +106,13 @@
    "techniqueID": "T1090.002"
   },
   {
+   "comment": "Sigma: Bedrock Model Access Enabled With an IAM User Key",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1098"
+  },
+  {
    "comment": "KQL hunt: AWS permission testing and the foothold that follows",
    "enabled": true,
    "score": 1,
@@ -113,9 +120,9 @@
    "techniqueID": "T1098.001"
   },
   {
-   "comment": "Suricata: 3801135 TD Web server downloaded from a bare address with a command-line tool within two minutes of a web attack",
+   "comment": "KQL hunt: A model server appearing on a server; Sigma: Model Weights Written to Disk; Suricata: 3801135 TD Web server downloaded from a bare address with a command-line tool within two minutes of a web attack",
    "enabled": true,
-   "score": 1,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1105"
   },
@@ -141,6 +148,20 @@
    "techniqueID": "T1190"
   },
   {
+   "comment": "KQL hunt: A model server appearing on a server; Sigma: Local Model Server Started",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1496"
+  },
+  {
+   "comment": "KQL hunt: Your model access used by someone else (LLMjacking); Sigma: Bedrock Model Access Enabled With an IAM User Key; Sigma: Bedrock Model Invoked With an IAM User Key; Sigma: Bedrock Models Listed Then Invoked by One IAM User Key",
+   "enabled": true,
+   "score": 4,
+   "showSubtechniques": true,
+   "techniqueID": "T1496.004"
+  },
+  {
    "comment": "Sigma: Attack Agent Write Test on a Container Registry; Suricata: 3801041 TD Container registry push to a repository named after an attack agent; Suricata: 3801042 TD Container registry push with a write-test repository name",
    "enabled": true,
    "score": 3,
@@ -148,9 +169,9 @@
    "techniqueID": "T1525"
   },
   {
-   "comment": "KQL hunt: Azure capability checks, validate sweeps and Kudu sign-ins; KQL hunt: One application requesting tokens for many resources in minutes",
+   "comment": "KQL hunt: Azure capability checks, validate sweeps and Kudu sign-ins; KQL hunt: One application requesting tokens for many resources in minutes; KQL hunt: Your model access used by someone else (LLMjacking); Sigma: Bedrock Model Access Probe With an Invalid Request; Sigma: Bedrock Models Listed Then Invoked by One IAM User Key; Sigma: Bedrock Models Listed With an IAM User Key",
    "enabled": true,
-   "score": 2,
+   "score": 6,
    "showSubtechniques": true,
    "techniqueID": "T1526"
   },
@@ -160,6 +181,13 @@
    "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1546"
+  },
+  {
+   "comment": "KQL hunt: Your model access used by someone else (LLMjacking); Sigma: Azure OpenAI or AI Services Keys Listed by an Application Identity",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1552"
   },
   {
    "comment": "KQL hunt: Probes for AI assistant files, MCP servers and model endpoints on your web servers; Sigma: AI Assistant Credential or MCP Configuration File Requested From a Web Server; Suricata: 3801061 TD AI assistant credential file served by a web server (Claude Code OAuth tokens); Suricata: 3801062 TD MCP client configuration file served by a web server; Zeek notice: AgenticBehaviors::AI_Assistant_File_Served; Zeek notice: AgenticBehaviors::Backup_File_Served",
@@ -190,9 +218,9 @@
    "techniqueID": "T1580"
   },
   {
-   "comment": "KQL hunt: AI model API traffic from servers: an agentic attack tool running on your infrastructure; KQL hunt: An AI agent driving attack tools; Zeek notice: AgenticBehaviors::Model_API_From_Server",
+   "comment": "KQL hunt: A model server appearing on a server; KQL hunt: AI model API traffic from servers: an agentic attack tool running on your infrastructure; KQL hunt: An AI agent driving attack tools; Sigma: Local Model Server Started; Sigma: Model Weights Written to Disk; Zeek notice: AgenticBehaviors::Model_API_From_Server",
    "enabled": true,
-   "score": 3,
+   "score": 6,
    "showSubtechniques": true,
    "techniqueID": "T1588.007"
   },
@@ -237,6 +265,13 @@
    "score": 1,
    "showSubtechniques": true,
    "techniqueID": "T1651"
+  },
+  {
+   "comment": "KQL hunt: Your model access used by someone else (LLMjacking); Sigma: Bedrock Invocation Logging or a Guardrail Removed",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1685.002"
   }
  ],
  "versions": {

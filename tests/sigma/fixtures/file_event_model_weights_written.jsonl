@@ -1,0 +1,5 @@
+{"name": "GGUF model downloaded to /tmp", "expected": true, "event": {"TargetFilename": "/tmp/.cache/qwen2.5-coder-7b-instruct-q4_k_m.gguf", "Image": "/usr/bin/curl"}}
+{"name": "Ollama pulling a model layer", "expected": true, "event": {"TargetFilename": "/usr/share/ollama/.ollama/models/blobs/sha256-2bada8a7450677000f678be90653b85d364de7db25eb5ea54136ada5f3933730", "Image": "/usr/local/bin/ollama"}}
+{"name": "Ollama on Windows pulling a model layer", "expected": true, "event": {"TargetFilename": "C:\\Users\\svc\\.ollama\\models\\blobs\\sha256-2bada8a7450677000f678be90653b85d364de7db25eb5ea54136ada5f3933730", "Image": "C:\\Users\\svc\\AppData\\Local\\Programs\\Ollama\\ollama.exe"}}
+{"name": "Ollama manifest written", "expected": false, "event": {"TargetFilename": "/usr/share/ollama/.ollama/models/manifests/registry.ollama.ai/library/qwen2.5/latest", "Image": "/usr/local/bin/ollama"}}
+{"name": "a file named after gguf", "expected": false, "event": {"TargetFilename": "/home/dev/notes/gguf-format.md", "Image": "/usr/bin/vim"}}
