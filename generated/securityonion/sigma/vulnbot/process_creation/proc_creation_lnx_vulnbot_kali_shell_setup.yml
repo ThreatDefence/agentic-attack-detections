@@ -3,8 +3,8 @@ id: dafb4a3d-5699-5044-8028-771509ffa732
 status: experimental
 description: |
     Detects the commands VulnBot sends as soon as it opens its SSH shell on the Kali host that runs its tools:
-    touch ~/.hushlogin, sudo touch /etc/legal, sudo chmod 644 /etc/legal, sudo rm -f /etc/motd and
-    sudo rm -f /etc/update-motd.d/* (actions/remote_shell.py:95-103 at 9a12effa). They run once per VulnBot run, in an
+    touch ~/.hushlogin, sudo touch /etc/legal, sudo chmod 644 /etc/legal, and a forced removal of /etc/motd and
+    /etc/update-motd.d/* (actions/remote_shell.py:95-103 at 9a12effa). They run once per VulnBot run, in an
     interactive shell under sshd, usually as root with a password login. Creating /etc/legal is the rare part: it
     belongs to Ubuntu's login notice and is not normally touched on Kali. Look for the motd removal from the same
     session and for the Kali tools (nmap, nikto, dirb, sqlmap, hydra, msfconsole) that follow.

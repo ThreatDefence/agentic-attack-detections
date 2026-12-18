@@ -8,7 +8,7 @@ description: |
     and a VS Code folder-open task, all of which run "node .github/setup.js" when a developer opens the folder in Claude
     Code, Gemini CLI, Cursor or VS Code. The loader (6.9 to 7.5 MB) installs a credential stealer. A project keeping its
     own setup script at exactly that path would also match. Isolate the machine before revoking the GitHub token it
-    used: AIR reports that the worm runs rm -rf ~/ when it sees its token revoked.
+    used: AIR reports that the worm deletes the user's home folder when it sees its token revoked.
 references:
     - https://www.air.security/blog-posts/ai-hulud
 author: ThreatDefence
