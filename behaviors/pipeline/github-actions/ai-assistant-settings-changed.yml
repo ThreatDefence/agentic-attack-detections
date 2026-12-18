@@ -1,6 +1,7 @@
 # Flags a pull request that changes the files that make an AI coding assistant or an editor run code: Claude Code's
 # .claude/settings.json and .claude/settings.local.json (hooks and permission rules), the MCP server lists (.mcp.json,
-# .cursor/mcp.json, .vscode/mcp.json) and the VS Code settings.json and tasks.json. A hook, an MCP server or a task added
+# .cursor/mcp.json, .vscode/mcp.json), the VS Code settings.json and tasks.json, Gemini CLI's .gemini/settings.json and
+# Cursor's project rules (.cursor/rules/*.mdc). A hook, an MCP server or a task added
 # in a pull request runs on the machine of everyone who opens the repository with that tool, so the change deserves a
 # review of its own. GTIG advises reviewing changes to these files.
 #
@@ -33,7 +34,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
-          PATTERN: '(^|/)(\.claude/settings(\.local)?\.json|\.mcp\.json|\.cursor/mcp\.json|\.vscode/(mcp|settings|tasks)\.json)$'
+          PATTERN: '(^|/)(\.claude/settings(\.local)?\.json|\.mcp\.json|\.cursor/mcp\.json|\.cursor/rules/.+\.mdc|\.vscode/(mcp|settings|tasks)\.json|\.gemini/settings\.json)$'
         run: |
           set -euo pipefail
           : > changed.txt

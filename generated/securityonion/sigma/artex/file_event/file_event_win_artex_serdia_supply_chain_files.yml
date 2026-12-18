@@ -1,0 +1,41 @@
+title: ARTEX SerDia Updater Supply Chain Payload Written
+id: 533fc0a3-9472-5042-9bc0-8f85d068c8ef
+status: experimental
+description: |
+    Detects the files of the supply chain attack Microsoft attributes to an agentic offensive framework, potentially
+    ARTEX-derived, through the DEUTZ SerDia diagnostic software updater (December 2 and 3, 2026): the staging folder
+    C:\ProgramData\zz9911probe\, zz9911 scripts, launcher and shortcut in the all-users Startup folder or the Group
+    Policy machine Startup scripts folder, the literal zz_$COMPUTERNAME_$USERNAME folder a bug in the beacon leaves
+    behind, and any file the updater DeutzUpdateTool.exe writes into a Startup folder. 9911 is the intent number the
+    framework stamped on its work; Microsoft also saw 9977 in passive DNS, so both are matched.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/
+author: ThreatDefence
+date: 2026-12-18
+tags:
+    - attack.initial-access
+    - attack.t1195.002
+    - attack.persistence
+    - attack.t1547.001
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_staging:
+        TargetFilename|contains:
+            - '\\ProgramData\\zz9911probe\\'
+            - '\\ProgramData\\zz9977probe\\'
+            - '\\zz_$COMPUTERNAME_$USERNAME'
+    selection_startup_name:
+        TargetFilename|contains:
+            - '\\Start Menu\\Programs\\Startup\\zz9911'
+            - '\\Start Menu\\Programs\\Startup\\zz9977'
+            - '\\GroupPolicy\\Machine\\Scripts\\Startup\\zz9911'
+            - '\\GroupPolicy\\Machine\\Scripts\\Startup\\zz9977'
+    selection_updater_startup:
+        Image|endswith: '\\DeutzUpdateTool.exe'
+        TargetFilename|contains: '\\Start Menu\\Programs\\Startup\\'
+    condition: 1 of selection_*
+falsepositives:
+    - None known for the zz9911 and zz9977 names. A future DeutzUpdateTool release that adds a Startup entry of its own would match the updater selection
+level: high

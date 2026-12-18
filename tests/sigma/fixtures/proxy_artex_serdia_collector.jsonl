@@ -1,0 +1,6 @@
+{"name": "text upload to the collector", "expected": true, "event": {"c-uri": "/zz9911b/c.php?h=WS-114_sys_p3&t=v10", "cs-host": "deutz-diagnose.de"}}
+{"name": "file upload with the B64 label", "expected": true, "event": {"c-uri": "/zz9911b/c.php?h=WS-114_B64_LoginData_p1&t=f10", "cs-host": "deutz-diagnose.de"}}
+{"name": "PowerShell download path", "expected": true, "event": {"c-uri": "/zz9911b/p.ps1", "cs-host": "deutz-diagnose.de"}}
+{"name": "upload query on a moved collector", "expected": true, "event": {"c-uri": "/upd/c.php?h=LAPTOP7_B64_keys_p12&t=f14", "cs-host": "collector.example"}}
+{"name": "near miss: the updater's legitimate content list", "expected": false, "event": {"c-uri": "/Update-Server/Deutz/scripts/GetContentListWildcard.php", "cs-host": "deutz-diagnose.de"}}
+{"name": "near miss: a query with h and t parameters of another shape", "expected": false, "event": {"c-uri": "/search?h=home&t=v1", "cs-host": "www.example.com"}}

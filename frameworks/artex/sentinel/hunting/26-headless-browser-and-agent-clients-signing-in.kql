@@ -16,7 +16,7 @@
 // Python's standard library client, which this hunt did not list until then.
 
 let Window = 14d;
-let AgentClient = (ua:string) { ua has "HeadlessChrome" or ua == "norma/0.4" or ua has "spa-api-recon"
+let AgentClient = (ua:string) { ua has "HeadlessChrome" or ua == "norma/0.4" or ua has "spa-api-recon" or ua has "artex-recon"
     or ua startswith "Go-http-client/" or ua startswith "python-requests/" or ua startswith "curl/"
     or ua startswith "Python-urllib/" or ua startswith "python-httpx/" or ua has "aiohttp/" };
 let SignIns = union isfuzzy=true SigninLogs, AADNonInteractiveUserSignInLogs

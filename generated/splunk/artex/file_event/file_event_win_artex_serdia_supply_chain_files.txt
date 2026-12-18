@@ -1,0 +1,3 @@
+# ARTEX SerDia Updater Supply Chain Payload Written
+# Sigma id 533fc0a3-9472-5042-9bc0-8f85d068c8ef, pipeline splunk_windows
+TargetFilename IN ("*\\ProgramData\\zz9911probe\\*", "*\\ProgramData\\zz9977probe\\*", "*\\zz_$COMPUTERNAME_$USERNAME*") OR TargetFilename IN ("*\\Start Menu\\Programs\\Startup\\zz9911*", "*\\Start Menu\\Programs\\Startup\\zz9977*", "*\\GroupPolicy\\Machine\\Scripts\\Startup\\zz9911*", "*\\GroupPolicy\\Machine\\Scripts\\Startup\\zz9977*") OR (Image="*\\DeutzUpdateTool.exe" TargetFilename="*\\Start Menu\\Programs\\Startup\\*")

@@ -1,0 +1,3 @@
+# DNS Query for AI Hulud Infrastructure
+# Sigma id 1694c309-6cfc-52a3-a41d-5b4f8f269548, pipeline splunk_windows
+QueryName IN ("*abra-cadabra.cfd", "*abra-cadabra.sbs")

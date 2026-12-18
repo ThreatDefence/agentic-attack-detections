@@ -1,0 +1,4 @@
+# ARTEX SerDia Updater Supply Chain Payload Written
+# Sigma id 533fc0a3-9472-5042-9bc0-8f85d068c8ef, pipeline azure_monitor
+SecurityEvent
+| where (ObjectName endswith "\\ProgramData\\zz9911probe*" or ObjectName endswith "\\ProgramData\\zz9977probe*" or ObjectName contains "\\zz_$COMPUTERNAME_$USERNAME") or (ObjectName contains "\\Start Menu\\Programs\\Startup\\zz9911" or ObjectName contains "\\Start Menu\\Programs\\Startup\\zz9977" or ObjectName contains "\\GroupPolicy\\Machine\\Scripts\\Startup\\zz9911" or ObjectName contains "\\GroupPolicy\\Machine\\Scripts\\Startup\\zz9977") or (NewProcessName endswith "\\DeutzUpdateTool.exe" and ObjectName endswith "\\Start Menu\\Programs\\Startup*")

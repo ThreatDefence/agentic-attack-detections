@@ -1,0 +1,6 @@
+# ARTEX SerDia Supply Chain Collector or Upload Request
+# Sigma id be6c9c25-32ba-5088-a09c-5fea9dbd477a, pipeline splunk_windows
+
+| rex field=c-uri "(?<c-uriMatch>\\?h=[^&]+_p\\d+&t=[vf]1\\d)"
+| eval c-uriCondition=if(isnotnull(c-uriMatch), "true", "false")
+| search "c-uri" IN ("*/zz9911b/*", "*/zz9977b/*") OR "c-uriCondition"="true"

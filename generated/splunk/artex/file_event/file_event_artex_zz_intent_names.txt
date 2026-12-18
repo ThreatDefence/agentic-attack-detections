@@ -1,0 +1,8 @@
+# ARTEX Intent-Numbered zz Artifact Created in Startup or ProgramData
+# Sigma id aa56d823-9dc9-533f-ac09-614d7c5af3f7, pipeline splunk_windows
+
+| rex field=TargetFilename "(?<TargetFilenameMatch>\\\\zz\\d{4,6}_?(probe|beacon|cfg|perm))"
+| eval TargetFilenameCondition=if(isnotnull(TargetFilenameMatch), "true", "false")
+| rex field=TargetFilename "(?<TargetFilenameMatch2>\\\\(Start Menu\\\\Programs\\\\Startup|GroupPolicy\\\\Machine\\\\Scripts\\\\Startup)\\\\zz\\d{4,6}[^\\\\]*\\.(vbs|js|ps1|bat|cmd|lnk|exe)$)"
+| eval TargetFilenameCondition2=if(isnotnull(TargetFilenameMatch2), "true", "false")
+| search TargetFilenameCondition="true" OR TargetFilenameCondition2="true"

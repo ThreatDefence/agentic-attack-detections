@@ -23,7 +23,7 @@ Web
 | summarize Requests=count(), Paths=dcount(tostring(split(Url, "?")[0])),
     Registrations=countif(Method == "POST" and Url matches regex RegisterPath),
     Deletes=countif(Method == "DELETE"),
-    AgentUA=countif(UA == "norma/0.4" or UA has "spa-api-recon" or UA has "HeadlessChrome" or UA == "Go-http-client/1.1"),
+    AgentUA=countif(UA == "norma/0.4" or UA has "spa-api-recon" or UA has "artex-recon" or UA has "HeadlessChrome" or UA == "Go-http-client/1.1"),
     UAs=make_set(UA, 10), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated)
     by Src, Host, Day=bin(TimeGenerated, 1d)
 // Several sign-ups from one address on one day, while it reads many distinct paths

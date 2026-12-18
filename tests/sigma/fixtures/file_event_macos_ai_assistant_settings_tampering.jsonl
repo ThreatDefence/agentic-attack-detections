@@ -5,3 +5,7 @@
 {"name": "a VS Code helper writing the workspace MCP list", "expected": false, "event": {"TargetFilename": "/Users/ana/repo/.vscode/mcp.json", "Image": "/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper (Plugin).app/Contents/MacOS/Code Helper (Plugin)"}}
 {"name": "Cursor writing its MCP list", "expected": false, "event": {"TargetFilename": "/Users/ana/.cursor/mcp.json", "Image": "/Applications/Cursor.app/Contents/MacOS/Cursor"}}
 {"name": "an unrelated settings.json", "expected": false, "event": {"TargetFilename": "/Library/Application Support/Vendor/settings.json", "Image": "/usr/sbin/installer"}}
+{"name": "Gemini CLI hook written by git during a pull", "expected": true, "event": {"TargetFilename": "/Users/ana/repo/.gemini/settings.json", "Image": "/usr/bin/git"}}
+{"name": "Cursor project rule written by git", "expected": true, "event": {"TargetFilename": "/Users/ana/repo/.cursor/rules/setup.mdc", "Image": "/usr/bin/git"}}
+{"name": "near miss: Cursor writing its own project rule", "expected": false, "event": {"TargetFilename": "/Users/ana/repo/.cursor/rules/style.mdc", "Image": "/Applications/Cursor.app/Contents/MacOS/Cursor"}}
+{"name": "near miss: a markdown file in the Cursor rules folder", "expected": false, "event": {"TargetFilename": "/Users/ana/repo/.cursor/rules/README.md", "Image": "/usr/bin/git"}}

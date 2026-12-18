@@ -1,0 +1,3 @@
+# ARTEX SerDia Updater Supply Chain Payload Written
+# Sigma id 533fc0a3-9472-5042-9bc0-8f85d068c8ef, pipeline ecs
+(file.path:(*\\ProgramData\\zz9911probe\\* OR *\\ProgramData\\zz9977probe\\* OR *\\zz_$COMPUTERNAME_$USERNAME*)) OR (file.path:(*\\Start\ Menu\\Programs\\Startup\\zz9911* OR *\\Start\ Menu\\Programs\\Startup\\zz9977* OR *\\GroupPolicy\\Machine\\Scripts\\Startup\\zz9911* OR *\\GroupPolicy\\Machine\\Scripts\\Startup\\zz9977*)) OR (process.executable.caseless:*\\DeutzUpdateTool.exe AND file.path:*\\Start\ Menu\\Programs\\Startup\\*)

@@ -350,7 +350,7 @@ resource "aws_wafv2_rule_group" "td_agentic_attack" {
         }
         statement {
           regex_match_statement {
-            regex_string = "scopeweaver|spa-api-recon|antifox-enrich/|hexstrike-http-framework/|hexstrike-browseragent/|cyberstrikeai-webshell/"
+            regex_string = "scopeweaver|spa-api-recon|\\(artex-recon|antifox-enrich/|hexstrike-http-framework/|hexstrike-browseragent/|cyberstrikeai-webshell/"
             field_to_match {
               single_header {
                 name = "user-agent"

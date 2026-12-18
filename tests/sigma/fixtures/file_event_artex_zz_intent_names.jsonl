@@ -1,0 +1,8 @@
+{"name": "probe folder named with an intent number", "expected": true, "event": {"TargetFilename": "C:\\ProgramData\\zz11694probe\\out.txt"}}
+{"name": "cfg artifact with an underscore", "expected": true, "event": {"TargetFilename": "C:\\Users\\Public\\zz11965_cfg.txt"}}
+{"name": "perm artifact", "expected": true, "event": {"TargetFilename": "C:\\Windows\\Temp\\zz11965_perm"}}
+{"name": "beacon script in the Startup folder", "expected": true, "event": {"TargetFilename": "C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\zz9911_beacon.vbs"}}
+{"name": "numbered launcher in the Startup folder", "expected": true, "event": {"TargetFilename": "C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\zz9911.exe"}}
+{"name": "near miss: zz name with too few digits", "expected": false, "event": {"TargetFilename": "C:\\ProgramData\\zz12probe\\out.txt"}}
+{"name": "near miss: zz-numbered file outside Startup with no task word", "expected": false, "event": {"TargetFilename": "C:\\ProgramData\\Vendor\\zz20261218.log"}}
+{"name": "near miss: ordinary Startup script", "expected": false, "event": {"TargetFilename": "C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\mapdrives.vbs"}}

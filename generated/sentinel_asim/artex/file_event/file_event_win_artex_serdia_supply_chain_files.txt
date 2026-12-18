@@ -1,0 +1,4 @@
+# ARTEX SerDia Updater Supply Chain Payload Written
+# Sigma id 533fc0a3-9472-5042-9bc0-8f85d068c8ef, pipeline sentinel_asim
+imFileEvent
+| where (TargetFileName contains "\\ProgramData\\zz9911probe\\" or TargetFileName contains "\\ProgramData\\zz9977probe\\" or TargetFileName contains "\\zz_$COMPUTERNAME_$USERNAME") or (TargetFileName contains "\\Start Menu\\Programs\\Startup\\zz9911" or TargetFileName contains "\\Start Menu\\Programs\\Startup\\zz9977" or TargetFileName contains "\\GroupPolicy\\Machine\\Scripts\\Startup\\zz9911" or TargetFileName contains "\\GroupPolicy\\Machine\\Scripts\\Startup\\zz9977") or (TargetFilePath endswith "\\DeutzUpdateTool.exe" and TargetFileName contains "\\Start Menu\\Programs\\Startup\\")

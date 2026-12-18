@@ -1,0 +1,26 @@
+title: DNS Query for AI Hulud Infrastructure
+id: 1694c309-6cfc-52a3-a41d-5b4f8f269548
+status: experimental
+description: |
+    Detects DNS lookups for the AI Hulud worm's endpoint api.abra-cadabra.cfd (path /v1/api) and its sibling domain
+    abra-cadabra.sbs, registered the same day (August 26, 2026). AIR saw the .cfd domain stop resolving between
+    December 8 and 10, 2026, and has not confirmed the role of the .sbs domain. A lookup still shows a machine that ran
+    the loader, and the worm can move to new domains.
+references:
+    - https://www.air.security/blog-posts/ai-hulud
+author: ThreatDefence
+date: 2026-12-18
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: dns_query
+detection:
+    selection:
+        QueryName|endswith:
+            - 'abra-cadabra.cfd'
+            - 'abra-cadabra.sbs'
+    condition: selection
+falsepositives:
+    - None known
+level: high

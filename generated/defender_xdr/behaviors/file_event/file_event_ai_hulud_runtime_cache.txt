@@ -1,0 +1,4 @@
+# AI Hulud Runtime Cache Written
+# Sigma id 22e58f5b-7ef9-579d-b517-33324f94b184, pipeline microsoft_xdr
+DeviceFileEvents
+| where FolderPath contains "/.cheopis/" or FolderPath contains "\\.cheopis\\"

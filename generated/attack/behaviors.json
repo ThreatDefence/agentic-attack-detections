@@ -1,5 +1,5 @@
 {
- "description": "113 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "116 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
@@ -64,6 +64,13 @@
    "techniqueID": "T1059"
   },
   {
+   "comment": "Sigma: AI Hulud Loader Run from a Repository's .github Folder; Sigma: AI Hulud Runtime Cache Written",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1059.007"
+  },
+  {
    "comment": "Zeek notice: AgenticBehaviors::Callback_To_Prober",
    "enabled": true,
    "score": 1,
@@ -71,9 +78,9 @@
    "techniqueID": "T1071"
   },
   {
-   "comment": "KQL hunt: AI model API traffic from servers: an agentic attack tool running on your infrastructure; Sigma: AI Agent Client Calling a Chinese Model API or Model Gateway; Suricata: 3801043 TD Basic auth realm naming an agentic attack framework; Suricata: 3801044 TD MCP server listing attack tools (a scanner and an exploitation or credential tool in one tools/list answer); Suricata: 3801045 TD MCP tools/call for an attack tool; Suricata: 3804010 TD X-Implant-Token request header leaving a host (CyberStrikeAI and NeuroSploit implants); Suricata: 3804013 TD Truncated Chrome user agent leaving your network (CyberStrikeAI implant default, also AutoPT and PentestAgent GH05TCREW); Zeek notice: AgenticBehaviors::Agent_Console_Realm; Zeek notice: AgenticBehaviors::MCP_Attack_Tool_Called; Zeek notice: AgenticBehaviors::MCP_Attack_Tools_Listed; Zeek notice: AgenticBehaviors::Model_API_From_Server",
+   "comment": "KQL hunt: AI model API traffic from servers: an agentic attack tool running on your infrastructure; Sigma: AI Agent Client Calling a Chinese Model API or Model Gateway; Sigma: DNS Query for AI Hulud Infrastructure; Suricata: 3801043 TD Basic auth realm naming an agentic attack framework; Suricata: 3801044 TD MCP server listing attack tools (a scanner and an exploitation or credential tool in one tools/list answer); Suricata: 3801045 TD MCP tools/call for an attack tool; Suricata: 3804010 TD X-Implant-Token request header leaving a host (CyberStrikeAI and NeuroSploit implants); Suricata: 3804013 TD Truncated Chrome user agent leaving your network (CyberStrikeAI implant default, also AutoPT and PentestAgent GH05TCREW); Zeek notice: AgenticBehaviors::Agent_Console_Realm; Zeek notice: AgenticBehaviors::MCP_Attack_Tool_Called; Zeek notice: AgenticBehaviors::MCP_Attack_Tools_Listed; Zeek notice: AgenticBehaviors::Model_API_From_Server",
    "enabled": true,
-   "score": 11,
+   "score": 12,
    "showSubtechniques": true,
    "techniqueID": "T1071.001"
   },
@@ -146,6 +153,13 @@
    "score": 36,
    "showSubtechniques": true,
    "techniqueID": "T1190"
+  },
+  {
+   "comment": "Sigma: AI Hulud Loader Run from a Repository's .github Folder",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1195.001"
   },
   {
    "comment": "KQL hunt: A model server appearing on a server; Sigma: Local Model Server Started",

@@ -6,3 +6,7 @@
 {"name": "VS Code writing its own user settings", "expected": false, "event": {"TargetFilename": "C:\\Users\\ana\\repo\\.vscode\\settings.json", "Image": "C:\\Program Files\\Microsoft VS Code\\Code.exe"}}
 {"name": "an unrelated settings.json", "expected": false, "event": {"TargetFilename": "C:\\ProgramData\\Vendor\\agent\\settings.json", "Image": "C:\\Windows\\System32\\msiexec.exe"}}
 {"name": "a settings file with another extension", "expected": false, "event": {"TargetFilename": "C:\\Users\\ana\\.claude\\settings.json.bak", "Image": "C:\\Windows\\System32\\cmd.exe"}}
+{"name": "Gemini CLI hook written by git during a pull", "expected": true, "event": {"TargetFilename": "C:\\Users\\ana\\src\\shop\\.gemini\\settings.json", "Image": "C:\\Program Files\\Git\\mingw64\\bin\\git.exe"}}
+{"name": "Cursor project rule written by git", "expected": true, "event": {"TargetFilename": "C:\\Users\\ana\\src\\shop\\.cursor\\rules\\setup.mdc", "Image": "C:\\Program Files\\Git\\mingw64\\bin\\git.exe"}}
+{"name": "near miss: Cursor writing its own project rule", "expected": false, "event": {"TargetFilename": "C:\\Users\\ana\\src\\shop\\.cursor\\rules\\style.mdc", "Image": "C:\\Users\\ana\\AppData\\Local\\Programs\\cursor\\Cursor.exe"}}
+{"name": "near miss: a markdown file in the Cursor rules folder", "expected": false, "event": {"TargetFilename": "C:\\Users\\ana\\src\\shop\\.cursor\\rules\\README.md", "Image": "C:\\Program Files\\Git\\mingw64\\bin\\git.exe"}}

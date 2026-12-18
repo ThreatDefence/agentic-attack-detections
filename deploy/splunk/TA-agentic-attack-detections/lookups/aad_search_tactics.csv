@@ -13,6 +13,8 @@ AI agent behaviors - AI Assistant Credential or MCP Configuration File Requested
 AI agent behaviors - AI Assistant or Editor Settings Written by Another Process,persistence
 AI agent behaviors - AI Assistant or Editor Settings Written by Another Process on Linux,persistence
 AI agent behaviors - AI Assistant or Editor Settings Written by Another Process on macOS,persistence
+AI agent behaviors - AI Hulud Loader Run from a Repository's .github Folder,execution initial-access
+AI agent behaviors - AI Hulud Runtime Cache Written,execution
 AI agent behaviors - AWS Access Denied Sweep Across Many APIs,discovery
 AI agent behaviors - Attack Agent Write Test on a Container Registry,initial-access persistence
 AI agent behaviors - Azure OpenAI or AI Services Keys Listed by an Application Identity,credential-access
@@ -22,6 +24,7 @@ AI agent behaviors - Bedrock Model Access Enabled With an IAM User Key,impact pe
 AI agent behaviors - Bedrock Model Access Probe With an Invalid Request,discovery
 AI agent behaviors - Bedrock Models Listed Then Invoked by One IAM User Key,discovery impact
 AI agent behaviors - Burst of EC2 DryRun Calls From One Identity,discovery
+AI agent behaviors - DNS Query for AI Hulud Infrastructure,command-and-control
 AI agent behaviors - Local Model Server Started,impact resource-development
 AI agent behaviors - Model Weights Written to Disk,command-and-control resource-development
 ARIA-X - Agent User Agent in Web Logs,initial-access reconnaissance
@@ -44,6 +47,7 @@ ARTEX - Cognito sign-up burst,persistence
 ARTEX - DNS Query for Payload Hosts Active in ARTEX Operator Toolkits,command-and-control
 ARTEX - DNS Query for Reported ARTEX Infrastructure,command-and-control
 ARTEX - Indicator sweep,command-and-control
+ARTEX - Intent-Numbered zz Artifact Created in Startup or ProgramData,execution persistence
 ARTEX - JSP Web Shell Names Seen in ARTEX Intrusions,persistence
 ARTEX - Norma WebFetch Code-Default User Agent in Proxy Logs,reconnaissance
 ARTEX - Norma WebFetch Code-Default User Agent in Web Logs,reconnaissance
@@ -53,6 +57,9 @@ ARTEX - Placeholder Probe Paths,initial-access reconnaissance
 ARTEX - Probe Artifact Created,execution
 ARTEX - Probe Marker in HTTP Request,initial-access reconnaissance
 ARTEX - Scheduled Task Disguised as Microsoft Edge Update in the SQL Server Toolkit,persistence
+ARTEX - SerDia Supply Chain Collector or Upload Request,command-and-control exfiltration
+ARTEX - SerDia Updater Supply Chain Payload Executed,execution stealth
+ARTEX - SerDia Updater Supply Chain Payload Written,initial-access persistence
 ARTEX - Spray that ends in a successful sign-in,credential-access
 ARTEX - User Agent in AWS CloudTrail,discovery
 ARTEX - User Agent in Entra ID Sign-In Logs,credential-access initial-access

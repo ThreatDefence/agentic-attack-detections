@@ -1,0 +1,5 @@
+{"name": "Bun runtime cached on Linux", "expected": true, "event": {"TargetFilename": "/home/ana/.cheopis/bun/bun-linux-x64/bun"}}
+{"name": "Bun runtime cached on macOS", "expected": true, "event": {"TargetFilename": "/Users/ana/.cheopis/bun/bun"}}
+{"name": "Bun runtime cached on Windows", "expected": true, "event": {"TargetFilename": "C:\\Users\\ana\\.cheopis\\bun\\bun.exe"}}
+{"name": "near miss: Bun's own install folder", "expected": false, "event": {"TargetFilename": "/home/ana/.bun/bin/bun"}}
+{"name": "near miss: a similar folder name", "expected": false, "event": {"TargetFilename": "/home/ana/.cheops/config"}}

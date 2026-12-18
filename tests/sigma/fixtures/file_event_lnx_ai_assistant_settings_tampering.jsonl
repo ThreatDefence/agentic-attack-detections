@@ -7,3 +7,7 @@
 {"name": "VS Code remote server writing a workspace MCP list", "expected": false, "event": {"TargetFilename": "/home/ana/repo/.vscode/mcp.json", "Image": "/home/ana/.vscode-server/cli/servers/Stable-0f0d87fa/server/node"}}
 {"name": "an unrelated settings.json", "expected": false, "event": {"TargetFilename": "/etc/vendor/agent/settings.json", "Image": "/usr/bin/dpkg"}}
 {"name": "a backup copy of the settings", "expected": false, "event": {"TargetFilename": "/home/ana/repo/.claude/settings.json.bak", "Image": "/usr/bin/cp"}}
+{"name": "Gemini CLI hook written by git during a pull", "expected": true, "event": {"TargetFilename": "/home/ana/repo/.gemini/settings.json", "Image": "/usr/bin/git"}}
+{"name": "Cursor project rule written by git", "expected": true, "event": {"TargetFilename": "/home/ana/repo/.cursor/rules/setup.mdc", "Image": "/usr/bin/git"}}
+{"name": "near miss: Cursor remote server writing a project rule", "expected": false, "event": {"TargetFilename": "/home/ana/repo/.cursor/rules/style.mdc", "Image": "/home/ana/.cursor-server/bin/1.4.2/node"}}
+{"name": "near miss: a markdown file in the Cursor rules folder", "expected": false, "event": {"TargetFilename": "/home/ana/repo/.cursor/rules/README.md", "Image": "/usr/bin/git"}}

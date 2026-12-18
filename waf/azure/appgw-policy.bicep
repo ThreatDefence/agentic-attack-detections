@@ -84,6 +84,7 @@ resource policy 'Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolic
             matchValues: [
               'scopeweaver'
               'spa-api-recon'
+              '(artex-recon'
               'antifox-enrich/'
               'hexstrike-http-framework/'
               'hexstrike-browseragent/'

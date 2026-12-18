@@ -1,0 +1,5 @@
+# DNS Query for AI Hulud Infrastructure
+# Sigma id 1694c309-6cfc-52a3-a41d-5b4f8f269548, pipeline route53_resolver
+# Log: Route 53 Resolver query logs
+# Case sensitive, as every metric filter is.
+{ $.query_name = "*abra-cadabra.cfd." || $.query_name = "*abra-cadabra.sbs." }

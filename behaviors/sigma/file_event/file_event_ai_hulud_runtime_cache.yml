@@ -1,0 +1,25 @@
+title: AI Hulud Runtime Cache Written
+id: 22e58f5b-7ef9-579d-b517-33324f94b184
+status: experimental
+description: |
+    Detects a write under ~/.cheopis/, where the AI Hulud worm's loader caches the Bun runtime it brings with it
+    (CHEOPIS_BUN_CACHE, ~/.cheopis/bun/). The folder name has no other known use, so a write there means
+    .github/setup.js from an infected repository has run on this machine.
+references:
+    - https://www.air.security/blog-posts/ai-hulud
+author: ThreatDefence
+date: 2026-12-18
+tags:
+    - attack.execution
+    - attack.t1059.007
+logsource:
+    category: file_event
+detection:
+    selection:
+        TargetFilename|contains:
+            - '/.cheopis/'
+            - '\\.cheopis\\'
+    condition: selection
+falsepositives:
+    - None known
+level: high

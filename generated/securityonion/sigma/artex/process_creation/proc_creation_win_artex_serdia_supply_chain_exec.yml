@@ -1,0 +1,44 @@
+title: ARTEX SerDia Updater Supply Chain Payload Executed
+id: efc62da8-76ee-5686-9fd9-24dc81e6e74f
+status: experimental
+description: |
+    Detects the execution chain of the DEUTZ SerDia updater supply chain attack Microsoft attributes to an agentic
+    offensive framework, potentially ARTEX-derived: wscript or cscript running a zz9911 script from a Startup folder,
+    rundll32 loading the browser key recovery DLLs zzd32.dll or zzd64.dll from the staging folder with the Run export,
+    and hidden PowerShell started by the script host to run zz9911.ps1. These are Microsoft's own hunting conditions.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/
+author: ThreatDefence
+date: 2026-12-18
+tags:
+    - attack.execution
+    - attack.t1059.005
+    - attack.t1059.001
+    - attack.defense-evasion
+    - attack.t1218.011
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_script_host:
+        Image|endswith:
+            - '\\wscript.exe'
+            - '\\cscript.exe'
+        CommandLine|contains: '\\Startup\\zz99'
+    selection_rundll32:
+        Image|endswith: '\\rundll32.exe'
+        CommandLine|contains:
+            - '\\zzd32.dll'
+            - '\\zzd64.dll'
+    selection_powershell:
+        ParentImage|endswith:
+            - '\\wscript.exe'
+            - '\\cscript.exe'
+        Image|endswith:
+            - '\\powershell.exe'
+            - '\\pwsh.exe'
+        CommandLine|contains: 'zz9911'
+    condition: 1 of selection_*
+falsepositives:
+    - None known
+level: high

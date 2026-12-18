@@ -1,0 +1,30 @@
+title: ARTEX Intent-Numbered zz Artifact Created in Startup or ProgramData
+id: aa56d823-9dc9-533f-ac09-614d7c5af3f7
+status: experimental
+description: |
+    Detects a file or folder named zz followed by four to six digits and a task word (probe, beacon, cfg, perm), or a
+    zz-numbered script, created in a Startup folder or under ProgramData. Microsoft reports this naming in several
+    ARTEX-linked intrusions: the agent labels what it writes with the intent number it is working on and the job it
+    was given (zz11965_cfg, zz11965_perm, zz11965_probe, zz11694probe, zz9911probe, zz9911_beacon.vbs). The number
+    changes with every task, so the rule matches the shape and not a value.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/
+author: ThreatDefence
+date: 2026-12-18
+tags:
+    - attack.persistence
+    - attack.t1547.001
+    - attack.execution
+    - attack.t1059
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_task_word:
+        TargetFilename|re: '\\zz\d{4,6}_?(probe|beacon|cfg|perm)'
+    selection_startup_script:
+        TargetFilename|re: '\\(Start Menu\\Programs\\Startup|GroupPolicy\\Machine\\Scripts\\Startup)\\zz\d{4,6}[^\\]*\.(vbs|js|ps1|bat|cmd|lnk|exe)$'
+    condition: 1 of selection_*
+falsepositives:
+    - Software that names its own files zz followed by digits
+level: high

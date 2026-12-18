@@ -1,0 +1,3 @@
+# ARTEX SerDia Updater Supply Chain Payload Executed
+# Sigma id efc62da8-76ee-5686-9fd9-24dc81e6e74f, pipeline ecs
+((process.executable.caseless:(*\\wscript.exe OR *\\cscript.exe)) AND process.command_line:*\\Startup\\zz99*) OR (process.executable.caseless:*\\rundll32.exe AND (process.command_line:(*\\zzd32.dll* OR *\\zzd64.dll*))) OR ((process.parent.executable.caseless:(*\\wscript.exe OR *\\cscript.exe)) AND (process.executable.caseless:(*\\powershell.exe OR *\\pwsh.exe)) AND process.command_line:*zz9911*)

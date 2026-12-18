@@ -1,0 +1,4 @@
+# ARTEX Intent-Numbered zz Artifact Created in Startup or ProgramData
+# Sigma id aa56d823-9dc9-533f-ac09-614d7c5af3f7, pipeline azure_monitor
+SecurityEvent
+| where ObjectName matches regex "\\\\zz\\d{4,6}_?(probe|beacon|cfg|perm)" or ObjectName matches regex "\\\\(Start Menu\\\\Programs\\\\Startup|GroupPolicy\\\\Machine\\\\Scripts\\\\Startup)\\\\zz\\d{4,6}[^\\\\]*\\.(vbs|js|ps1|bat|cmd|lnk|exe)$"

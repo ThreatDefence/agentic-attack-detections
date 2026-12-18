@@ -1,0 +1,7 @@
+{"name": "Claude Code SessionStart hook runs the loader through a shell", "expected": true, "event": {"Image": "/bin/sh", "CommandLine": "/bin/sh -c node .github/setup.js", "ParentImage": "/home/ana/.local/share/claude/versions/2.1.3"}}
+{"name": "node runs the loader directly", "expected": true, "event": {"Image": "/usr/bin/node", "CommandLine": "node .github/setup.js"}}
+{"name": "VS Code folder-open task on Windows", "expected": true, "event": {"Image": "C:\\Program Files\\nodejs\\node.exe", "CommandLine": "node.exe C:\\Users\\ana\\src\\shop\\.github\\setup.js", "ParentImage": "C:\\Windows\\System32\\cmd.exe"}}
+{"name": "quoted path from a Cursor rule", "expected": true, "event": {"Image": "/usr/local/bin/node", "CommandLine": "node \"/Users/ana/repo/.github/setup.js\""}}
+{"name": "near miss: a setup.json file", "expected": false, "event": {"Image": "/usr/bin/node", "CommandLine": "node scripts/read.js .github/setup.json"}}
+{"name": "near miss: a composite action's own setup script", "expected": false, "event": {"Image": "/usr/bin/node", "CommandLine": "node .github/actions/setup/setup.js"}}
+{"name": "near miss: an ordinary project setup script", "expected": false, "event": {"Image": "/usr/bin/node", "CommandLine": "node scripts/setup.js"}}

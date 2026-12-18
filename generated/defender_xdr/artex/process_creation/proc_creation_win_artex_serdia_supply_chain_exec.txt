@@ -1,0 +1,4 @@
+# ARTEX SerDia Updater Supply Chain Payload Executed
+# Sigma id efc62da8-76ee-5686-9fd9-24dc81e6e74f, pipeline microsoft_xdr
+DeviceProcessEvents
+| where ((FolderPath endswith "\\wscript.exe" or FolderPath endswith "\\cscript.exe") and ProcessCommandLine contains "\\Startup\\zz99") or (FolderPath endswith "\\rundll32.exe" and (ProcessCommandLine contains "\\zzd32.dll" or ProcessCommandLine contains "\\zzd64.dll")) or ((InitiatingProcessFolderPath endswith "\\wscript.exe" or InitiatingProcessFolderPath endswith "\\cscript.exe") and (FolderPath endswith "\\powershell.exe" or FolderPath endswith "\\pwsh.exe") and ProcessCommandLine contains "zz9911")

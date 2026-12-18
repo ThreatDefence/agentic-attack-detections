@@ -84,6 +84,7 @@ resource policy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-
                 'mozilla/5.0 (artex)'
                 'scopeweaver'
                 'spa-api-recon'
+                '(artex-recon'
                 'antifox-enrich/'
                 'hexstrike-http-framework/'
                 'hexstrike-browseragent/'

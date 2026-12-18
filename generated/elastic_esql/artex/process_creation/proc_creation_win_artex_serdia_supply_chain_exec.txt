@@ -1,0 +1,3 @@
+# ARTEX SerDia Updater Supply Chain Payload Executed
+# Sigma id efc62da8-76ee-5686-9fd9-24dc81e6e74f, pipeline ecs
+from * metadata _id, _index, _version | where (ends_with(process.executable.caseless, "\\wscript.exe") or ends_with(process.executable.caseless, "\\cscript.exe")) and process.command_line like "*\\Startup\\zz99*" or ends_with(process.executable.caseless, "\\rundll32.exe") and (process.command_line like "*\\zzd32.dll*" or process.command_line like "*\\zzd64.dll*") or (ends_with(process.parent.executable.caseless, "\\wscript.exe") or ends_with(process.parent.executable.caseless, "\\cscript.exe")) and (ends_with(process.executable.caseless, "\\powershell.exe") or ends_with(process.executable.caseless, "\\pwsh.exe")) and process.command_line like "*zz9911*"

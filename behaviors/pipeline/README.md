@@ -4,7 +4,7 @@ Checks that run in a build pipeline, on the change itself, before it reaches any
 
 | Rule | Platform | What it flags |
 |---|---|---|
-| [`ai-assistant-settings-changed.yml`](github-actions/ai-assistant-settings-changed.yml) | GitHub Actions | A pull request that changes `.claude/settings.json`, `.claude/settings.local.json`, `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.vscode/settings.json` or `.vscode/tasks.json`: the files that make an AI coding assistant or an editor run a hook, an MCP server or a task |
+| [`ai-assistant-settings-changed.yml`](github-actions/ai-assistant-settings-changed.yml) | GitHub Actions | A pull request that changes `.claude/settings.json`, `.claude/settings.local.json`, `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.vscode/settings.json`, `.vscode/tasks.json`, `.gemini/settings.json` or a Cursor project rule (`.cursor/rules/*.mdc`): the files that make an AI coding assistant or an editor run a hook, an MCP server or a task |
 
 ## AI assistant settings in a pull request
 
@@ -17,7 +17,7 @@ It runs on `pull_request_target`, so the check comes from the base branch: a pul
 Other pipelines: the same check is one line over the change's file list, for example in GitLab CI or Azure Pipelines:
 
 ```bash
-git diff --name-only "$BASE"...HEAD | grep -E '(^|/)(\.claude/settings(\.local)?\.json|\.mcp\.json|\.cursor/mcp\.json|\.vscode/(mcp|settings|tasks)\.json)$' && exit 1 || true
+git diff --name-only "$BASE"...HEAD | grep -E '(^|/)(\.claude/settings(\.local)?\.json|\.mcp\.json|\.cursor/mcp\.json|\.cursor/rules/.+\.mdc|\.vscode/(mcp|settings|tasks)\.json|\.gemini/settings\.json)$' && exit 1 || true
 ```
 
 Run it from pipeline configuration the change cannot edit, such as a GitLab compliance pipeline or an Azure DevOps required template; in a job defined in the same repository, the merge request can remove it.

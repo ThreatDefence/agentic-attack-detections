@@ -1,0 +1,4 @@
+# ARTEX SerDia Updater Supply Chain Payload Executed
+# Sigma id efc62da8-76ee-5686-9fd9-24dc81e6e74f, pipeline sentinel_asim
+imProcessCreate
+| where ((TargetProcessName endswith "\\wscript.exe" or TargetProcessName endswith "\\cscript.exe") and TargetProcessCommandLine contains "\\Startup\\zz99") or (TargetProcessName endswith "\\rundll32.exe" and (TargetProcessCommandLine contains "\\zzd32.dll" or TargetProcessCommandLine contains "\\zzd64.dll")) or (((ParentProcessName endswith "\\wscript.exe" or ParentProcessName endswith "\\cscript.exe") or (ActingProcessName endswith "\\wscript.exe" or ActingProcessName endswith "\\cscript.exe")) and (TargetProcessName endswith "\\powershell.exe" or TargetProcessName endswith "\\pwsh.exe") and TargetProcessCommandLine contains "zz9911")

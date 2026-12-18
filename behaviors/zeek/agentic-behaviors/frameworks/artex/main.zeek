@@ -40,7 +40,8 @@ export {
         /(?i:artex-agent)/ | /(?i:artex-judge-)/ | /(?i:artex-auth-pentest)/ |
         /(?i:Mozilla\/5\.0 \(ARTEX\))/ | /(?i:artexverify\/)/ |
         /^(?i:artex\/1\.0)/ | /(?i:[^a-z0-9]artex\/1\.0)/ |
-        /(?i:scopeweaver)/ | /(?i:spa-api-recon)/ &redef;
+        /(?i:scopeweaver)/ | /(?i:spa-api-recon)/ |
+        /(?i:artex-recon)/ &redef;
 
     ## User agents where the case is the indicator, matched exactly. "ARTeX" was seen on its own and in
     ## "ARTeX-authorized-pentest"; with case ignored, "artex" is inside ordinary words such as SmartExplorer.

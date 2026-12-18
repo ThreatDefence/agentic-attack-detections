@@ -1,0 +1,3 @@
+# ARTEX SerDia Supply Chain Collector or Upload Request
+# Sigma id be6c9c25-32ba-5088-a09c-5fea9dbd477a, pipeline ecs
+from * metadata _id, _index, _version | where url.original like "*/zz9911b/*" or url.original like "*/zz9977b/*" or url.original rlike ".*\\?h=[^&]+_p[0-9]+\\&t=[vf]1[0-9].*"

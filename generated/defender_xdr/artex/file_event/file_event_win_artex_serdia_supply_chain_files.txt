@@ -1,0 +1,4 @@
+# ARTEX SerDia Updater Supply Chain Payload Written
+# Sigma id 533fc0a3-9472-5042-9bc0-8f85d068c8ef, pipeline microsoft_xdr
+DeviceFileEvents
+| where (FolderPath contains "\\ProgramData\\zz9911probe\\" or FolderPath contains "\\ProgramData\\zz9977probe\\" or FolderPath contains "\\zz_$COMPUTERNAME_$USERNAME") or (FolderPath contains "\\Start Menu\\Programs\\Startup\\zz9911" or FolderPath contains "\\Start Menu\\Programs\\Startup\\zz9977" or FolderPath contains "\\GroupPolicy\\Machine\\Scripts\\Startup\\zz9911" or FolderPath contains "\\GroupPolicy\\Machine\\Scripts\\Startup\\zz9977") or (InitiatingProcessFolderPath endswith "\\DeutzUpdateTool.exe" and FolderPath contains "\\Start Menu\\Programs\\Startup\\")

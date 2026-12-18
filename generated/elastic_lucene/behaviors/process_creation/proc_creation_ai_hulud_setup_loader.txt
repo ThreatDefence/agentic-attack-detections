@@ -1,0 +1,3 @@
+# AI Hulud Loader Run from a Repository's .github Folder
+# Sigma id c17818b1-e59a-508f-ae05-cbece0e97787, pipeline ecs
+process.command_line:/(.*([ "'=\/\\]))?\.github[\/\\]setup\.js(([ "']).*)?/

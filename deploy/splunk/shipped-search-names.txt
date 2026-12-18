@@ -12,6 +12,8 @@ AI agent behaviors - AI Assistant Credential or MCP Configuration File Requested
 AI agent behaviors - AI Assistant or Editor Settings Written by Another Process
 AI agent behaviors - AI Assistant or Editor Settings Written by Another Process on Linux
 AI agent behaviors - AI Assistant or Editor Settings Written by Another Process on macOS
+AI agent behaviors - AI Hulud Loader Run from a Repository's .github Folder
+AI agent behaviors - AI Hulud Runtime Cache Written
 AI agent behaviors - AWS Access Denied Sweep Across Many APIs
 AI agent behaviors - Attack Agent Write Test on a Container Registry
 AI agent behaviors - Azure OpenAI or AI Services Keys Listed by an Application Identity
@@ -21,6 +23,7 @@ AI agent behaviors - Bedrock Model Access Enabled With an IAM User Key
 AI agent behaviors - Bedrock Model Access Probe With an Invalid Request
 AI agent behaviors - Bedrock Models Listed Then Invoked by One IAM User Key
 AI agent behaviors - Burst of EC2 DryRun Calls From One Identity
+AI agent behaviors - DNS Query for AI Hulud Infrastructure
 AI agent behaviors - Local Model Server Started
 AI agent behaviors - Model Weights Written to Disk
 AI agent behaviors - Three ATT&CK tactics on one entity in 15 minutes
@@ -44,6 +47,7 @@ ARTEX - Cognito sign-up burst
 ARTEX - DNS Query for Payload Hosts Active in ARTEX Operator Toolkits
 ARTEX - DNS Query for Reported ARTEX Infrastructure
 ARTEX - Indicator sweep
+ARTEX - Intent-Numbered zz Artifact Created in Startup or ProgramData
 ARTEX - JSP Web Shell Names Seen in ARTEX Intrusions
 ARTEX - Norma WebFetch Code-Default User Agent in Proxy Logs
 ARTEX - Norma WebFetch Code-Default User Agent in Web Logs
@@ -53,6 +57,9 @@ ARTEX - Placeholder Probe Paths
 ARTEX - Probe Artifact Created
 ARTEX - Probe Marker in HTTP Request
 ARTEX - Scheduled Task Disguised as Microsoft Edge Update in the SQL Server Toolkit
+ARTEX - SerDia Supply Chain Collector or Upload Request
+ARTEX - SerDia Updater Supply Chain Payload Executed
+ARTEX - SerDia Updater Supply Chain Payload Written
 ARTEX - Service principal assigns a role to itself
 ARTEX - Spray that ends in a successful sign-in
 ARTEX - User Agent in AWS CloudTrail

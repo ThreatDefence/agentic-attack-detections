@@ -1,0 +1,4 @@
+# ARTEX SerDia Updater Supply Chain Payload Executed
+# Sigma id efc62da8-76ee-5686-9fd9-24dc81e6e74f, pipeline azure_monitor
+SecurityEvent
+| where ((NewProcessName endswith "\\wscript.exe" or NewProcessName endswith "\\cscript.exe") and CommandLine contains "\\Startup\\zz99") or (NewProcessName endswith "\\rundll32.exe" and (CommandLine contains "\\zzd32.dll" or CommandLine contains "\\zzd64.dll")) or ((ParentProcessName endswith "\\wscript.exe" or ParentProcessName endswith "\\cscript.exe") and (NewProcessName endswith "\\powershell.exe" or NewProcessName endswith "\\pwsh.exe") and CommandLine contains "zz9911")

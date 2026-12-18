@@ -29,6 +29,20 @@ Microsoft's [second ARTEX report](https://www.microsoft.com/en-us/security/blog/
 
 The report's own summary is speed: "an AI agent went from searching GitHub for client secrets to taking data from Azure Key Vault in five minutes." The rule for [three ATT&CK tactics on one entity in 15 minutes](../../behaviors/sentinel/analytics/three-attack-tactics-on-one-entity-in-15-minutes.yaml) is built on that. Microsoft Defender Antivirus reports ARTEX activity as `Behavior:Win64/ArtexAI`.
 
+## The SerDia updater supply chain attack (Microsoft, December 14, 2026)
+
+Microsoft [reports](https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/) that an agentic offensive framework, "potentially ARTEX-derived", pushed credential-stealing VBScript through the DEUTZ SerDia diagnostic software updater (`DeutzUpdateTool.exe`) to more than a thousand devices at hundreds of organizations on December 2 and 3, 2026. The collector sat on the vendor's update server `deutz-diagnose.de`, which also serves real updates, so the domain is not an indicator here. Microsoft's case for an agent is the intent number 9911 stamped on every artifact (`C:\ProgramData\zz9911probe\`, `zz9911_beacon.vbs`, `/zz9911b/c.php`), the task words in the names (`probe`, `beacon`), and seven revisions of the collector (`zz9911v8.vbs` to `zz9911v14.vbs`) in under two hours. Microsoft also lists `zz11965_cfg`, `zz11965_perm`, `zz11965_probe` and `zz11694probe` from other ARTEX-linked intrusions.
+
+| What | Here |
+|---|---|
+| Staging folder, Startup and Group Policy Startup scripts, the `zz_$COMPUTERNAME_$USERNAME` folder, the updater writing to Startup | Sigma [`file_event_win_artex_serdia_supply_chain_files`](sigma/file_event/file_event_win_artex_serdia_supply_chain_files.yml) (high) |
+| wscript running a Startup `zz9911` script, rundll32 loading `zzd32.dll` or `zzd64.dll`, hidden PowerShell from the script host | Sigma [`proc_creation_win_artex_serdia_supply_chain_exec`](sigma/process_creation/proc_creation_win_artex_serdia_supply_chain_exec.yml) (high), Microsoft's own hunting conditions |
+| Collector and download paths, and the upload query `?h=<host>_<tag>_p<part>&t=v10` or `_B64_<label>_p<part>&t=f10` | Sigma [`proxy_artex_serdia_collector`](sigma/proxy/proxy_artex_serdia_collector.yml) (high), for proxies that see the path |
+| The `zz<intent number><task word>` naming in general, for the next campaign | Sigma [`file_event_artex_zz_intent_names`](sigma/file_event/file_event_artex_zz_intent_names.yml) (high) |
+| 19 SHA-256 hashes, the collector paths and the staging folder | `iocs/indicators.csv`, and so the feeds |
+
+Microsoft gives the intent number 9977 (`/zz9977b/c.php`) from passive DNS only; the rules match it and its indicator is medium confidence.
+
 ## AntiFox (added in 2.6.0)
 
 AntiFox ([AntiFox-AI/antifox](https://github.com/AntiFox-AI/antifox)) is ARTEX 0.1.1 renamed and maintained as its own project, so every ARTEX rule applies to it. Arctic Wolf Labs tied AntiFox consoles on Alibaba Cloud to intrusions in which an IIS web shell read `web.config` secrets and stolen AWS keys were used for broad enumeration that read a production secret. **Hunt 31** covers that sequence. The indicators add the two Arctic Wolf addresses, exposed AntiFox consoles, the console title, image `ghcr.io/antifox-ai/antifox`, its `antifox-enrich/1.0` and `antifox-selfupdate` user agents, its unauthenticated recording proxy on 8788 and the web shell file patterns.

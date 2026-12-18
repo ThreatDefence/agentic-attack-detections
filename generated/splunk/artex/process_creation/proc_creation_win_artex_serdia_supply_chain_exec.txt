@@ -1,0 +1,3 @@
+# ARTEX SerDia Updater Supply Chain Payload Executed
+# Sigma id efc62da8-76ee-5686-9fd9-24dc81e6e74f, pipeline splunk_windows
+(Image IN ("*\\wscript.exe", "*\\cscript.exe") CommandLine="*\\Startup\\zz99*") OR (Image="*\\rundll32.exe" CommandLine IN ("*\\zzd32.dll*", "*\\zzd64.dll*")) OR (ParentImage IN ("*\\wscript.exe", "*\\cscript.exe") Image IN ("*\\powershell.exe", "*\\pwsh.exe") CommandLine="*zz9911*")

@@ -28,7 +28,7 @@ groups:
     title: Agentic framework user agents
     tier: block
     frameworks: [artex, hexstrike, cyberstrikeai]
-    suricata: [3800001, 3800002, 3800003, 3800009, 3800090, 3800004, 3800005, 3800006, 3800007, 3800008, 3803001, 3803002, 3804001]
+    suricata: [3800001, 3800002, 3800003, 3800009, 3800090, 3800092, 3800004, 3800005, 3800006, 3800007, 3800008, 3803001, 3803002, 3804001]
     sigma: [web_artex_user_agent.yml, web_hexstrike_user_agent_or_xss_probe.yml, web_cyberstrikeai_webshell_manager.yml]
     matchers:
       - field: user_agent
@@ -51,6 +51,9 @@ groups:
           - mozilla/5.0 (artex)
           - scopeweaver
           - spa-api-recon
+          # Unit 42 (December 15, 2026) gives it as "Mozilla/5.0 (artex-recon)". With the bracket, so that
+          # "smartex-reconcile" does not match.
+          - (artex-recon
           - antifox-enrich/
           - hexstrike-http-framework/
           - hexstrike-browseragent/

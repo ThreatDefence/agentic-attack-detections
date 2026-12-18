@@ -1,12 +1,12 @@
 {
- "description": "135 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
+ "description": "140 rules from https://github.com/ThreatDefence/agentic-attack-detections, checked against ATT&CK 20.1. Score: the number of rules that name the technique.",
  "domain": "enterprise-attack",
  "gradient": {
   "colors": [
    "#ffe9e9",
    "#dc2626"
   ],
-  "maxValue": 29,
+  "maxValue": 30,
   "minValue": 0
  },
  "hideDisabled": false,
@@ -36,6 +36,13 @@
    "techniqueID": "T1046"
   },
   {
+   "comment": "Sigma: ARTEX SerDia Supply Chain Collector or Upload Request",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1048.002"
+  },
+  {
    "comment": "Sigma: Scheduled Task Disguised as Microsoft Edge Update in the SQL Server Toolkit",
    "enabled": true,
    "score": 1,
@@ -43,11 +50,18 @@
    "techniqueID": "T1053.005"
   },
   {
-   "comment": "Sigma: ARTEX Artifact Names in Command Lines; Sigma: ARTEX Probe Artifact Created",
+   "comment": "Sigma: ARTEX Artifact Names in Command Lines; Sigma: ARTEX Intent-Numbered zz Artifact Created in Startup or ProgramData; Sigma: ARTEX Probe Artifact Created",
    "enabled": true,
-   "score": 2,
+   "score": 3,
    "showSubtechniques": true,
    "techniqueID": "T1059"
+  },
+  {
+   "comment": "Sigma: ARTEX SerDia Updater Supply Chain Payload Executed",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1059.001"
   },
   {
    "comment": "KQL hunt: ARTEX running on a host you monitor: agent shells, the recording proxy, resolver fan-out and archives; KQL hunt: Bracketed-paste bytes in shell input on a compromised host; Sentinel analytics: ARTEX agent shell or recording proxy credential on a host",
@@ -57,6 +71,13 @@
    "techniqueID": "T1059.004"
   },
   {
+   "comment": "Sigma: ARTEX SerDia Updater Supply Chain Payload Executed",
+   "enabled": true,
+   "score": 1,
+   "showSubtechniques": true,
+   "techniqueID": "T1059.005"
+  },
+  {
    "comment": "KQL hunt: Indicator sweep; KQL hunt: Indicator sweep with the ARTEX watchlist; Suricata: 3800500 TD ARTEX reported address, ARTEX operators, ARTEX activity in AWS environments (outbound); Suricata: 3800502 TD ARTEX reported address, ARTEX operators, ARTEX-associated address from ThreatDefence intelligence (outbound); Suricata: 3800504 TD ARTEX reported address, ARTEX operators, ARTEX-associated infrastructure (consoles and command and control) (outbound); Suricata: 3800506 TD ARTEX reported address, ARTEX operators, Address active in ARTEX operator toolkits (outbound); Suricata: 3800508 TD ARTEX reported address, ARTEX operators, Address the FBI lists for Super Intelligence-enabled agentic attacks (ARTEX and similar frameworks) seen since October 2026. The FBI notes cloud and VPS addresses get reassigned: corroborate before blocking (outbound); Suricata: 3800510 TD ARTEX reported address, ARTEX operators, Hosting range with more than 200 ARTEX-associated addresses in the Cisco Talos and ReversingLabs lists (outbound); Suricata: 3800512 TD ARTEX reported address, ARTEX operators, ftp.zhzy999.net, payload host active in ARTEX operator toolkits (outbound); Suricata: 3800514 TD ARTEX reported address, ARTEX operators, www.zhzy999.net, payload host active in ARTEX operator toolkits (outbound); Suricata: 3800518 TD ARTEX reported address, AntiFox operators (IIS web shells and AWS secret theft), AntiFox console on Alibaba Cloud, source of IIS web shell activity and AWS enumeration that read a production secret (outbound); Suricata: 3800520 TD ARTEX reported address, Storm-0940, Attacks on IT and software vendors (outbound); Suricata: 3800522 TD ARTEX reported address, Storm-0940, Storm-0940 sign-ins, password spray and Graph activity (outbound); Suricata: 3800526 TD ARTEX reported address, Storm-3358, ARTEX servers (outbound); Suricata: 3800528 TD ARTEX reported address, Storm-3358, Command and control server (outbound); Suricata: 3800530 TD ARTEX reported address, Storm-3358, WISP command and control (outbound); Suricata: 3800532 TD ARTEX reported address, Unattributed (Korea finance), ARTEX host used against South Korean financial organizations. Also in Cairn reporting: Case E: attacks with AI pentest platforms (Cairn, CyberStrikeAI, ARTEX) on Japanese web apps and WSUS servers. Also in ARTEX reporting (outbound); Suricata: 3800534 TD ARTEX reported address, Unattributed (Korea finance), Proxy addresses in the South Korea campaign (outbound); Suricata: 3800538 TD ARTEX reported address, VAPOR PANDA, BLOODALCHEMY command and control (outbound)",
    "enabled": true,
    "score": 19,
@@ -64,9 +85,9 @@
    "techniqueID": "T1071"
   },
   {
-   "comment": "KQL hunt: ARTEX console and side-channel traffic in your outbound proxy logs; KQL hunt: An ARTEX console or a backdoored ARTEX image inside your network; Sigma: DNS Query for Reported ARTEX Infrastructure; Suricata: 3800040 TD ARTEX console page served; Suricata: 3800041 TD ARTEX renamed console page served (ScopeWeaver); Suricata: 3800042 TD ARTEX Basic auth realm; Suricata: 3800043 TD ARTEX renamed console page served (LUCK); Suricata: 3800061 TD VAPOR PANDA BLOODALCHEMY C2 domain in TLS SNI, ARTEX campaign (nginxmysql.com); Suricata: 3800072 TD VAPOR PANDA BLOODALCHEMY C2 domain in TLS SNI, ARTEX campaign (sqlserver-sqlite.com); Suricata: 3800073 TD VAPOR PANDA BLOODALCHEMY C2 domain in TLS SNI, ARTEX campaign (ddduuuppp.com); Suricata: 3800081 TD ARTEX renamed console page served (title ending); Suricata: 3800082 TD ARTEX renamed console page served (Chinese title ending); Suricata: 3800083 TD ARTEX renamed console page served (Korean title ending); Suricata: 3800084 TD ARTEX console auth proxy header X-Artex-Auth; Suricata: 3800085 TD ARTEX renamed console page served (Japanese title ending); Suricata: 3800086 TD ARTEX derivative Pojun console page served; Suricata: 3800088 TD ARTEX renamed console page served (Chinese page description); YARA: ARTEX_Console_Web_Assets; Zeek notice: ARTEX::Console_Auth; Zeek notice: ARTEX::Console_Page",
+   "comment": "KQL hunt: ARTEX console and side-channel traffic in your outbound proxy logs; KQL hunt: An ARTEX console or a backdoored ARTEX image inside your network; Sigma: ARTEX SerDia Supply Chain Collector or Upload Request; Sigma: DNS Query for Reported ARTEX Infrastructure; Suricata: 3800040 TD ARTEX console page served; Suricata: 3800041 TD ARTEX renamed console page served (ScopeWeaver); Suricata: 3800042 TD ARTEX Basic auth realm; Suricata: 3800043 TD ARTEX renamed console page served (LUCK); Suricata: 3800061 TD VAPOR PANDA BLOODALCHEMY C2 domain in TLS SNI, ARTEX campaign (nginxmysql.com); Suricata: 3800072 TD VAPOR PANDA BLOODALCHEMY C2 domain in TLS SNI, ARTEX campaign (sqlserver-sqlite.com); Suricata: 3800073 TD VAPOR PANDA BLOODALCHEMY C2 domain in TLS SNI, ARTEX campaign (ddduuuppp.com); Suricata: 3800081 TD ARTEX renamed console page served (title ending); Suricata: 3800082 TD ARTEX renamed console page served (Chinese title ending); Suricata: 3800083 TD ARTEX renamed console page served (Korean title ending); Suricata: 3800084 TD ARTEX console auth proxy header X-Artex-Auth; Suricata: 3800085 TD ARTEX renamed console page served (Japanese title ending); Suricata: 3800086 TD ARTEX derivative Pojun console page served; Suricata: 3800088 TD ARTEX renamed console page served (Chinese page description); YARA: ARTEX_Console_Web_Assets; Zeek notice: ARTEX::Console_Auth; Zeek notice: ARTEX::Console_Page",
    "enabled": true,
-   "score": 20,
+   "score": 21,
    "showSubtechniques": true,
    "techniqueID": "T1071.001"
   },
@@ -134,11 +155,18 @@
    "techniqueID": "T1190"
   },
   {
-   "comment": "YARA: ARTEX_Backdoored_Console_Binary",
+   "comment": "Sigma: ARTEX SerDia Updater Supply Chain Payload Written; YARA: ARTEX_Backdoored_Console_Binary",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1195.002"
+  },
+  {
+   "comment": "Sigma: ARTEX SerDia Updater Supply Chain Payload Executed",
    "enabled": true,
    "score": 1,
    "showSubtechniques": true,
-   "techniqueID": "T1195.002"
+   "techniqueID": "T1218.011"
   },
   {
    "comment": "KQL hunt: Payload hosts and fake system binaries from the SQL Server toolkit active in ARTEX operations; Suricata: 3800067 TD Fake Windows system binary or miner driver downloaded from a /test/ path",
@@ -160,6 +188,13 @@
    "score": 1,
    "showSubtechniques": true,
    "techniqueID": "T1530"
+  },
+  {
+   "comment": "Sigma: ARTEX Intent-Numbered zz Artifact Created in Startup or ProgramData; Sigma: ARTEX SerDia Updater Supply Chain Payload Written",
+   "enabled": true,
+   "score": 2,
+   "showSubtechniques": true,
+   "techniqueID": "T1547.001"
   },
   {
    "comment": "KQL hunt: AntiFox intrusion pattern: an IIS web shell, web.config theft, then AWS enumeration from hosting infrastructure",
@@ -218,9 +253,9 @@
    "techniqueID": "T1595"
   },
   {
-   "comment": "KQL hunt: ARTEX page reads (norma/0.4) and the enrichment probe that follows; KQL hunt: Accounts registered by a source that is also probing the application; KQL hunt: Application reconnaissance in web logs; KQL hunt: Metronomic request rates that match the ARTEX noise profiles; KQL hunt: The ARTEX container toolchain seen from one source; Sigma: ARTEX Agentic Attack Framework User Agent in Proxy Logs; Sigma: ARTEX Agentic Attack Framework User Agent in Web Logs; Sigma: ARTEX OAuth Callback Probe; Sigma: ARTEX Placeholder Probe Paths; Sigma: ARTEX Probe Marker in HTTP Request; Suricata: 3800001 TD ARTEX user agent artex-<role>/1.0; Suricata: 3800002 TD ARTEX user agent ARTEX-worker; Suricata: 3800003 TD ARTEX user agent ARTeX; Suricata: 3800004 TD ARTEX user agent canary; Suricata: 3800005 TD ARTEX user agent Mozilla/5.0 (ARTEX); Suricata: 3800006 TD ARTEX user agent ArtEx variant; Suricata: 3800007 TD ARTEX ScopeWeaver renamed build user agent; Suricata: 3800008 TD ARTEX spa-api-recon user agent; Suricata: 3800009 TD ARTEX user agent artex-agent or artex-judge-<run>; Suricata: 3800020 TD ARTEX placeholder probe path; Suricata: 3800021 TD ARTEX placeholder object name in S3 or storage probe; Suricata: 3800022 TD ARTEX OAuth callback probe; Suricata: 3800025 TD ARTEX X-ARTX-KEY request header; Suricata: 3800026 TD ARTEX probe marker in request; Suricata: 3800090 TD ARTEX user agent artex-auth-pentest; Suricata: 3800091 TD ARTEX opt-in assessment user agent ARTEX-Assessment/1.0; Zeek notice: ARTEX::Probe_Marker; Zeek notice: ARTEX::Probe_Path; Zeek notice: ARTEX::User_Agent",
+   "comment": "KQL hunt: ARTEX page reads (norma/0.4) and the enrichment probe that follows; KQL hunt: Accounts registered by a source that is also probing the application; KQL hunt: Application reconnaissance in web logs; KQL hunt: Metronomic request rates that match the ARTEX noise profiles; KQL hunt: The ARTEX container toolchain seen from one source; Sigma: ARTEX Agentic Attack Framework User Agent in Proxy Logs; Sigma: ARTEX Agentic Attack Framework User Agent in Web Logs; Sigma: ARTEX OAuth Callback Probe; Sigma: ARTEX Placeholder Probe Paths; Sigma: ARTEX Probe Marker in HTTP Request; Suricata: 3800001 TD ARTEX user agent artex-<role>/1.0; Suricata: 3800002 TD ARTEX user agent ARTEX-worker; Suricata: 3800003 TD ARTEX user agent ARTeX; Suricata: 3800004 TD ARTEX user agent canary; Suricata: 3800005 TD ARTEX user agent Mozilla/5.0 (ARTEX); Suricata: 3800006 TD ARTEX user agent ArtEx variant; Suricata: 3800007 TD ARTEX ScopeWeaver renamed build user agent; Suricata: 3800008 TD ARTEX spa-api-recon user agent; Suricata: 3800009 TD ARTEX user agent artex-agent or artex-judge-<run>; Suricata: 3800020 TD ARTEX placeholder probe path; Suricata: 3800021 TD ARTEX placeholder object name in S3 or storage probe; Suricata: 3800022 TD ARTEX OAuth callback probe; Suricata: 3800025 TD ARTEX X-ARTX-KEY request header; Suricata: 3800026 TD ARTEX probe marker in request; Suricata: 3800090 TD ARTEX user agent artex-auth-pentest; Suricata: 3800091 TD ARTEX opt-in assessment user agent ARTEX-Assessment/1.0; Suricata: 3800092 TD ARTEX user agent artex-recon; Zeek notice: ARTEX::Probe_Marker; Zeek notice: ARTEX::Probe_Path; Zeek notice: ARTEX::User_Agent",
    "enabled": true,
-   "score": 29,
+   "score": 30,
    "showSubtechniques": true,
    "techniqueID": "T1595.002"
   },

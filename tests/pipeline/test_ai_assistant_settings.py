@@ -33,14 +33,16 @@ class PullRequestCheck(unittest.TestCase):
     def test_matches(self):
         p = re.compile(pattern())
         for path in (".claude/settings.json", "app/.claude/settings.local.json", ".mcp.json", "tools/.mcp.json",
-                     ".cursor/mcp.json", ".vscode/mcp.json", ".vscode/settings.json", "web/.vscode/tasks.json"):
+                     ".cursor/mcp.json", ".vscode/mcp.json", ".vscode/settings.json", "web/.vscode/tasks.json",
+                     ".gemini/settings.json", "app/.gemini/settings.json", ".cursor/rules/setup.mdc"):
             self.assertRegex(path, p, path)
 
     def test_near_misses(self):
         p = re.compile(pattern())
         for path in (".claude/settings.json.bak", "docs/claude/settings.json", ".claude/commands/review.md", "mcp.json",
                      "src/my.mcp.json.example", ".vscode/extensions.json", ".vscode/launch.json", "settings.json",
-                     ".github/workflows/ci.yml", "CLAUDE.md"):
+                     ".github/workflows/ci.yml", "CLAUDE.md", ".gemini/settings.json.bak", ".cursor/rules/README.md",
+                     ".cursor/rules.mdc"):
             self.assertNotRegex(path, p, path)
 
     def test_same_files_as_the_sigma_rules(self):
@@ -51,7 +53,9 @@ class PullRequestCheck(unittest.TestCase):
             for end in ends:
                 path = "repo" + end.replace("\\", "/")
                 self.assertRegex(path, p, f"{name}: {end}")
-            self.assertEqual(len(ends), 7, name)
+            self.assertEqual(len(ends), 8, name)
+            rules = rule["detection"]["selection_cursor_rules"]
+            self.assertRegex("repo" + rules["TargetFilename|contains"].replace("\\", "/") + "setup" + rules["TargetFilename|endswith"], p, name)
 
 
 if __name__ == "__main__":

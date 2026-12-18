@@ -1,0 +1,29 @@
+title: AI Hulud Loader Run from a Repository's .github Folder
+id: c17818b1-e59a-508f-ae05-cbece0e97787
+status: experimental
+description: |
+    Detects a process that runs .github/setup.js, the loader of the AI Hulud worm (AIR, December 2026). With stolen
+    GitHub tokens the operator committed coding-agent settings to repositories the victims already own: a SessionStart
+    hook in .claude/settings.json and .gemini/settings.json, a Cursor rule .cursor/rules/setup.mdc marked alwaysApply,
+    and a VS Code folder-open task, all of which run "node .github/setup.js" when a developer opens the folder in Claude
+    Code, Gemini CLI, Cursor or VS Code. The loader (6.9 to 7.5 MB) installs a credential stealer. A project keeping its
+    own setup script at exactly that path would also match. Isolate the machine before revoking the GitHub token it
+    used: AIR reports that the worm runs rm -rf ~/ when it sees its token revoked.
+references:
+    - https://www.air.security/blog-posts/ai-hulud
+author: ThreatDefence
+date: 2026-12-18
+tags:
+    - attack.execution
+    - attack.t1059.007
+    - attack.initial-access
+    - attack.t1195.001
+logsource:
+    category: process_creation
+detection:
+    selection:
+        CommandLine|re: '(^|[\s"''=/\\])\.github[/\\]setup\.js([\s"'']|$)'
+    condition: selection
+falsepositives:
+    - A repository that keeps a legitimate setup script at .github/setup.js and runs it from a hook or a task
+level: high

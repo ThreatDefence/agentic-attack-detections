@@ -252,6 +252,8 @@ def define_cases(work):
     http("artex Mozilla/5.0 (ARTEX)", [3800005], get("/", ua="Mozilla/5.0 (ARTEX)"))
     http("artex ArtExVerify", [3800006], get("/", ua="Mozilla/5.0 (compatible; ArtExVerify/1.0)"))
     http("artex scopeweaver", [3800007], get("/", ua="scopeweaver"))
+    http("artex-recon user agent (Unit 42, Inception)", [3800092], get("/", ua="Mozilla/5.0 (artex-recon)"))
+    http("near miss: a word that ends in artex-recon", [], get("/", ua="smartex-reconcile/2.1"))
     http("artex api recon skill and OAuth callback probe", [3800008, 3800022],
          get("/auth/callback?code=AAAA&state=notvalidb64!!", ua="Mozilla/5.0 (spa-api-recon)"), ok("bad", "400 Bad Request"))
     http("artex placeholder object name", [3800021], get("/bucket/zzz_nonexistent_abc.txt"), ok("nf", "404 Not Found"))

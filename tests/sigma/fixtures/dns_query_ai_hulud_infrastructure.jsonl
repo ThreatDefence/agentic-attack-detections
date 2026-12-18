@@ -1,0 +1,4 @@
+{"name": "loader endpoint", "expected": true, "event": {"QueryName": "api.abra-cadabra.cfd"}}
+{"name": "sibling domain", "expected": true, "event": {"QueryName": "abra-cadabra.sbs"}}
+{"name": "near miss: an unrelated magic shop", "expected": false, "event": {"QueryName": "abracadabra.com"}}
+{"name": "near miss: same name on another top-level domain", "expected": false, "event": {"QueryName": "abra-cadabra.net"}}
