@@ -14,7 +14,7 @@ tags:
     - attack.execution
     - attack.t1059.005
     - attack.t1059.001
-    - attack.defense-evasion
+    - attack.stealth
     - attack.t1218.011
 logsource:
     category: process_creation
