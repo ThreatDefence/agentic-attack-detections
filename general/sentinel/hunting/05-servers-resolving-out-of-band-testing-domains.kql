@@ -10,6 +10,8 @@
 // Burp Suite polls polling.oastify.com and polling.burpcollaborator.net for results from the tester's own machine. That is
 // not a payload firing, so those two names are left out. Only the exact names: a payload name can carry a polling. label
 // in front and still reach the callback service.
+// A name counts when it is a listed service or a name under one. A listed name in the middle of another domain
+// (oast.fun.example.com) or in the path of another site's URL does not.
 
 let Window = 14d;
 let BurpPolling = dynamic(["polling.oastify.com", "polling.burpcollaborator.net"]);
@@ -17,22 +19,25 @@ let OOB = dynamic(["oast.fun", "oast.pro", "oast.live", "oast.site", "oast.onlin
 union isfuzzy=true
     (DeviceNetworkEvents
         | where Timestamp > ago(Window)
-        | where RemoteUrl has_any (OOB) and trim_end(@"\.", tolower(RemoteUrl)) !in (BurpPolling)
+        | where RemoteUrl has_any (OOB)
         | project Timestamp, DeviceName, Source="DeviceNetworkEvents", Name=RemoteUrl,
             Process=strcat(InitiatingProcessFileName, " ", substring(InitiatingProcessCommandLine, 0, 200))),
     (DeviceEvents
         | where Timestamp > ago(Window)
         | where ActionType == "DnsQueryResponse"
         | extend Name = tostring(parse_json(AdditionalFields).DnsQueryString)
-        | where Name has_any (OOB) and trim_end(@"\.", tolower(Name)) !in (BurpPolling)
+        | where Name has_any (OOB)
         | project Timestamp, DeviceName, Source="DeviceEvents DNS", Name,
             Process=strcat(InitiatingProcessFileName, " ", substring(InitiatingProcessCommandLine, 0, 200))),
     (DnsEvents
         | where TimeGenerated > ago(Window)
-        | where Name has_any (OOB) and trim_end(@"\.", tolower(Name)) !in (BurpPolling)
+        | where Name has_any (OOB)
         | project Timestamp=TimeGenerated, DeviceName=Computer, Source="DnsEvents", Name, Process=ClientIP)
+// The host in lower case, without a scheme, port or path, or the dot some logs write at the end
+| extend Host = trim_end(@"\.", extract(@"^(?:[a-z][a-z0-9+.-]*://)?([^/:?#]+)", 1, tolower(Name)))
 // The unique label in front of the service name ties a lookup to one payload
-| extend Service = extract(@"([a-z0-9-]+\.[a-z]+)$", 1, tolower(Name))
+| extend Service = extract(@"([a-z0-9-]+\.[a-z]+)$", 1, Host)
+| where Service in (OOB) and Host !in (BurpPolling)
 | summarize Lookups=count(), Names=make_set(Name, 10), Processes=make_set(Process, 10), FirstSeen=min(Timestamp), LastSeen=max(Timestamp)
     by DeviceName, Service
 | order by FirstSeen desc
