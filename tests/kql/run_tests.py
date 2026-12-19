@@ -16,6 +16,9 @@ the columns the query groups or joins by, usually the device name, so one case c
 row is how long ago it happened (a KQL timespan such as "10m", the default) and fills Timestamp and TimeGenerated.
 Another datetime column takes a fixed value, or a time before now written as "25m ago".
 
+A file whose only line is {"cases": "<path of another file under fixtures/>"} runs that file's cases against its own
+query, for a hunt and an analytics rule that hold the same query.
+
 Every table the query names is replaced by the sample rows, with the columns of tools/kqlcheck/schema.json, so the
 query runs as written. All the cases of a file run in one query. Every file needs a case that is returned and one
 that is not.
@@ -152,6 +155,18 @@ def fill(value, case_id):
     return value
 
 
+def shared_cases(lines):
+    """The file a fixture borrows its cases from, when its only line is {"cases": "<path under fixtures/>"}."""
+    lines = [line for line in lines if line.strip()]
+    if len(lines) != 1:
+        return None
+    try:
+        only = json.loads(lines[0])
+    except ValueError:
+        return None
+    return only["cases"] if isinstance(only, dict) and set(only) == {"cases"} and isinstance(only["cases"], str) else None
+
+
 def check(fixture, schema):
     name = fixture.relative_to(FIXTURES).as_posix()
     path, query = query_for(fixture)
@@ -159,6 +174,14 @@ def check(fixture, schema):
         fail(f"{name}: no query at {path.relative_to(ROOT).as_posix()}")
         return 0
     cases, rows = [], {}
+    shared = shared_cases(fixture.read_text(encoding="utf-8").splitlines())
+    if shared is not None:
+        # The cases of another file, run against this file's query
+        source = FIXTURES / shared
+        if not source.is_file() or shared_cases(source.read_text(encoding="utf-8").splitlines()) is not None:
+            fail(f"{name}: cases must name a file of cases under tests/kql/fixtures/, not {shared!r}")
+            return 0
+        fixture, name = source, f"{name} (cases of {shared})"
     for n, line in enumerate(fixture.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue

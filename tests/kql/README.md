@@ -25,6 +25,7 @@ Create `fixtures/<behaviors, general or framework>/<hunting or analytics>/<query
 - `_ago` on a row is how long ago it happened, as a KQL timespan: `"10m"` (the default), `"3h"`, `"20d"`. It fills `Timestamp` and `TimeGenerated`.
 - `expected` is `true` when the query must return the case and `false` when it must not.
 - Every file needs at least one case that is returned and one near miss. Near misses are the valuable part.
+- When a hunt and an analytics rule hold the same query, keep the cases in one file and let the other file be one line that names it: `{"cases": "behaviors/hunting/01-ai-agent-in-auto-approve-mode-driving-attack-tools.jsonl"}`, a path under `fixtures/`. The cases then run against both queries and cannot drift apart.
 - Rows are synthetic. No customer data, real user names, internal host names or internal addresses.
 
 ## How it works
