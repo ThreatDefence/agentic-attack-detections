@@ -13,6 +13,7 @@ date: 2026-12-14
 tags:
     - attack.discovery
     - attack.t1526
+    - atlas.aml.t0075
 logsource:
     product: aws
     service: cloudtrail

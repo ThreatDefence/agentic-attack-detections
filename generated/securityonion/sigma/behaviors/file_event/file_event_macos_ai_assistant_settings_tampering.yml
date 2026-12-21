@@ -24,6 +24,7 @@ modified: 2026-12-18
 tags:
     - attack.persistence
     - attack.t1546
+    - atlas.aml.t0081
 logsource:
     category: file_event
     product: macos

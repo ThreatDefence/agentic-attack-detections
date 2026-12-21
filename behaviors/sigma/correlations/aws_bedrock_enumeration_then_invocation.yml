@@ -18,6 +18,8 @@ tags:
     - attack.t1496.004
     - attack.discovery
     - attack.t1526
+    - atlas.aml.t0040
+    - atlas.aml.t0075
 correlation:
     type: temporal
     rules:

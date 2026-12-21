@@ -17,6 +17,7 @@ tags:
     - attack.t1496
     - attack.resource-development
     - attack.t1588.007
+    - atlas.aml.t0016.002
 logsource:
     category: process_creation
 detection:

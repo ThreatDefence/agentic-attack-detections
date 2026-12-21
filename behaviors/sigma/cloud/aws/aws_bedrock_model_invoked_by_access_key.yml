@@ -13,6 +13,7 @@ date: 2026-12-14
 tags:
     - attack.impact
     - attack.t1496.004
+    - atlas.aml.t0040
 logsource:
     product: aws
     service: cloudtrail

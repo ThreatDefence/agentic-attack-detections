@@ -78,6 +78,8 @@ CI runs the same checks on every pull request.
 - YARA: `mitre_att = "T1505.003"` in `meta` (comma separated for more than one).
 - Zeek: `ATT&CK: T1595.002.` at the end of the notice's `##` comment.
 
+**MITRE ATLAS** is optional and comes after the ATT&CK tags, for a Sigma rule that sees an attack on an AI model, an agent or its configuration, or an attacker setting up a model: `atlas.aml.tNNNN`, for example `atlas.aml.t0081`. The ID has to be in the [ATLAS release](https://github.com/mitre-atlas/atlas-data) pinned in `tools/atlas-techniques.json`. Add none when no technique fits.
+
 **Every signature string** should come from the framework's source code at a named commit, or from a report that published it. Say which in the pull request.
 
 ## What to expect

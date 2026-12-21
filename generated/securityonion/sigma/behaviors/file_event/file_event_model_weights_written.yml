@@ -15,6 +15,7 @@ tags:
     - attack.t1588.007
     - attack.command-and-control
     - attack.t1105
+    - atlas.aml.t0016.002
 logsource:
     category: file_event
 detection:

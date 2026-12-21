@@ -5,7 +5,8 @@
     python3 tools/validate.py
 
 Checks:
-    Sigma       pySigma parses every rule and correlation, ids are unique, no validator issues
+    Sigma       pySigma parses every rule and correlation, ids are unique, no validator issues, ATLAS tags are in the
+                pinned release
     Sentinel    analytics YAML parses and has the required keys, hunts are non-empty
     KQL         every hunt and analytics query parses, and its tables and columns exist (when dotnet is installed)
     Elastic     TOML rules parse, rule_ids are unique, ES|QL files start with FROM, generated queries use ECS file, DNS
@@ -27,6 +28,8 @@ from pathlib import Path
 
 import yaml
 
+import atlas
+
 ROOT = Path(__file__).resolve().parent.parent
 errors = []
 
@@ -39,6 +42,7 @@ def err(msg):
 def check_sigma():
     from sigma.collection import SigmaCollection
     from sigma.validators.core import validators
+    from sigma.validators.core.tags import InvalidNamespaceTagIssue
     from sigma.validation import SigmaValidator
 
     # retired/ is checked like the rest, so a rule that is no longer built or released still loads for anyone who uses it
@@ -49,8 +53,14 @@ def check_sigma():
         err("duplicate Sigma ids")
     v = SigmaValidator(validators.values())
     for issue in v.validate_rules(coll.rules):
+        # atlas is not in the Sigma specification's list of tag namespaces, so its tags are checked below instead
+        if isinstance(issue, InvalidNamespaceTagIssue) and issue.tag.namespace == "atlas":
+            continue
         if issue.severity.name in ("HIGH", "MEDIUM"):
             err(f"sigma {issue.__class__.__name__}: {[str(r.source) for r in issue.rules]}")
+    for rule in coll.rules:
+        for tag, why in atlas.problems(t.name for t in rule.tags if t.namespace == "atlas"):
+            err(f"sigma atlas.{tag}: {why}: {rule.source}")
     print(f"sigma: {len(files)} files parsed")
 
 
