@@ -603,8 +603,12 @@ def stix_file_path(value):
         return f"[directory:path = '{escaped}']"
     if "\\" in value and "/" not in value:
         parent, name = value.rsplit("\\", 1)
+        if not parent or (len(parent) == 2 and parent[0].isalpha() and parent[1] == ":"):
+            parent += "\\"
     elif "/" in value:
         parent, name = value.rsplit("/", 1)
+        if not parent:
+            parent = "/"
     else:
         return f"[(file:name = '{escaped}') OR directory:path = '{escaped}']"
     return (f"[(file:name = '{stix_escape(name)}' AND file:parent_directory_ref.path = '{stix_escape(parent)}') "
