@@ -1,0 +1,13 @@
+id,verdict,evidence
+d01,benign,The release owner confirmed a scheduled documentation check.
+d02,suspicious,The owner confirmed an unapproved access attempt during the investigation.
+d03,unknown,The release log is unavailable and the owner could not identify the job.
+w01,benign,The deployment log and owner confirm the regular documentation check.
+w02,suspicious,The service owner confirmed an unauthorized client and opened an incident.
+w03,benign,The change record confirms the first deployment of a documentation checker to an established site.
+w04,benign,The service owner verified the regular gateway smoke test.
+w05,suspicious,Incident review found unauthorized use of the regular gateway job.
+w06,benign,A faulty deployment broke a scheduled check. The release team verified the outage.
+w07,suspicious,An independent audit found an unapproved run of the familiar job.
+w08,unknown,Collection stopped after the burst and the owner could not identify the client.
+w09,benign,The release team verified a new site's first deployment before any history existed.

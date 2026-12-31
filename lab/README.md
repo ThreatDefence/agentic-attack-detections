@@ -36,6 +36,8 @@ Sentinel cannot run locally. Use a lab workspace with Sentinel on and deploy the
 
 The [ARTEX sign-in replay](datasets/artex-signins/README.md) measures how many groups hunt 26 sends for review and which ones a frequency rule would miss. It can also rank groups from local exports using earlier sign-ins, application approvals and subsequent directory and Microsoft Graph activity.
 
+The [web hunt triage replay](datasets/web-hunt-triage/README.md) compares reviewing every API description burst from hunt 13 with using site history and error rates. It reports the reviews saved and the suspicious cases missed.
+
 ## TLS fingerprints
 
 [`lab/tls-fingerprints/`](tls-fingerprints) is a separate lab that needs no Docker: it records the TLS handshakes of real HTTP client libraries on `localhost` and computes their JA3 and JA4. See [its README](tls-fingerprints/README.md).

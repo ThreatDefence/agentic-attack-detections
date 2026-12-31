@@ -28,6 +28,8 @@ jobs:
         run: python3 -m unittest discover -s tests/pipeline -p 'test_*.py' -v
       - name: Test the offline ARTEX sign-in replay
         run: python3 -m unittest discover -s lab/datasets/artex-signins -v
+      - name: Test the offline web hunt triage baseline
+        run: python3 -m unittest discover -s lab/datasets/web-hunt-triage -p 'test_replay.py' -v
       - name: Test the Splunk CIM field mapping
         run: python3 -m unittest discover -s tests/splunk -p 'test_*.py' -v
       - name: Validate rules, queries and feeds
