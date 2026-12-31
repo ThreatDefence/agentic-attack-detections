@@ -258,6 +258,21 @@ def define_cases(work):
     http("artex api recon skill and OAuth callback probe", [3800008, 3800022],
          get("/auth/callback?code=AAAA&state=notvalidb64!!", ua="Mozilla/5.0 (spa-api-recon)"), ok("bad", "400 Bad Request"))
     http("artex placeholder object name", [3800021], get("/bucket/zzz_nonexistent_abc.txt"), ok("nf", "404 Not Found"))
+    # Header order from the round7 recordings in issue 176. The recordings hold header names only, so the values are made up.
+    def curl_names(method, *headers):
+        return (f"{method} / HTTP/1.1\r\nHost: app.example.test\r\nUser-Agent: curl/7.88.1\r\nAccept: */*\r\n"
+                + "".join(h + "\r\n" for h in headers) + "\r\n").encode()
+    gz, keep, auth = "Accept-Encoding: gzip", "Connection: keep-alive", "Authorization: Bearer test"
+    preflight = "Access-Control-Request-Method: PUT"
+    http("artex curl -I through the recording proxy", [3800095], curl_names("HEAD", keep))
+    http("artex curl -I with a client key through the recording proxy", [3800095], curl_names("HEAD", keep, "X-Client-Key: test"))
+    http("artex curl with Authorization through the recording proxy", [3800096], curl_names("GET", gz, auth, keep))
+    http("artex curl preflight through the recording proxy", [3800096], curl_names("OPTIONS", gz, preflight, keep, "Origin: https://a.test"))
+    http("near miss: plain curl -I", [], curl_names("HEAD"))
+    http("near miss: curl -I --http2", [], curl_names("HEAD", "Connection: Upgrade, HTTP2-Settings", "Upgrade: h2c", "HTTP2-Settings: AAMAAABkAAQAoAAAAAIAAAAA"))
+    http("near miss: curl GET with its own Connection header", [], curl_names("GET", "Connection: close"))
+    http("near miss: curl --compressed with Authorization", [], curl_names("GET", gz, auth))
+    http("near miss: curl -I behind a proxy that adds Via", [], curl_names("HEAD", "Via: 1.1 proxy", keep))
     # JWT headers: {"alg":"none"}, {"alg":"none","typ":"JWT"}, {"typ":"JWT","alg":"none"}, {"alg":"None"}, {"alg":"NONE","typ":"JWT"}
     for header, uri_sid, hdr_sid in [("eyJhbGciOiJub25lIn0", 3800023, 3800024), ("eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0", 3800023, 3800024),
                                      ("eyJ0eXAiOiJKV1QiLCJhbGciOiJub25lIn0", 3800030, 3800031), ("eyJhbGciOiJOb25lIn0", 3800032, 3800033),
