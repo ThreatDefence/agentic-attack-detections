@@ -172,6 +172,46 @@ class ActiveIndicatorTests(unittest.TestCase):
         self.assertIn("file:name = 'legal'", legal["pattern"])
         self.assertNotEqual(legal["pattern"], "[directory:path = '/etc/legal']")
 
+    def test_stix_file_path_keeps_root_parent_directory(self):
+        # A file directly under a root directory must keep its root separator as parent_directory_ref.path
+        # rather than an empty string or bare drive letter.
+        rows = [
+            record("/osint_users.txt", kind="file_path"),
+            record(r"C:\foo.txt", kind="file_path"),
+            record(r"\foo.txt", kind="file_path"),
+            record(r"\\server\share\file.txt", kind="file_path"),
+        ]
+        feeds.stix(rows)
+        bundle = json.loads(self.output("feeds/stix2.1-bundle.json"))
+        patterns = {o["name"]: o["pattern"] for o in bundle["objects"] if o["type"] == "indicator"}
+        self.assertEqual(
+            patterns["ARTEX file_path: /osint_users.txt"],
+            "[(file:name = 'osint_users.txt' AND file:parent_directory_ref.path = '/') OR directory:path = '/osint_users.txt']",
+        )
+        self.assertEqual(
+            patterns[r"ARTEX file_path: C:\foo.txt"],
+            "[(file:name = 'foo.txt' AND file:parent_directory_ref.path = 'C:\\\\') OR directory:path = 'C:\\\\foo.txt']",
+        )
+        self.assertEqual(
+            patterns[r"ARTEX file_path: \foo.txt"],
+            "[(file:name = 'foo.txt' AND file:parent_directory_ref.path = '\\\\') OR directory:path = '\\\\foo.txt']",
+        )
+        self.assertEqual(
+            patterns[r"ARTEX file_path: \\server\share\file.txt"],
+            "[(file:name = 'file.txt' AND file:parent_directory_ref.path = '\\\\\\\\server\\\\share') OR directory:path = '\\\\\\\\server\\\\share\\\\file.txt']",
+        )
+
+    def test_committed_stix_file_paths_have_non_empty_parent(self):
+        bundle = json.loads((self.original_root / "feeds" / "stix2.1-bundle.json").read_text(encoding="utf-8"))
+        bad = [
+            o["pattern"] for o in bundle["objects"]
+            if o.get("type") == "indicator" and (
+                "file:parent_directory_ref.path = ''" in o.get("pattern", "")
+                or re.search(r"file:parent_directory_ref\.path = '[A-Za-z]:'", o.get("pattern", ""))
+            )
+        ]
+        self.assertEqual(bad, [], "STIX file_path patterns must not have an empty or bare-drive parent directory")
+
     def test_stix_like_treats_underscore_as_a_literal(self):
         # STIX LIKE uses _ as a single-character wildcard. File names and URI fragments in the
         # indicators often contain underscores, so those must be escaped or the pattern matches

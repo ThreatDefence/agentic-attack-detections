@@ -1,6 +1,6 @@
 {
  "type": "bundle",
- "id": "bundle--c8cd14cf-11d6-5c18-9723-044db945b12e",
+ "id": "bundle--821b2e5d-35aa-51e8-99d9-faa11e0642ce",
  "objects": [
   {
    "type": "identity",
@@ -38888,7 +38888,7 @@
    "indicator_types": [
     "malicious-activity"
    ],
-   "pattern": "[(file:name = 'ctf-workspace-' AND file:parent_directory_ref.path = '') OR directory:path = '/ctf-workspace-']",
+   "pattern": "[(file:name = 'ctf-workspace-' AND file:parent_directory_ref.path = '/') OR directory:path = '/ctf-workspace-']",
    "pattern_type": "stix",
    "valid_from": "2026-03-29T00:00:00Z",
    "confidence": 60,
@@ -39591,7 +39591,7 @@
    "indicator_types": [
     "malicious-activity"
    ],
-   "pattern": "[(file:name = 'osint_users.txt' AND file:parent_directory_ref.path = '') OR directory:path = '/osint_users.txt']",
+   "pattern": "[(file:name = 'osint_users.txt' AND file:parent_directory_ref.path = '/') OR directory:path = '/osint_users.txt']",
    "pattern_type": "stix",
    "valid_from": "2026-10-24T00:00:00Z",
    "confidence": 60,
