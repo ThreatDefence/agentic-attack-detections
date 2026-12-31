@@ -255,6 +255,23 @@ def define_cases(work):
     http("artex scopeweaver", [3800007], get("/", ua="scopeweaver"))
     http("artex-recon user agent (Unit 42, Inception)", [3800092], get("/", ua="Mozilla/5.0 (artex-recon)"))
     http("near miss: a word that ends in artex-recon", [], get("/", ua="smartex-reconcile/2.1"))
+    # Recording proxy header order from the round7 lab recordings in issue 176.
+    curl_proxy = (b"GET / HTTP/1.1\r\nHost: app.example.test\r\nUser-Agent: curl/7.88.1\r\n"
+                  b"Accept: */*\r\nAccept-Encoding: gzip\r\nConnection: keep-alive\r\n\r\n")
+    http("artex curl through the recording proxy header order", [3800093], curl_proxy)
+    curl_compressed = (b"GET / HTTP/1.1\r\nHost: app.example.test\r\nUser-Agent: curl/7.88.1\r\n"
+                       b"Accept: */*\r\nAccept-Encoding: gzip\r\n\r\n")
+    http("near miss: curl --compressed without the proxy Connection header", [], curl_compressed)
+    http("near miss: plain curl", [], get("/", ua="curl/7.88.1"))
+    ffuf_proxy = (b"GET / HTTP/1.1\r\nHost: app.example.test\r\nUser-Agent: Fuzz Faster U Fool v2.3.0\r\n"
+                  b"Accept-Encoding: gzip\r\nConnection: keep-alive\r\n\r\n")
+    http("artex ffuf through the recording proxy header order", [3800094], ffuf_proxy)
+    ffuf_plain = (b"GET / HTTP/1.1\r\nHost: app.example.test\r\nUser-Agent: Fuzz Faster U Fool v2.3.0\r\n"
+                  b"Accept-Encoding: gzip\r\n\r\n")
+    http("near miss: plain ffuf without the proxy Connection header", [], ffuf_plain)
+    other_proxy = (b"GET / HTTP/1.1\r\nHost: app.example.test\r\nUser-Agent: Wget/1.21.3\r\n"
+                   b"Accept: */*\r\nAccept-Encoding: gzip\r\nConnection: keep-alive\r\n\r\n")
+    http("near miss: another tool through a rewriting proxy", [], other_proxy)
     http("artex api recon skill and OAuth callback probe", [3800008, 3800022],
          get("/auth/callback?code=AAAA&state=notvalidb64!!", ua="Mozilla/5.0 (spa-api-recon)"), ok("bad", "400 Bad Request"))
     http("artex placeholder object name", [3800021], get("/bucket/zzz_nonexistent_abc.txt"), ok("nf", "404 Not Found"))
