@@ -36,3 +36,7 @@ For example, w01, w02 and w03 share the same IIS requests. The paths recur in se
 2. Use `--split dev` for the three development cases. Freeze the rule and labels before comparing on the nine `held_out` cases. The default report scores only this second split. These are public examples, so use fresh independently reviewed cases to measure performance in practice.
 3. Review every match for the reference policy. For the baseline, return `uncertain` if there are fewer than five prior windows or either rate is unavailable. Send an increase of at least 20 percentage points to `review`. Otherwise use `set_aside` only if the same paths appeared in at least half of the earlier windows and the follow-up error rate is at most 10%. All other decisions are `uncertain`. These illustrative cutoffs are fixed for the exercise.
 4. Count both `review` and `uncertain` toward the queue, including benign workload. Count a suspicious case marked `set_aside` as a miss and report its ID. Report any unknown verdict set aside separately. The script looks up verdicts only for scoring. The result measures a trade-off on these cases and says nothing about whether an AI generated the traffic.
+
+## Optional offline model comparison
+
+[Prepare blinded prompts and score local replies](MODEL.md) to compare a model with both policies on the same windows. The replay above needs no model. CI runs only the deterministic baseline tests.
