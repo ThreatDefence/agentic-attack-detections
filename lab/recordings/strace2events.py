@@ -65,7 +65,8 @@ def events(path, user, host, cwd):
         argv = [unescape(a) + ("..." if cut else "") for a, cut in ARG.findall(m.group(2))]
         ev = {"UtcTime": round(float(ts) - start, 3), "Computer": host, "User": user, "Image": exe,
               "CommandLine": " ".join(quote(a) for a in argv),
-              "ParentImage": state(image, pid) or "", "ParentCommandLine": state(cmd, pid) or "",
+              "ParentImage": state(image, parent.get(pid)) or "",
+              "ParentCommandLine": state(cmd, parent.get(pid)) or "",
               "CurrentDirectory": state(cwds, pid) or cwd}
         if m.group(3) is None:
             pending[pid] = ev
